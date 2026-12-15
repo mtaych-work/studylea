@@ -1,1 +1,2 @@
-Version 0.1.0 - Initial StudyLea MVP for teacher and student lesson and quiz workflows
+Version 0.1.1 - Added persistent light and dark mode across StudyLea
+Version 0.1.1 update - Moved the light/dark mode icon into the top navigation menus

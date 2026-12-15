@@ -2,6 +2,7 @@
 // - 2026-12-15: Created the public StudyLea landing page.
 
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function HomePage() {
   return (
@@ -9,6 +10,7 @@ export default function HomePage() {
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <div className="text-2xl font-black text-navy">Study<span className="text-aqua">Lea</span></div>
         <div className="flex gap-3">
+          <ThemeToggle />
           <Link href="/login" className="rounded-xl px-4 py-2 font-bold text-navy">Log in</Link>
           <Link href="/register" className="rounded-xl bg-navy px-4 py-2 font-bold text-white">Register</Link>
         </div>

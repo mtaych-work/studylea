@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function RegisterPage() {
   const [error, setError] = useState("");
@@ -30,7 +31,10 @@ export default function RegisterPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
-        <Link href="/" className="font-black text-navy">Study<span className="text-aqua">Lea</span></Link>
+        <div className="flex items-center justify-between">
+          <Link href="/" className="font-black text-navy">Study<span className="text-aqua">Lea</span></Link>
+          <ThemeToggle />
+        </div>
         <h1 className="mt-5 text-3xl font-black text-navy">Create your account</h1>
         <div className="mt-6 space-y-4">
           <label className="block text-sm font-bold">Name<input name="name" required className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3" /></label>

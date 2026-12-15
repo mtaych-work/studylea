@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import SignOutButton from "@/components/SignOutButton";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-3">
             {session.user.role === "TEACHER" && <Link href="/teacher/lessons" className="text-sm font-bold">Create lesson</Link>}
             <Link href="/support" className="text-sm font-bold">Support</Link>
+            <ThemeToggle />
             <SignOutButton />
           </div>
         </div>
