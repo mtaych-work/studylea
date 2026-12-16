@@ -1,2 +1,5 @@
-Version 0.1.1 - Added persistent light and dark mode across StudyLea
-Version 0.1.1 update - Moved the light/dark mode icon into the top navigation menus
+Version 0.0.1 - Added persistent light and dark mode across StudyLea.
+Version 0.0.2 update - Moved the light/dark mode icon into the top navigation menus.
+Version 0.0.3 update - got basic application working.
+
+Version 0.0.4 update - Classroom CRUD, subject management, and student CRUD/blocking functions for teachers. 
