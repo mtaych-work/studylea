@@ -1,0 +1,348 @@
+// Change history
+// - 2026-12-17: Created dedicated classroom student list management page component with CSV import, add, edit, block, and remove actions.
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Ban, CheckCircle2, FileUp, UserPlus, Users, X } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
+
+type Member = {
+  id: string;
+  role: string;
+  status: string;
+  user: { id: string; name: string | null; email: string; studentId: string | null; role: string; mustChangePassword?: boolean };
+};
+
+type ImportReport = {
+  total: number;
+  created: number;
+  linked: number;
+  alreadyMember: number;
+  failed: number;
+  temporaryPassword: string;
+  errors: { row: number; studentId?: string; message: string }[];
+};
+
+type Classroom = {
+  id: string;
+  name: string;
+  subject: string;
+  description: string | null;
+  gradeRange: string | null;
+  members: Member[];
+};
+
+type StudentForm = { name: string; email: string; password: string };
+
+const emptyStudentForm: StudentForm = { name: "", email: "", password: "" };
+
+async function requestJson(url: string, options?: RequestInit) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+
+export default function ClassroomStudentsManager({ classroomId }: { classroomId: string }) {
+  const [classroom, setClassroom] = useState<Classroom | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const [studentModal, setStudentModal] = useState<{ member?: Member } | null>(null);
+  const [studentForm, setStudentForm] = useState<StudentForm>(emptyStudentForm);
+
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importResult, setImportResult] = useState<ImportReport | null>(null);
+
+  async function load() {
+    try {
+      setLoading(true);
+      const data = await requestJson(`/api/teacher/classrooms/${classroomId}`);
+      setClassroom(data.classroom || null);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load the student list.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classroomId]);
+
+  const students = classroom ? classroom.members.filter((member) => member.role === "STUDENT") : [];
+
+  function openAddStudent() {
+    setStudentModal({});
+    setStudentForm(emptyStudentForm);
+  }
+
+  function openEditStudent(member: Member) {
+    setStudentModal({ member });
+    setStudentForm({ name: member.user.name || "", email: member.user.email, password: "" });
+  }
+
+  function openImport() {
+    setImportModalOpen(true);
+    setImportFile(null);
+    setImportResult(null);
+    setError("");
+  }
+
+  async function importStudents(event: React.FormEvent) {
+    event.preventDefault();
+    if (!importFile) {
+      setError("Choose a CSV file to upload.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const formData = new FormData();
+      formData.append("file", importFile);
+      const response = await fetch(`/api/teacher/classrooms/${classroomId}/members/import`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not import students.");
+      setImportResult(data as ImportReport);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not import students.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveStudent(event: React.FormEvent) {
+    event.preventDefault();
+    if (!studentModal) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (studentModal.member) {
+        const payload: Record<string, string> = { name: studentForm.name, email: studentForm.email };
+        if (studentForm.password) payload.password = studentForm.password;
+        await requestJson(`/api/teacher/classrooms/${classroomId}/members/${studentModal.member.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        setNotice("Student updated.");
+      } else {
+        const data = await requestJson(`/api/teacher/classrooms/${classroomId}/members`, {
+          method: "POST",
+          body: JSON.stringify(studentForm),
+        });
+        setNotice(data.temporaryPassword
+          ? `Student added. Temporary password: ${data.temporaryPassword} — share it securely; they will be asked to change it on first sign-in.`
+          : "Existing student account added to the classroom.");
+      }
+      setStudentModal(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save student.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleBlock(member: Member) {
+    const nextStatus = member.status === "BLOCKED" ? "ACTIVE" : "BLOCKED";
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson(`/api/teacher/classrooms/${classroomId}/members/${member.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setNotice(nextStatus === "BLOCKED" ? "Student blocked." : "Student unblocked.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update student.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeStudent(member: Member) {
+    if (!classroom) return;
+    if (!window.confirm(`Remove ${member.user.name || member.user.email} from "${classroom.name}"?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson(`/api/teacher/classrooms/${classroomId}/members/${member.id}`, { method: "DELETE" });
+      setNotice("Student removed from classroom.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove student.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/teacher/classrooms/management" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
+            <ArrowLeft className="h-4 w-4" /> Classroom Management
+          </Link>
+          <span className="font-bold text-gray-900 dark:text-white">Student List</span>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        <section className="mb-6 rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
+          <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">Classroom students</p>
+          <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">{classroom ? classroom.name : "Student List"}</h1>
+          {classroom && (
+            <p className="mt-1 text-sm font-semibold text-teal-900 dark:text-teal-200">
+              {classroom.subject} · {students.length} {students.length === 1 ? "student" : "students"}
+            </p>
+          )}
+          <p className="mt-2 max-w-2xl text-sm text-gray-700 dark:text-slate-300">
+            Import students from a CSV, add students individually, edit details, reset passwords, block or unblock access, and remove students from this classroom.
+          </p>
+        </section>
+
+        {loading ? (
+          <p className="rounded-2xl bg-white p-6 text-sm text-slate-600 shadow-sm dark:bg-slate-800 dark:text-slate-300">Loading student list…</p>
+        ) : !classroom ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm font-semibold text-red-700">
+            {error || "Classroom not found."}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {error && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+            {notice && <div className="flex items-start justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900"><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss"><X className="h-4 w-4" /></button></div>}
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-lg font-black text-navy dark:text-white"><Users className="h-5 w-5" /> Students</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={openImport} className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700 px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:text-teal-200 dark:hover:bg-white/5"><FileUp className="h-4 w-4" /> Import CSV</button>
+                  <button type="button" onClick={openAddStudent} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-sm font-bold text-white hover:bg-teal-800"><UserPlus className="h-4 w-4" /> Add student</button>
+                </div>
+              </div>
+
+              {students.length === 0 ? (
+                <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">No students in this classroom yet.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+                  {students.map((member) => (
+                    <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{member.user.name || "Unnamed student"}</p>
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                          {member.user.studentId
+                            ? `Student ID: ${member.user.studentId} · ${member.user.email}`
+                            : member.user.email}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${member.status === "BLOCKED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>{member.status === "BLOCKED" ? "Blocked" : "Active"}</span>
+                        <button type="button" onClick={() => openEditStudent(member)} disabled={busy} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">Edit</button>
+                        <button type="button" onClick={() => toggleBlock(member)} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">
+                          {member.status === "BLOCKED" ? <><CheckCircle2 className="h-3.5 w-3.5" /> Unblock</> : <><Ban className="h-3.5 w-3.5" /> Block</>}
+                        </button>
+                        <button type="button" onClick={() => removeStudent(member)} disabled={busy} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Delete</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+
+      {studentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={saveStudent} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-xl font-black text-navy dark:text-white">{studentModal.member ? "Edit student" : "Add student"}</h3>
+              <button type="button" onClick={() => setStudentModal(null)} aria-label="Close"><X className="h-5 w-5" /></button>
+            </div>
+            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{studentModal.member ? "Update the student's account details or set a new temporary password." : "Add an existing student account by email, or create a new student account with a default password. Students can sign in with their email or student ID."}</p>
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Name<input required maxLength={120} value={studentForm.name} onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
+            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Email<input required type="email" value={studentForm.email} onChange={(e) => setStudentForm({ ...studentForm, email: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
+            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">{studentModal.member ? "Reset temporary password (optional)" : "Default password (optional)"}<input type="text" minLength={6} maxLength={128} value={studentForm.password} onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })} placeholder="Leave blank to use 0123" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setStudentModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
+              <button type="submit" disabled={busy} className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : studentModal.member ? "Save student" : "Add student"}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {importModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={importStudents} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-xl font-black text-navy dark:text-white">Import students from CSV</h3>
+              <button type="button" onClick={() => setImportModalOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Upload students to <strong>{classroom?.name}</strong>. Each student gets an account with email <strong>&lt;studentID&gt;@studylea.com</strong> that signs in with their <strong>studentID</strong> and the default password <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs dark:bg-white/10">0123</code>, and must change it on first sign-in.
+            </p>
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+              <p className="font-bold">CSV format</p>
+              <pre className="mt-2 overflow-x-auto font-mono">name,studentID{"\n"}Jane Doe,S12345{"\n"}John Smith,S12346</pre>
+              <p className="mt-2">A header row is optional. Columns can be in either order if the header names are included.</p>
+            </div>
+            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">CSV file
+              <input
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                required
+                onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportResult(null); }}
+                className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+
+            {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+
+            {importResult && (
+              <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+                <p className="font-bold">Import complete</p>
+                <p className="mt-1">
+                  {importResult.created} new {importResult.created === 1 ? "account" : "accounts"} created, {importResult.linked} existing {importResult.linked === 1 ? "account" : "accounts"} linked, {importResult.alreadyMember} already in this classroom.
+                </p>
+                <p className="mt-1">Default password for new accounts: <code className="rounded bg-white/70 px-1 py-0.5 font-mono text-xs">{importResult.temporaryPassword}</code></p>
+                {importResult.errors.length > 0 && (
+                  <div className="mt-3">
+                    <p className="font-bold text-red-700">{importResult.failed} {importResult.failed === 1 ? "row" : "rows"} skipped:</p>
+                    <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto text-xs text-red-700">
+                      {importResult.errors.map((item, index) => (
+                        <li key={`${item.row}-${index}`}>Row {item.row}{item.studentId ? ` (${item.studentId})` : ""}: {item.message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setImportModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">{importResult ? "Done" : "Cancel"}</button>
+              <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                <FileUp className="h-4 w-4" /> {busy ? "Importing..." : "Import students"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </main>
+  );
+}

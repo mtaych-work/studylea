@@ -32,13 +32,13 @@ export type StudentImportResult = {
 
 class CsvImportError extends Error {}
 
-/** Placeholder email for school-managed accounts that sign in with a student ID. */
+/** Default email for school-managed accounts that sign in with a student ID. */
 export function studentPlaceholderEmail(studentId: string): string {
   const slug = studentId
     .toLowerCase()
     .replace(/[^a-z0-9._-]/g, "-")
     .replace(/^-+|-+$/g, "") || "student";
-  return `${slug}@student.local`;
+  return `${slug}@studylea.com`;
 }
 
 function detectDelimiter(text: string): string {
