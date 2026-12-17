@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-17: Admin user list now reports each account's classroom membership count so the UI can prevent deleting students who are still in classrooms.
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
@@ -11,11 +13,19 @@ async function adminSession() {
 export async function GET() {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // classroomMembers counts all memberships (active or blocked) across every classroom,
+  // which mirrors the rule enforced when deleting a student account.
   const users = await prisma.user.findMany({
-    select: { id: true, name: true, email: true, role: true, createdAt: true, trialEndsAt: true, termsAcceptedAt: true, privacyAcceptedAt: true },
+    select: { id: true, name: true, email: true, role: true, createdAt: true, trialEndsAt: true, termsAcceptedAt: true, privacyAcceptedAt: true, _count: { select: { classroomMembers: true } } },
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json({ users: users.map((user) => ({ ...user, isCurrentUser: user.id === session.user.id })) });
+  return NextResponse.json({
+    users: users.map(({ _count, ...user }) => ({
+      ...user,
+      classroomCount: _count.classroomMembers,
+      isCurrentUser: user.id === session.user.id,
+    })),
+  });
 }
 
 export async function POST(req: Request) {

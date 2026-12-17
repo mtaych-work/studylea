@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-17: Added optional ?module=<classroomId> context so lesson responses scope next-lesson and learning-path data to a student module and require active membership.
  * - 2026-12-15: PATCH accepts isPublished so admins can publish or unpublish a lesson without changing its identity or source.
  * - 2026-12-15: Lesson title and slug updates preserve the opaque URL key and source relationship; source text is updated independently.
  * - 2026-12-13: Lesson lookups by urlKey (by-key route) reuse this GET; nextLesson includes urlKey for key-based links.
@@ -31,6 +32,9 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Optional module context restricts next-lesson and learning-path data to one classroom.
+  const requestedModuleId = new URL(req.url).searchParams.get("module");
+
   const lesson = await prisma.lesson.findUnique({
     where: { id: params.id },
     include: {
@@ -60,6 +64,28 @@ export async function GET(
     }
   }
 
+  // When opened from a module, students must have an ACTIVE membership in that
+  // module and the lesson must be assigned to it. The module's published
+  // lessons then become the pool for next-lesson and learning-path progress.
+  let moduleLessonIds: string[] | null = null;
+  if (requestedModuleId) {
+    if (session.user.role === "STUDENT") {
+      const moduleMembership = await prisma.classroomMember.findFirst({
+        where: { classroomId: requestedModuleId, userId: session.user.id, status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (!moduleMembership) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
+    }
+    const moduleLessons = await prisma.classroomLesson.findMany({
+      where: { classroomId: requestedModuleId, lesson: { isPublished: true } },
+      select: { lessonId: true },
+    });
+    moduleLessonIds = moduleLessons.map((row) => row.lessonId);
+    if (session.user.role === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
+      return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
+    }
+  }
+
   const [user, completed] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
@@ -78,7 +104,11 @@ export async function GET(
     interests = [];
   }
   const lessons = await prisma.lesson.findMany({
-    where: session.user.role === "STUDENT" ? visibleLessonsWhere(session.user.id) : { isPublished: true },
+    where: moduleLessonIds !== null
+      ? { isPublished: true, id: { in: moduleLessonIds } }
+      : session.user.role === "STUDENT"
+        ? visibleLessonsWhere(session.user.id)
+        : { isPublished: true },
     orderBy: [{ categoryId: "asc" }, { order: "asc" }, { createdAt: "asc" }],
     select: {
       id: true,

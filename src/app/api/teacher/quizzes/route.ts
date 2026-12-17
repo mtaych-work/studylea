@@ -1,48 +1,17 @@
 // Change history
+// - 2026-12-17: Quiz API now exposes duration, status, and source lessons for generated quiz drafts.
 // - 2026-12-17: Added teacher quiz list/create API with classroom assignment.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getTeacherSession, normalizeClassroomIds, normalizeQuizQuestions, ownedClassroomIds } from "@/lib/teacher-classrooms";
+import { serializeQuiz } from "@/lib/quiz-serialization";
 
 const quizInclude = {
   classrooms: { include: { classroom: { select: { id: true, name: true } } } },
+  sourceLessons: { include: { lesson: { select: { id: true, title: true } } } },
   _count: { select: { classrooms: true, attempts: true } },
-};
-
-function parseQuestions(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const raw = item as Record<string, unknown>;
-    if (typeof raw.prompt !== "string" || !Array.isArray(raw.options) || typeof raw.correctAnswer !== "number") return [];
-    return [{
-      prompt: raw.prompt,
-      options: raw.options.filter((option): option is string => typeof option === "string"),
-      correctAnswer: raw.correctAnswer,
-    }];
-  });
-}
-
-function serializeQuiz(quiz: {
-  id: string;
-  title: string;
-  description: string | null;
-  questions: unknown;
-  classrooms: { classroom: { id: string; name: string } }[];
-  _count?: { classrooms: number; attempts: number };
-  updatedAt: Date;
-}) {
-  return {
-    id: quiz.id,
-    title: quiz.title,
-    description: quiz.description ?? "",
-    questions: parseQuestions(quiz.questions),
-    classrooms: quiz.classrooms.map((item) => item.classroom),
-    attemptCount: quiz._count?.attempts ?? 0,
-    updatedAt: quiz.updatedAt,
-  };
-}
+} as const;
 
 export async function GET() {
   const session = await getTeacherSession();
@@ -84,6 +53,8 @@ export async function POST(request: Request) {
           title: title.slice(0, 200),
           description: description ? description.slice(0, 1000) : null,
           questions,
+          status: "PUBLISHED",
+          durationMinutes: null,
           createdById: session.user.id,
         },
         select: { id: true },

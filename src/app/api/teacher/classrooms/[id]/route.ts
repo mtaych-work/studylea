@@ -38,19 +38,18 @@ export async function PATCH(request: Request, { params }: Context) {
 
   try {
     const body = await request.json();
-    const data: { name?: string; subject?: string; description?: string | null; gradeRange?: string | null } = {};
+    const data: { name?: string; subject?: string; description?: string | null } = {};
     if (typeof body.name === "string") {
       const name = body.name.trim();
-      if (!name) return NextResponse.json({ error: "Classroom name is required." }, { status: 400 });
+      if (!name) return NextResponse.json({ error: "Class is required." }, { status: 400 });
       data.name = name.slice(0, 120);
     }
     if (typeof body.subject === "string") {
       const subject = body.subject.trim();
-      if (!subject) return NextResponse.json({ error: "Subject is required." }, { status: 400 });
+      if (!subject) return NextResponse.json({ error: "Module Code is required." }, { status: 400 });
       data.subject = subject.slice(0, 100);
     }
     if (typeof body.description === "string") data.description = body.description.trim().slice(0, 1000) || null;
-    if (typeof body.gradeRange === "string") data.gradeRange = body.gradeRange.trim().slice(0, 60) || null;
     if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: "No classroom changes were provided." }, { status: 400 });
     }

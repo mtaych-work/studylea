@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-17: Restricted student account deletion to administrators and blocked it while the student still belongs to any classroom.
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
@@ -5,6 +7,10 @@ import { getActiveSession } from "@/lib/account-access";
 
 type Context = { params: { id: string } };
 
+/**
+ * Returns the current session only when it belongs to an active administrator.
+ * Used by all account-management handlers in this route.
+ */
 async function adminSession() {
   const session = await getActiveSession();
   return session?.user.role === "ADMIN" ? session : null;
@@ -70,6 +76,20 @@ export async function DELETE(_req: Request, { params }: Context) {
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
     if (user.role === "ADMIN" && (await prisma.user.count({ where: { role: "ADMIN" } })) <= 1) {
       return NextResponse.json({ error: "At least one admin account must remain" }, { status: 400 });
+    }
+    // A student account may only be deleted by an admin once the student has no
+    // classroom memberships left (including blocked memberships) in any teacher's classroom.
+    if (user.role === "STUDENT") {
+      const classroomCount = await prisma.classroomMember.count({ where: { userId: user.id } });
+      if (classroomCount > 0) {
+        return NextResponse.json(
+          {
+            error: "This student is still associated with one or more classrooms. Remove them from all classrooms before deleting the account.",
+            classroomCount,
+          },
+          { status: 409 },
+        );
+      }
     }
     await prisma.$transaction([
       prisma.accountDeletionLog.create({ data: { email: user.email, method: "ADMIN" } }),

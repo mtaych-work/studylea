@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-17: Added selectable classes to GET and source class student assignment on POST so a new teacher classroom can inherit active students from an existing class.
 // - 2026-12-17: Added teacher classroom list and create API for the classroom management module.
 
 import { NextResponse } from "next/server";
@@ -22,7 +23,27 @@ export async function GET() {
     include: classroomInclude,
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json({ classrooms });
+
+  // Every existing class is selectable as a source roster when creating a new
+  // teacher classroom. Only the name and active student count are exposed for
+  // the selector; admin-created classes may have an empty module code.
+  const sourceClassrooms = await prisma.classroom.findMany({
+    select: {
+      id: true,
+      name: true,
+      subject: true,
+      members: { where: { role: "STUDENT", status: "ACTIVE" }, select: { id: true } },
+    },
+    orderBy: [{ name: "asc" }, { createdAt: "desc" }],
+  });
+
+  return NextResponse.json({
+    classrooms,
+    availableClasses: sourceClassrooms.map(({ members, ...classroom }) => ({
+      ...classroom,
+      studentCount: members.length,
+    })),
+  });
 }
 
 export async function POST(request: Request) {
@@ -34,10 +55,21 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
-    const gradeRange = typeof body.gradeRange === "string" ? body.gradeRange.trim() : "";
+    const sourceClassroomId = typeof body.sourceClassroomId === "string" ? body.sourceClassroomId.trim() : "";
 
-    if (!name) return NextResponse.json({ error: "Classroom name is required." }, { status: 400 });
-    if (!subject) return NextResponse.json({ error: "Subject is required." }, { status: 400 });
+    if (!name) return NextResponse.json({ error: "Class is required." }, { status: 400 });
+    if (!subject) return NextResponse.json({ error: "Module Code is required." }, { status: 400 });
+    if (!sourceClassroomId) return NextResponse.json({ error: "Choose an existing class." }, { status: 400 });
+
+    // Validate the source class before starting the transaction so no classroom
+    // is created if the selected class was removed in the meantime.
+    const sourceClassroom = await prisma.classroom.findUnique({
+      where: { id: sourceClassroomId },
+      select: { id: true },
+    });
+    if (!sourceClassroom) {
+      return NextResponse.json({ error: "The selected class was not found." }, { status: 400 });
+    }
 
     const classroom = await prisma.$transaction(async (tx) => {
       const created = await tx.classroom.create({
@@ -45,7 +77,6 @@ export async function POST(request: Request) {
           name: name.slice(0, 120),
           subject: subject.slice(0, 100),
           description: description ? description.slice(0, 1000) : null,
-          gradeRange: gradeRange ? gradeRange.slice(0, 60) : null,
           createdById: session.user.id,
         },
       });
@@ -57,6 +88,25 @@ export async function POST(request: Request) {
           status: "ACTIVE",
         },
       });
+
+      // Copy only active student memberships from the source class; blocked or
+      // removed students must not automatically gain access to the new class.
+      const sourceStudents = await tx.classroomMember.findMany({
+        where: { classroomId: sourceClassroomId, role: "STUDENT", status: "ACTIVE" },
+        select: { userId: true },
+      });
+      if (sourceStudents.length > 0) {
+        await tx.classroomMember.createMany({
+          data: sourceStudents.map((member) => ({
+            userId: member.userId,
+            classroomId: created.id,
+            role: "STUDENT",
+            status: "ACTIVE",
+          })),
+          skipDuplicates: true,
+        });
+      }
+
       return tx.classroom.findUniqueOrThrow({ where: { id: created.id }, include: classroomInclude });
     });
 

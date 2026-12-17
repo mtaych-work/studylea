@@ -1,10 +1,10 @@
 // Change history
+// - 2026-12-17: Restricted teacher member updates to blocking/unblocking only; account editing is now an administrator function.
 // - 2026-12-17: Added teacher API to edit, block/unblock, reset password, and remove classroom students.
 
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
-import { getTeacherSession, isValidEmail } from "@/lib/teacher-classrooms";
+import { getTeacherSession } from "@/lib/teacher-classrooms";
 
 type Context = { params: { id: string; memberId: string } };
 
@@ -12,6 +12,9 @@ const memberInclude = {
   user: { select: { id: true, name: true, email: true, studentId: true, role: true, mustChangePassword: true } },
 };
 
+/**
+ * Finds a classroom membership only when the signed-in teacher owns the classroom.
+ */
 async function findOwnedMember(classroomId: string, memberId: string, teacherId: string) {
   const classroom = await prisma.classroom.findFirst({ where: { id: classroomId, createdById: teacherId }, select: { id: true } });
   if (!classroom) return null;
@@ -21,6 +24,10 @@ async function findOwnedMember(classroomId: string, memberId: string, teacherId:
   });
 }
 
+/**
+ * Allows a teacher to block or unblock a student for their own classroom.
+ * Editing student account details and resetting passwords are administrator functions.
+ */
 export async function PATCH(request: Request, { params }: Context) {
   const session = await getTeacherSession();
   if (!session) return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
@@ -30,54 +37,34 @@ export async function PATCH(request: Request, { params }: Context) {
   try {
     const body = await request.json();
 
-    if (typeof body.status === "string") {
-      if (body.status !== "ACTIVE" && body.status !== "BLOCKED") {
-        return NextResponse.json({ error: "Status must be ACTIVE or BLOCKED." }, { status: 400 });
-      }
-      if (member.role !== "STUDENT" && body.status === "BLOCKED") {
-        return NextResponse.json({ error: "A teacher cannot be blocked." }, { status: 400 });
-      }
+    // Account-level fields are intentionally rejected here; teachers only manage
+    // classroom access (block/unblock) for students.
+    if (
+      typeof body.name === "string" ||
+      typeof body.email === "string" ||
+      typeof body.password === "string"
+    ) {
+      return NextResponse.json(
+        { error: "Teachers can only block or unblock students for this classroom. Ask an administrator to edit student account details." },
+        { status: 403 },
+      );
     }
 
-    const userData: { name?: string; email?: string; password?: string; mustChangePassword?: boolean } = {};
-    if (typeof body.name === "string") {
-      const name = body.name.trim();
-      if (!name) return NextResponse.json({ error: "Student name is required." }, { status: 400 });
-      userData.name = name.slice(0, 120);
+    if (typeof body.status !== "string") {
+      return NextResponse.json({ error: "Provide a status of ACTIVE or BLOCKED." }, { status: 400 });
     }
-    if (typeof body.email === "string") {
-      const email = body.email.trim().toLowerCase();
-      if (!isValidEmail(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
-      if (email !== member.user.email) {
-        const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-        if (taken && taken.id !== member.userId) {
-          return NextResponse.json({ error: "That email address is already in use." }, { status: 409 });
-        }
-        userData.email = email;
-      }
+    if (body.status !== "ACTIVE" && body.status !== "BLOCKED") {
+      return NextResponse.json({ error: "Status must be ACTIVE or BLOCKED." }, { status: 400 });
     }
-    if (typeof body.password === "string" && body.password.length > 0) {
-      if (body.password.length < 6 || body.password.length > 128) {
-        return NextResponse.json({ error: "Password must be between 6 and 128 characters." }, { status: 400 });
-      }
-      userData.password = await bcrypt.hash(body.password, 12);
-      userData.mustChangePassword = true;
+    if (member.role !== "STUDENT" && body.status === "BLOCKED") {
+      return NextResponse.json({ error: "Only students can be blocked." }, { status: 400 });
     }
 
-    const updated = await prisma.$transaction(async (tx) => {
-      if (Object.keys(userData).length > 0) {
-        await tx.user.update({ where: { id: member.userId }, data: userData });
-      }
-      if (typeof body.status === "string" && body.status !== member.status) {
-        return tx.classroomMember.update({
-          where: { id: member.id },
-          data: { status: body.status },
-          include: memberInclude,
-        });
-      }
-      return tx.classroomMember.findUniqueOrThrow({ where: { id: member.id }, include: memberInclude });
+    const updated = await prisma.classroomMember.update({
+      where: { id: member.id },
+      data: { status: body.status },
+      include: memberInclude,
     });
-
     return NextResponse.json({ member: updated });
   } catch (error) {
     console.error("Update classroom student error:", error);
@@ -85,6 +72,10 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 }
 
+/**
+ * Removes a student membership from this classroom without deleting the
+ * student account itself (account deletion is an administrator function).
+ */
 export async function DELETE(_request: Request, { params }: Context) {
   const session = await getTeacherSession();
   if (!session) return NextResponse.json({ error: "Teacher access required." }, { status: 403 });

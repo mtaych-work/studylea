@@ -1,11 +1,30 @@
 "use client";
 
+// Change history
+// - 2026-12-17: Added optional moduleId, title, and subtitle props so the saved-lessons shelf can be reused inside a module with module-scoped lesson links.
+
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import LessonCard, { type LessonCardData } from "@/components/LessonCard";
 import { loadSavedLessonIds, savedIdsByUser, savedLessonsEvent } from "@/components/SaveLessonButton";
 
-export default function SavedLessons({ userId, lessons }: { userId: string; lessons: LessonCardData[] }) {
+/**
+ * Shows the learner's saved lessons from the provided card list.
+ * Module pages pass a module-scoped list and moduleId so links stay inside that module.
+ */
+export default function SavedLessons({
+  userId,
+  lessons,
+  moduleId,
+  title = "Saved for later",
+  subtitle,
+}: {
+  userId: string;
+  lessons: LessonCardData[];
+  moduleId?: string;
+  title?: string;
+  subtitle?: string;
+}) {
   const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -35,11 +54,11 @@ export default function SavedLessons({ userId, lessons }: { userId: string; less
     <section id="saved-lessons" className="mb-8 scroll-mt-24 rounded-3xl border border-emerald-400 bg-emerald-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
       <div className="mb-5 flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-200 text-amber-700 dark:bg-amber-300/15 dark:text-amber-200"><Bookmark className="h-5 w-5" /></span>
-        <div><h2 className="text-xl font-black text-gray-900 dark:text-white">Saved for later</h2><p className="text-sm text-gray-700 dark:text-slate-400">Your personal shelf · {savedLessons.length} saved</p></div>
+        <div><h2 className="text-xl font-black text-gray-900 dark:text-white">{title}</h2><p className="text-sm text-gray-700 dark:text-slate-400">{subtitle ?? `Your personal shelf · ${savedLessons.length} saved`}</p></div>
       </div>
       {savedLessons.length ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {savedLessons.map((lesson) => <LessonCard key={lesson.id} {...lesson} userId={userId} />)}
+          {savedLessons.map((lesson) => <LessonCard key={lesson.id} {...lesson} userId={userId} moduleId={moduleId} />)}
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50/70 px-5 py-7 text-center dark:border-white/15 dark:bg-white/[0.03]">

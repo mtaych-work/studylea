@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-17: Student accounts now see an admin-deletion notice instead of the self-service delete form.
 "use client";
 
 import Link from "next/link";
@@ -6,7 +8,7 @@ import { signOut } from "next-auth/react";
 import { ArrowLeft, KeyRound, LockKeyhole, LogOut, Trash2, UserRound } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
-type Profile = { name: string | null; email: string };
+type Profile = { name: string | null; email: string; role?: string };
 
 export default function AccountPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -163,19 +165,28 @@ export default function AccountPage() {
           </form>
         </section>
 
+        {profile && (
         <section className="mt-6 rounded-[2rem] border border-red-100 bg-rose-200 p-6 shadow-sm dark:border-red-300/20 dark:bg-slate-800 sm:p-9">
           <div className="mb-6 flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-200 text-red-700 dark:bg-red-300/15 dark:text-red-200"><Trash2 className="h-5 w-5" /></span>
             <div><h2 className="text-xl font-black tracking-tight text-gray-900 dark:text-white">Delete account</h2><p className="mt-1 text-base text-gray-600 dark:text-slate-300">This permanently deletes your account, your learning progress, quiz attempts and your course requests. Published lessons stay in the library. The system keeps a record that the deletion happened, with your email address and the time. It is deleted after 3 months. Your name and user ID are not kept.</p></div>
           </div>
+          {profile.role === "STUDENT" ? (
+            // Student accounts are controlled by the school admin and cannot be self-deleted.
+            <p className="max-w-xl rounded-xl border border-red-200 bg-white/70 p-4 text-sm font-semibold text-red-800 dark:border-red-300/20 dark:bg-white/5 dark:text-red-200">
+              Student accounts can only be deleted by an administrator. Ask your teacher to remove you from all of your classrooms first, then contact an administrator.
+            </p>
+          ) : (
           <form onSubmit={deleteAccount} className="max-w-xl space-y-4">
             <div><label htmlFor="delete-password" className="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-slate-200">Enter your current password to confirm</label><input id="delete-password" type="password" autoComplete="current-password" required value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white" /></div>
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-              <p className="min-h-5 text-sm text-red-700 dark:text-red-300" role="status" aria-live="polite">{deleteMessage}</p>
+              <p className={`min-h-5 text-sm text-red-700 dark:text-red-300`} role="status" aria-live="polite">{deleteMessage}</p>
               <button type="submit" disabled={deleting || !deletePassword} className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"><Trash2 className="h-4 w-4" />{deleting ? "Deleting…" : "Delete my account"}</button>
             </div>
           </form>
+          )}
         </section>
+        )}
       </div>
     </main>
   );

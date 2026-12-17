@@ -55,24 +55,31 @@ export function visibleLessonsWhere(userId: string) {
   };
 }
 
+/** Validates and cleans one quiz question; returns null when invalid. */
+export function normalizeQuizQuestion(raw: unknown): QuizQuestion | null {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const prompt = typeof item.prompt === "string" ? item.prompt.trim() : "";
+  const rawOptions = Array.isArray(item.options) ? item.options : [];
+  const options = rawOptions
+    .filter((option): option is string => typeof option === "string")
+    .map((option) => option.trim())
+    .filter(Boolean);
+  const correctAnswer = item.correctAnswer;
+  if (!prompt || prompt.length > 1000) return null;
+  if (options.length < 2 || options.length > 6 || options.some((option) => option.length > 300)) return null;
+  if (typeof correctAnswer !== "number" || !Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) return null;
+  return { prompt, options, correctAnswer };
+}
+
 /** Validates and cleans quiz questions before storing them as JSON. */
 export function normalizeQuizQuestions(value: unknown): QuizQuestion[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 50) return null;
   const cleaned: QuizQuestion[] = [];
   for (const raw of value) {
-    if (!raw || typeof raw !== "object") return null;
-    const item = raw as Record<string, unknown>;
-    const prompt = typeof item.prompt === "string" ? item.prompt.trim() : "";
-    const rawOptions = Array.isArray(item.options) ? item.options : [];
-    const options = rawOptions
-      .filter((option): option is string => typeof option === "string")
-      .map((option) => option.trim())
-      .filter(Boolean);
-    const correctAnswer = item.correctAnswer;
-    if (!prompt || prompt.length > 1000) return null;
-    if (options.length < 2 || options.length > 6 || options.some((option) => option.length > 300)) return null;
-    if (typeof correctAnswer !== "number" || !Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) return null;
-    cleaned.push({ prompt, options, correctAnswer });
+    const question = normalizeQuizQuestion(raw);
+    if (!question) return null;
+    cleaned.push(question);
   }
   return cleaned;
 }

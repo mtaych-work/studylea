@@ -33,6 +33,7 @@ export async function POST(request: Request, { params }: Context) {
     const quiz = await prisma.quiz.findFirst({
       where: {
         id: params.id,
+        status: "PUBLISHED",
         classrooms: {
           some: {
             classroom: {
@@ -48,9 +49,14 @@ export async function POST(request: Request, { params }: Context) {
     const questions = parseQuestions(quiz.questions);
     if (questions.length === 0) return NextResponse.json({ error: "This quiz has no questions." }, { status: 400 });
 
+    const timedOut = body.timedOut === true;
     const selected: number[] = [];
     for (let index = 0; index < questions.length; index++) {
       const answer = (answers as Record<string, unknown>)[String(index)];
+      if (timedOut && (typeof answer !== "number" || !Number.isInteger(answer) || answer < 0 || answer >= questions[index].options.length)) {
+        selected.push(-1);
+        continue;
+      }
       if (typeof answer !== "number" || !Number.isInteger(answer) || answer < 0 || answer >= questions[index].options.length) {
         return NextResponse.json({ error: "Answer every question before submitting." }, { status: 400 });
       }

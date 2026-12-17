@@ -1,12 +1,14 @@
 // Change history
+// - 2026-12-17: Added lesson-selection quiz generation entry and status/source-lesson display for generated drafts.
 // - 2026-12-17: Created teacher quizzes tab with create/edit/delete, question builder, and classroom assignment.
 
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 
 type ClassroomOption = { id: string; name: string };
+type LessonOption = { id: string; title: string; categoryName?: string };
 type QuizQuestion = { prompt: string; options: string[]; correctAnswer: number };
 type TeacherQuiz = {
   id: string;
@@ -14,12 +16,23 @@ type TeacherQuiz = {
   description: string;
   questions: QuizQuestion[];
   classrooms: ClassroomOption[];
+  sourceLessons: { id: string; title: string }[];
+  durationMinutes: number | null;
+  status: string;
   attemptCount: number;
   updatedAt: string;
 };
 type QuizForm = { title: string; description: string; classroomIds: string[]; questions: QuizQuestion[] };
+type GenerateForm = {
+  lessonIds: string[];
+  title: string;
+  description: string;
+  classroomIds: string[];
+  questionCount: number;
+};
 
 const emptyQuestion = (): QuizQuestion => ({ prompt: "", options: ["", "", "", ""], correctAnswer: 0 });
+const emptyGenerateForm: GenerateForm = { lessonIds: [], title: "", description: "", classroomIds: [], questionCount: 5 };
 
 async function requestJson(url: string, options?: RequestInit) {
   const response = await fetch(url, {
@@ -34,6 +47,7 @@ async function requestJson(url: string, options?: RequestInit) {
 export default function QuizzesTab() {
   const [quizzes, setQuizzes] = useState<TeacherQuiz[]>([]);
   const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
+  const [lessons, setLessons] = useState<LessonOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -41,16 +55,24 @@ export default function QuizzesTab() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<TeacherQuiz | null>(null);
   const [form, setForm] = useState<QuizForm>({ title: "", description: "", classroomIds: [], questions: [emptyQuestion()] });
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
+  const [generateForm, setGenerateForm] = useState<GenerateForm>(emptyGenerateForm);
 
   async function load() {
     try {
       setLoading(true);
-      const [quizData, classroomData] = await Promise.all([
+      const [quizData, classroomData, lessonData] = await Promise.all([
         requestJson("/api/teacher/quizzes"),
         requestJson("/api/teacher/classrooms"),
+        requestJson("/api/teacher/lessons"),
       ]);
       setQuizzes(quizData.quizzes || []);
       setClassrooms((classroomData.classrooms || []).map((item: ClassroomOption) => ({ id: item.id, name: item.name })));
+      setLessons((lessonData.lessons || []).map((item: LessonOption & { categoryName?: string }) => ({
+        id: item.id,
+        title: item.title,
+        categoryName: item.categoryName,
+      })));
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load quizzes.");
@@ -65,6 +87,12 @@ export default function QuizzesTab() {
     setEditing(null);
     setForm({ title: "", description: "", classroomIds: [], questions: [emptyQuestion()] });
     setModalOpen(true);
+  }
+
+  function openGenerate() {
+    setGenerateForm(emptyGenerateForm);
+    setError("");
+    setGenerateModalOpen(true);
   }
 
   function openEdit(quiz: TeacherQuiz) {
@@ -82,6 +110,24 @@ export default function QuizzesTab() {
 
   function toggleClassroom(id: string) {
     setForm((current) => ({
+      ...current,
+      classroomIds: current.classroomIds.includes(id)
+        ? current.classroomIds.filter((item) => item !== id)
+        : [...current.classroomIds, id],
+    }));
+  }
+
+  function toggleGenerateLesson(id: string) {
+    setGenerateForm((current) => ({
+      ...current,
+      lessonIds: current.lessonIds.includes(id)
+        ? current.lessonIds.filter((item) => item !== id)
+        : [...current.lessonIds, id],
+    }));
+  }
+
+  function toggleGenerateClassroom(id: string) {
+    setGenerateForm((current) => ({
       ...current,
       classroomIds: current.classroomIds.includes(id)
         ? current.classroomIds.filter((item) => item !== id)
@@ -167,6 +213,29 @@ export default function QuizzesTab() {
     }
   }
 
+  async function submitGenerate(event: React.FormEvent) {
+    event.preventDefault();
+    if (generateForm.lessonIds.length === 0) {
+      setError("Select at least one lesson to generate a quiz from.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson("/api/teacher/quizzes/generate", {
+        method: "POST",
+        body: JSON.stringify(generateForm),
+      });
+      setGenerateModalOpen(false);
+      setNotice("Quiz draft generated from the selected lessons and sent to the admin for review.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate the quiz.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deleteQuiz(quiz: TeacherQuiz) {
     if (!window.confirm(`Delete quiz "${quiz.title}"? This cannot be undone.`)) return;
     setBusy(true);
@@ -189,6 +258,21 @@ export default function QuizzesTab() {
       {error && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {notice && <div className="flex items-start justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900"><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss"><X className="h-4 w-4" /></button></div>}
 
+      <section className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-teal-50 p-5 dark:border-violet-300/20 dark:from-violet-300/10 dark:via-slate-800 dark:to-teal-300/5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200"><Sparkles className="h-5 w-5" /></span>
+            <div>
+              <h2 className="text-base font-black text-navy dark:text-white">Generate quiz from lessons</h2>
+              <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">Select the lessons you are planning to generate a quiz for. The draft is sent to the admin to top up the question bank, set a time limit, and review before students can take it.</p>
+            </div>
+          </div>
+          <button type="button" onClick={openGenerate} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800">
+            <Sparkles className="h-4 w-4" /> Select lessons
+          </button>
+        </div>
+      </section>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600 dark:text-slate-300">Build quizzes and choose which classes can take them.</p>
         <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-sm font-bold text-white hover:bg-navy/90">
@@ -197,16 +281,30 @@ export default function QuizzesTab() {
       </div>
 
       {quizzes.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">No quizzes yet. Create a quiz to assign it to your classrooms.</p>
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">No quizzes yet. Generate a quiz from your lessons or create one manually.</p>
       ) : (
         <div className="grid gap-4">
           {quizzes.map((quiz) => (
             <article key={quiz.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-lg font-black text-navy dark:text-white">{quiz.title}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-black text-navy dark:text-white">{quiz.title}</h2>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${quiz.status === "GENERATED" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"}`}>
+                      {quiz.status === "GENERATED" ? "Pending admin review" : "Published"}
+                    </span>
+                  </div>
                   {quiz.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{quiz.description}</p>}
-                  <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{quiz.questions.length} {quiz.questions.length === 1 ? "question" : "questions"} · {quiz.attemptCount} {quiz.attemptCount === 1 ? "attempt" : "attempts"}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span>{quiz.questions.length} {quiz.questions.length === 1 ? "question" : "questions"}</span>
+                    <span>{quiz.attemptCount} {quiz.attemptCount === 1 ? "attempt" : "attempts"}</span>
+                    <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {quiz.durationMinutes ? `${quiz.durationMinutes} min` : quiz.status === "GENERATED" ? "Time limit pending admin" : "No time limit"}</span>
+                  </p>
+                  {quiz.sourceLessons.length > 0 && (
+                    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <BookOpen className="h-3.5 w-3.5" /> From lessons: {quiz.sourceLessons.map((lesson) => lesson.title).join(", ")}
+                    </p>
+                  )}
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     {quiz.classrooms.length === 0 ? (
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">Not assigned to a class</span>
@@ -222,6 +320,69 @@ export default function QuizzesTab() {
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {generateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={submitGenerate} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-xl font-black text-navy dark:text-white">Generate quiz from lessons</h3>
+              <button type="button" onClick={() => setGenerateModalOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">Choose the lessons you are planning to generate a quiz for. The generated quiz is sent to the admin for question top-up, time limit, and review.</p>
+            {error && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+
+            <fieldset className="mt-5">
+              <legend className="text-sm font-bold text-slate-700 dark:text-slate-200">Select lessons</legend>
+              {lessons.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">You have no lessons yet. Create a lesson first in the Lessons tab.</p>
+              ) : (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {lessons.map((lesson) => (
+                    <label key={lesson.id} className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 dark:border-white/10 dark:text-slate-200">
+                      <input type="checkbox" checked={generateForm.lessonIds.includes(lesson.id)} onChange={() => toggleGenerateLesson(lesson.id)} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-700" />
+                      <span className="min-w-0">
+                        <span className="block truncate">{lesson.title}</span>
+                        {lesson.categoryName && <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{lesson.categoryName}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Quiz title (optional)
+                <input maxLength={200} value={generateForm.title} onChange={(e) => setGenerateForm({ ...generateForm, title: e.target.value })} placeholder="Auto-generated from lesson titles" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              </label>
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Questions to generate
+                <input type="number" min={1} max={30} value={generateForm.questionCount} onChange={(e) => setGenerateForm({ ...generateForm, questionCount: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              </label>
+            </div>
+            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Description (optional)
+              <textarea rows={2} maxLength={1000} value={generateForm.description} onChange={(e) => setGenerateForm({ ...generateForm, description: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+            </label>
+
+            <fieldset className="mt-4">
+              <legend className="text-sm font-bold text-slate-700 dark:text-slate-200">Available to classes (optional)</legend>
+              {classrooms.length === 0 ? <p className="mt-1 text-sm text-slate-500">Create a classroom first to assign this quiz.</p> : (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {classrooms.map((classroom) => (
+                    <label key={classroom.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 dark:border-white/10 dark:text-slate-200">
+                      <input type="checkbox" checked={generateForm.classroomIds.includes(classroom.id)} onChange={() => toggleGenerateClassroom(classroom.id)} className="h-4 w-4 rounded border-slate-300 text-teal-700" />
+                      {classroom.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setGenerateModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
+              <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Sparkles className="h-4 w-4" /> {busy ? "Generating…" : "Generate quiz"}</button>
+            </div>
+          </form>
         </div>
       )}
 

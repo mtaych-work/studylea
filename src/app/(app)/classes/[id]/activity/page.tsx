@@ -1,0 +1,221 @@
+// Change history
+// - 2026-12-17: Created module-scoped My activity page with progress, quiz score, and recent activity data limited to this module.
+
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { BookOpen, Brain, CheckCircle2, ClipboardCheck, Clock3, Target } from "lucide-react";
+import prisma from "@/lib/prisma";
+import { ModuleShell } from "@/components/ModuleShell";
+import { getActiveStudentModule, moduleLessonsWhere } from "@/lib/student-modules";
+
+/**
+ * Module-scoped My activity space.
+ * Replicates the learner activity dashboard using only lessons, quizzes, and
+ * challenges connected to this module.
+ */
+export default async function ModuleActivityPage({ params }: { params: { id: string } }) {
+  const session = await getServerSession(authOptions);
+  if (!session) redirect("/login");
+
+  const classroom = await getActiveStudentModule(session.user.id, params.id);
+  if (!classroom) notFound();
+
+  const moduleLessons = await prisma.lesson.findMany({
+    where: moduleLessonsWhere(params.id),
+    select: { id: true, categoryId: true },
+  });
+  const categoryIds = Array.from(new Set(moduleLessons.map((lesson) => lesson.categoryId)));
+  // Brain breaks belong to the module when attached to its lessons or to one of its lesson categories.
+  const challengeScope = categoryIds.length
+    ? { OR: [{ lesson: moduleLessonsWhere(params.id) }, { lessonId: null, categoryId: { in: categoryIds } }] }
+    : { lesson: moduleLessonsWhere(params.id) };
+
+  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, challengesAnswered, challengesCorrect] = await Promise.all([
+    prisma.progress.findMany({
+      where: { userId: session.user.id, lesson: moduleLessonsWhere(params.id) },
+      include: { lesson: { include: { category: { select: { name: true } } } } },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    }),
+    prisma.progress.count({
+      where: { userId: session.user.id, completed: true, lesson: moduleLessonsWhere(params.id) },
+    }),
+    Promise.resolve(moduleLessons.length),
+    prisma.progress.count({
+      where: { userId: session.user.id, lesson: moduleLessonsWhere(params.id) },
+    }),
+    prisma.quizAttempt.findMany({
+      where: { userId: session.user.id, lesson: moduleLessonsWhere(params.id) },
+      select: { lessonId: true, score: true, totalQuestions: true, lesson: { select: { title: true, urlKey: true } } },
+      orderBy: { completedAt: "desc" },
+    }),
+    prisma.classroomQuizAttempt.findMany({
+      where: {
+        userId: session.user.id,
+        quiz: { status: "PUBLISHED", classrooms: { some: { classroomId: params.id } } },
+      },
+      select: { quizId: true, score: true, totalQuestions: true, quiz: { select: { title: true } } },
+      orderBy: { completedAt: "desc" },
+    }),
+    prisma.challengeAttempt.count({
+      where: { userId: session.user.id, brainBreak: challengeScope },
+    }),
+    prisma.challengeAttempt.count({
+      where: { userId: session.user.id, correct: true, brainBreak: challengeScope },
+    }),
+  ]);
+
+  const percent = totalLessons ? Math.round((completed / totalLessons) * 100) : 0;
+
+  // One entry per lesson quiz with its best score; attempts are newest first, so ties keep the latest attempt.
+  const lessonQuizBests = new Map<string, { title: string; urlKey: string; score: number; totalQuestions: number; attempts: number }>();
+  for (const attempt of quizAttempts) {
+    const previous = lessonQuizBests.get(attempt.lessonId);
+    const best = previous && previous.score * attempt.totalQuestions >= attempt.score * previous.totalQuestions
+      ? previous
+      : { score: attempt.score, totalQuestions: attempt.totalQuestions };
+    lessonQuizBests.set(attempt.lessonId, {
+      title: attempt.lesson.title,
+      urlKey: attempt.lesson.urlKey,
+      ...best,
+      attempts: (previous?.attempts ?? 0) + 1,
+    });
+  }
+  const lessonQuizList = Array.from(lessonQuizBests.entries());
+
+  // One best score per module classroom quiz.
+  const classroomQuizBests = new Map<string, { title: string; score: number; totalQuestions: number; attempts: number }>();
+  for (const attempt of classroomQuizAttempts) {
+    const previous = classroomQuizBests.get(attempt.quizId);
+    const best = previous && previous.score * attempt.totalQuestions >= attempt.score * previous.totalQuestions
+      ? previous
+      : { score: attempt.score, totalQuestions: attempt.totalQuestions };
+    classroomQuizBests.set(attempt.quizId, {
+      title: attempt.quiz.title,
+      ...best,
+      attempts: (previous?.attempts ?? 0) + 1,
+    });
+  }
+  const classroomQuizList = Array.from(classroomQuizBests.values());
+  const quizCompletedCount = lessonQuizList.length + classroomQuizList.length;
+  const quizAttemptCount = quizAttempts.length + classroomQuizAttempts.length;
+  const accuracy = challengesAnswered ? Math.round((challengesCorrect / challengesAnswered) * 100) : 0;
+
+  return (
+    <ModuleShell classroom={classroom} active="activity">
+      <div className="mb-8">
+        <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-700 dark:text-teal-300">Your progress</p>
+        <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">My activity in {classroom.name}</h1>
+        <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
+          Look back at what you&apos;ve explored in this module and continue any lesson.
+        </p>
+      </div>
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-emerald-400 bg-emerald-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />Completed</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{completed}</p>
+        </div>
+        <div className="rounded-2xl border border-teal-400 bg-teal-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Target className="h-4 w-4 text-teal-700 dark:text-teal-300" />Module progress</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{percent}%</p>
+        </div>
+        <div className="rounded-2xl border border-amber-400 bg-amber-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><BookOpen className="h-4 w-4 text-amber-600 dark:text-amber-300" />Lessons explored</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{exploredCount}</p>
+        </div>
+      </div>
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-violet-400 bg-violet-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><ClipboardCheck className="h-4 w-4 text-violet-700 dark:text-violet-300" />Quizzes completed</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{quizCompletedCount}</p>
+          <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">{quizAttemptCount} {quizAttemptCount === 1 ? "attempt" : "attempts"}</p>
+        </div>
+        <div className="rounded-2xl border border-rose-400 bg-rose-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Brain className="h-4 w-4 text-rose-700 dark:text-rose-300" />Challenges answered</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{challengesAnswered}</p>
+          <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">{challengesCorrect} correct</p>
+        </div>
+        <div className="rounded-2xl border border-emerald-400 bg-emerald-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Target className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />Challenge accuracy</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{accuracy}%</p>
+        </div>
+      </div>
+
+      <section className="mb-8 rounded-3xl border border-violet-400 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
+        <div className="mb-5 flex items-center gap-2">
+          <ClipboardCheck className="h-5 w-5 text-violet-700 dark:text-violet-300" />
+          <h2 className="text-xl font-black text-gray-900 dark:text-white">Quiz scores</h2>
+        </div>
+        {lessonQuizList.length || classroomQuizList.length ? (
+          <div className="space-y-6">
+            {lessonQuizList.length > 0 && (
+              <div className="divide-y divide-gray-100 dark:divide-white/10">
+                {lessonQuizList.map(([lessonId, quiz]) => (
+                  <div key={lessonId} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-gray-900 dark:text-white">
+                        <Link className="underline underline-offset-2" href={`/lessons/${quiz.urlKey}?module=${classroom.id}`}>{quiz.title}</Link>
+                      </p>
+                      <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">Lesson quiz · best of {quiz.attempts} {quiz.attempts === 1 ? "attempt" : "attempts"}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-violet-300 px-3 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{quiz.score}/{quiz.totalQuestions}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {classroomQuizList.length > 0 && (
+              <div className="divide-y divide-gray-100 dark:divide-white/10">
+                {classroomQuizList.map((quiz) => (
+                  <div key={quiz.title} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-gray-900 dark:text-white">
+                        <Link className="underline underline-offset-2" href={`/classes/${classroom.id}`}>{quiz.title}</Link>
+                      </p>
+                      <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">Module quiz · best of {quiz.attempts} {quiz.attempts === 1 ? "attempt" : "attempts"}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-violet-300 px-3 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{quiz.score}/{quiz.totalQuestions}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-gray-50 p-6 text-center text-sm text-gray-700 dark:bg-white/5 dark:text-slate-400">
+            Quiz scores will show here after you submit a lesson or module quiz.
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-3xl border border-sky-400 bg-sky-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
+        <div className="mb-5 flex items-center gap-2">
+          <Clock3 className="h-5 w-5 text-teal-700 dark:text-teal-300" />
+          <h2 className="text-xl font-black text-gray-900 dark:text-white">Recent activity</h2>
+        </div>
+        {history.length ? (
+          <div className="divide-y divide-gray-100 dark:divide-white/10">
+            {history.map((item) => (
+              <Link key={item.id} href={`/lessons/${item.lesson.urlKey}?module=${classroom.id}`} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-gray-900 dark:text-white">{item.lesson.title}</p>
+                  <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">{item.lesson.category.name} · {item.completed ? "Completed" : "In progress"}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${item.completed ? "bg-emerald-200 text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-200" : "bg-teal-200 text-teal-800 dark:bg-teal-300/10 dark:text-teal-200"}`}>{item.completed ? "Done" : "Continue"}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-gray-50 p-8 text-center dark:bg-white/5">
+            <p className="font-semibold text-gray-900 dark:text-white">Your learning activity in this module will show here.</p>
+            <Link href={`/classes/${classroom.id}/learn`} className="mt-3 inline-flex text-sm font-bold text-teal-700 hover:underline dark:text-teal-300">
+              Explore module lessons →
+            </Link>
+          </div>
+        )}
+      </section>
+    </ModuleShell>
+  );
+}

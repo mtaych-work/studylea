@@ -1,50 +1,19 @@
 // Change history
+// - 2026-12-17: Quiz API now exposes duration, status, and source lessons for generated quiz drafts.
 // - 2026-12-17: Added teacher quiz edit/delete API with classroom assignment updates.
 
 import { getTeacherSession, normalizeClassroomIds, normalizeQuizQuestions, ownedClassroomIds, type QuizQuestion } from "@/lib/teacher-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { serializeQuiz } from "@/lib/quiz-serialization";
 
 type Context = { params: { id: string } };
 
 const quizInclude = {
   classrooms: { include: { classroom: { select: { id: true, name: true } } } },
+  sourceLessons: { include: { lesson: { select: { id: true, title: true } } } },
   _count: { select: { classrooms: true, attempts: true } },
-};
-
-function parseQuestions(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const raw = item as Record<string, unknown>;
-    if (typeof raw.prompt !== "string" || !Array.isArray(raw.options) || typeof raw.correctAnswer !== "number") return [];
-    return [{
-      prompt: raw.prompt,
-      options: raw.options.filter((option): option is string => typeof option === "string"),
-      correctAnswer: raw.correctAnswer,
-    }];
-  });
-}
-
-function serializeQuiz(quiz: {
-  id: string;
-  title: string;
-  description: string | null;
-  questions: unknown;
-  classrooms: { classroom: { id: string; name: string } }[];
-  _count?: { classrooms: number; attempts: number };
-  updatedAt: Date;
-}) {
-  return {
-    id: quiz.id,
-    title: quiz.title,
-    description: quiz.description ?? "",
-    questions: parseQuestions(quiz.questions),
-    classrooms: quiz.classrooms.map((item) => item.classroom),
-    attemptCount: quiz._count?.attempts ?? 0,
-    updatedAt: quiz.updatedAt,
-  };
-}
+} as const;
 
 async function findOwnedQuiz(id: string, userId: string, role: string) {
   return prisma.quiz.findFirst({

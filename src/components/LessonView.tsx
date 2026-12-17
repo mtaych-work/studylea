@@ -2,6 +2,7 @@
  * Lesson page for signed-in learners: shows one lesson with save, share, and quiz features.
  *
  * Change history:
+ * - 2026-12-17: Preserved module context from ?module=<id> in lesson fetches, saved links, back navigation, and next-lesson links so lessons opened inside a module stay within that module.
  * - 2026-12-15: Made lesson save, share and edit actions span the available width on mobile and fixed mobile share overflow.
  * - 2026-12-14: Brain-breaks are offered at most every third lesson completion with a 25% random chance, and the profile preference disables them completely.
  * - 2026-12-14: Applied the lesson category theme to the page shell, learning-path progress, and continue panel.
@@ -53,11 +54,33 @@ interface LearningPathProgress {
   completed: number;
 }
 
+/** Builds the lesson API URL with optional learning-path and module context query parameters. */
+function buildLessonApiUrl(key: string, pathId: string | null, moduleId: string | null, guestMode: boolean) {
+  const query = new URLSearchParams();
+  if (pathId) query.set("path", pathId);
+  if (moduleId && !guestMode) query.set("module", moduleId);
+  const queryString = query.toString();
+  return `${guestMode ? "/api/guest/lessons" : "/api/lessons"}/by-key/${key}${queryString ? `?${queryString}` : ""}`;
+}
+
+/** Builds a lesson link that preserves learning-path and module context when present. */
+function buildLessonHref(urlKey: string, pathId: string | null, moduleId: string | null, guestMode: boolean) {
+  const query = new URLSearchParams();
+  if (pathId) query.set("path", pathId);
+  if (moduleId && !guestMode) query.set("module", moduleId);
+  const queryString = query.toString();
+  return `${guestMode ? "/try/lesson" : "/lessons"}/${urlKey}${queryString ? `?${queryString}` : ""}`;
+}
+
 /** Shared view for the lesson page and the guest try page. guestMode switches links, saving and back navigation. */
 export default function LessonView({ params, guestMode = false }: { params: { key: string }; guestMode?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathId = searchParams.get("path");
+  const moduleId = searchParams.get("module");
+  const moduleContext = !guestMode && moduleId ? moduleId : null;
+  const backHref = moduleContext ? `/classes/${moduleContext}` : "/dashboard";
+  const savedHref = moduleContext ? `/classes/${moduleContext}/saved` : "/saved";
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,7 +97,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
   useEffect(() => {
     setLoading(true);
     setLesson(null);
-    fetch(`${guestMode ? "/api/guest/lessons" : "/api/lessons"}/by-key/${params.key}${pathId ? `?path=${encodeURIComponent(pathId)}` : ""}`)
+    fetch(buildLessonApiUrl(params.key, pathId, moduleId, guestMode))
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -94,16 +117,16 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
       .finally(() => {
         setLoading(false);
       });
-  }, [guestMode, params.key, pathId]);
+  }, [guestMode, moduleId, params.key, pathId]);
 
   async function reloadLesson() {
-    const res = await fetch(`/api/lessons/by-key/${params.key}${pathId ? `?path=${encodeURIComponent(pathId)}` : ""}`);
+    const res = await fetch(buildLessonApiUrl(params.key, pathId, moduleId, guestMode));
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.lesson) setLesson(data.lesson);
   }
 
   function lessonHref(lessonUrlKey: string) {
-    return `${guestMode ? "/try/lesson" : "/lessons"}/${lessonUrlKey}${pathId ? `?path=${encodeURIComponent(pathId)}` : ""}`;
+    return buildLessonHref(lessonUrlKey, pathId, moduleId, guestMode);
   }
 
   function shouldOfferBrainBreak(availableChallengeCount: number): boolean {
@@ -118,7 +141,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
 
   function continueWithoutBrainBreak() {
     setShowBrainBreak(false);
-    router.push(nextLesson ? lessonHref(nextLesson.urlKey) : guestMode ? "/try" : "/dashboard");
+    router.push(nextLesson ? lessonHref(nextLesson.urlKey) : guestMode ? "/try" : backHref);
   }
 
   async function finishAndContinue() {
@@ -146,7 +169,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
         setShowBrainBreak(true);
         setContinuing(false);
       } else {
-        router.push(nextLesson ? lessonHref(nextLesson.urlKey) : "/dashboard");
+        router.push(nextLesson ? lessonHref(nextLesson.urlKey) : backHref);
       }
     } catch (error) {
       setContinueError(error instanceof Error ? error.message : "Could not save your progress");
@@ -173,10 +196,10 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
             <p className="text-sm text-slate-600 mt-3 font-mono break-all">Details: {loadError}</p>
           )}
           <button
-            onClick={() => router.push(guestMode ? "/try" : "/dashboard")}
+            onClick={() => router.push(guestMode ? "/try" : backHref)}
             className="mt-6 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition"
           >
-            <ArrowLeft className="h-4 w-4" /> {guestMode ? "Back to sample lessons" : "Back to dashboard"}
+            <ArrowLeft className="h-4 w-4" /> {guestMode ? "Back to sample lessons" : moduleContext ? "Back to module" : "Back to dashboard"}
           </button>
         </div>
       </div>
@@ -215,9 +238,9 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
               {guestMode && <Link href="/" aria-label="Main page" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><Home className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Main page</span></Link>}
-              {!guestMode && <Link href="/saved" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-amber-300 hover:bg-amber-100 hover:text-amber-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-amber-300/30 dark:hover:bg-amber-300/10 dark:hover:text-amber-200"><Bookmark className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Saved</span></Link>}
+              {!guestMode && <Link href={savedHref} className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-amber-300 hover:bg-amber-100 hover:text-amber-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-amber-300/30 dark:hover:bg-amber-300/10 dark:hover:text-amber-200"><Bookmark className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Saved</span></Link>}
               <button
-                onClick={() => router.push(guestMode ? "/try" : "/dashboard")}
+                onClick={() => router.push(guestMode ? "/try" : backHref)}
                 aria-label="Back"
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-indigo-300/30 dark:hover:bg-indigo-300/10 dark:hover:text-indigo-200"
               >
@@ -272,7 +295,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
               <button type="button" onClick={finishAndContinue} disabled={continuing} className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-bold text-white shadow-md transition hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-300 dark:text-slate-950 dark:hover:bg-teal-200">
                 {continuing ? (guestMode ? "Opening next lesson…" : "Saving progress…") : nextLesson ? "Finish & continue" : "Finish lesson"}<ArrowRight className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => router.push(guestMode ? "/try" : "/dashboard")} className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/70 hover:text-teal-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-teal-200"><Home className="h-4 w-4" /> {guestMode ? "Back to sample lessons" : "Back to learning feed"}</button>
+              <button type="button" onClick={() => router.push(guestMode ? "/try" : backHref)} className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white/70 hover:text-teal-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-teal-200"><Home className="h-4 w-4" /> {guestMode ? "Back to sample lessons" : moduleContext ? "Back to module" : "Back to learning feed"}</button>
             </div>
           </div>
         </section>

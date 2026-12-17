@@ -2,6 +2,7 @@
 
 /*
  * Change history
+ * - 2026-12-17: Added optional moduleName and moduleCode props so the course request form can be reused inside a module with context.
  * - 2026-12-12: Removed the Ko-fi image button from the form; the Ko-fi donation button now lives on the Support page.
  * - 2026-12-12: Added an optional "Author(s)" input for Book requests. The author is sent as its
  *   own field; the server normalizes it (A,B) and builds "Title by A,B".
@@ -14,7 +15,11 @@ import { BookOpen, LoaderCircle, Send } from "lucide-react";
 
 type SubmissionMessage = { text: string; error: boolean };
 
-export default function CourseRequestForm() {
+/**
+ * Course request form shared by the dashboard space and module-scoped space.
+ * Optional module props only add module context text; the request payload stays unchanged.
+ */
+export default function CourseRequestForm({ moduleName, moduleCode }: { moduleName?: string; moduleCode?: string } = {}) {
   const [sourceType, setSourceType] = useState<"book" | "idea" | "website">("book");
   const [reference, setReference] = useState("");
   const [author, setAuthor] = useState("");
@@ -66,6 +71,11 @@ export default function CourseRequestForm() {
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-700 dark:bg-violet-300/15 dark:text-violet-200"><BookOpen className="h-5 w-5" /></span>
         <div><p className="text-sm font-extrabold uppercase tracking-[.15em] text-violet-900 dark:text-violet-300">Share what you want to learn</p><h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Suggest a course</h2><p className="mt-1 max-w-2xl text-base leading-6 text-gray-600 dark:text-slate-300">Your request goes to an admin, who will generate and review the course before deciding whether to publish it. You can submit up to two ideas every 24 hours. Track your submissions in <a href="/profile" className="font-semibold text-violet-900 underline dark:text-violet-300">Profile</a>.</p></div>
       </div>
+      {moduleName && (
+        <p className="mb-5 rounded-xl border border-violet-200 bg-white/60 p-3 text-sm font-semibold text-violet-900 dark:border-violet-300/20 dark:bg-white/5 dark:text-violet-100">
+          Suggesting for module: {moduleName}{moduleCode?.trim() ? ` (${moduleCode})` : ""}
+        </p>
+      )}
       <form onSubmit={submitCourseIdea} className="space-y-4">
         <div className={`grid gap-3 ${sourceType === "book" ? "sm:grid-cols-[minmax(0,0.55fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]" : "sm:grid-cols-[minmax(0,0.55fr)_minmax(0,1.45fr)]"}`}>
           <label className="text-sm font-bold text-gray-700 dark:text-slate-400">Source type<select value={sourceType} onChange={(event) => setSourceType(event.target.value as "book" | "idea" | "website")} className="mt-1.5 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-sm font-medium text-gray-900 outline-none focus:border-violet-500 dark:border-white/10 dark:bg-white/5 dark:text-white"><option value="book">Book</option><option value="idea">Topic or idea</option><option value="website">Website URL</option></select></label>

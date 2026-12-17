@@ -1,7 +1,9 @@
 /*
  * Change history
+ * - 2026-12-17: Hidden the dashboard "Your spaces" cards for students because explore lessons, learning paths, saved lessons, activity, and course requests now live inside each module.
  * - 2026-12-13: Lesson links use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
  * - 2026-12-17: Role-based spaces; teachers reach Classroom Management from the areas card (no navbar shortcut); restored server component for reliable sign-in.
+ * - 2026-12-17: Added a student dashboard "My Modules" section listing active registered modules (classrooms) as clickable cards that open the module detail page; removed the separate student classes shortcut card.
  */
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -19,7 +21,9 @@ export default async function DashboardPage() {
   const isTeacher = session.user?.role === "TEACHER";
   const isStudent = session.user?.role === "STUDENT";
 
-  const [user, totalLessons, completedLessons, totalPaths, classroomCount] = await Promise.all([
+  // Load dashboard summary data. For students, also load active module memberships
+  // (classrooms) with lesson and published-quiz counts so each module card shows its size.
+  const [user, totalLessons, completedLessons, totalPaths, classroomCount, studentModules] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
       include: { progress: { include: { lesson: true }, orderBy: { createdAt: "desc" }, take: 10 } },
@@ -28,6 +32,22 @@ export default async function DashboardPage() {
     prisma.progress.count({ where: { userId: session.user.id, completed: true } }),
     prisma.category.count({ where: { lessons: { some: { isPublished: true } } } }),
     isTeacher ? prisma.classroom.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
+    // Only active memberships are returned, so blocked or removed students do not see that module.
+    isStudent
+      ? prisma.classroomMember.findMany({
+          where: { userId: session.user.id, status: "ACTIVE" },
+          include: {
+            classroom: {
+              include: {
+                _count: { select: { lessons: true } },
+                // Only published quizzes are visible to students, so exclude drafts from the count.
+                quizzes: { where: { quiz: { status: "PUBLISHED" } }, select: { id: true } },
+              },
+            },
+          },
+          orderBy: { joinedAt: "desc" },
+        })
+      : Promise.resolve([]),
   ]);
   const continueItem = user?.progress.find((item) => !item.completed) ?? user?.progress[0] ?? null;
   const progressPercent = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
@@ -40,7 +60,6 @@ export default async function DashboardPage() {
     { href: "/activity", title: "My activity", detail: "See completed lessons and pick up where you left off.", count: `${completedLessons} completed · ${progressPercent}%`, icon: Activity, style: "emerald" },
     ...(!isAdmin ? [{ href: "/course-request", title: "Suggest a course", detail: "Request a course on a topic you want to learn.", count: "Up to two requests every 24 hours", icon: Sparkles, style: "violet" }] : []),
     ...(isTeacher ? [{ href: "/teacher/classrooms/management", title: "Classroom Management", detail: "Manage your classes and lessons.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: BookOpen, style: "aqua" }] : []),
-    ...(isStudent ? [{ href: "/classes", title: "My classes", detail: "See lessons and quizzes assigned to your classrooms.", count: "Classroom assignments", icon: School, style: "emerald" }] : []),
   ];
 
   return (
@@ -63,18 +82,79 @@ export default async function DashboardPage() {
           <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white dark:bg-teal-300 dark:text-slate-950">Continue <ArrowRight className="h-4 w-4" /></span>
         </Link>}
 
-        <div className="mb-4"><h2 className="text-xl font-bold text-gray-900 dark:text-white">Your spaces</h2><p className="mt-1 text-base text-gray-700 dark:text-slate-400">Choose what you’d like to do.</p></div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {areas.map((area) => {
-            const Icon = area.icon;
-            const tone = area.style === "sky" ? "bg-sky-200 text-sky-800 dark:bg-sky-300/15 dark:text-sky-200" : area.style === "indigo" ? "bg-indigo-200 text-indigo-800 dark:bg-indigo-300/15 dark:text-indigo-200" : area.style === "violet" ? "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200" : area.style === "rose" ? "bg-rose-200 text-rose-800 dark:bg-rose-300/15 dark:text-rose-200" : area.style === "aqua" ? "bg-aqua/20 text-teal-800 dark:bg-aqua/15 dark:text-aqua" : "bg-emerald-200 text-emerald-800 dark:bg-emerald-300/15 dark:text-emerald-200";
-            const surface = area.style === "sky" ? "border-sky-400 bg-sky-200" : area.style === "indigo" ? "border-indigo-400 bg-indigo-200" : area.style === "violet" ? "border-violet-400 bg-violet-200" : area.style === "rose" ? "border-rose-400 bg-rose-200" : area.style === "aqua" ? "border-aqua/70 bg-aqua/15" : "border-emerald-400 bg-emerald-200";
-            return <Link key={area.href} href={area.href} className={`group flex min-h-40 items-start gap-4 rounded-2xl border ${surface} p-5 shadow-sm transition hover:-translate-y-1 hover:border-teal-400 hover:shadow-lg dark:border-white/10 dark:bg-slate-800 dark:hover:border-teal-300/30 sm:p-6`}>
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}><Icon className="h-6 w-6" /></span>
-              <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="text-lg font-extrabold text-gray-900 dark:text-white">{area.title}</span><ArrowRight className="h-4 w-4 shrink-0 text-gray-700 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-500 dark:group-hover:text-teal-300" /></span><span className="mt-1 block text-base leading-6 text-gray-800 dark:text-slate-300">{area.detail}</span><span className="mt-3 block text-sm font-bold text-gray-700 dark:text-slate-400">{area.count}</span></span>
-            </Link>;
-          })}
-        </div>
+        {isStudent && (
+          <section className="mb-8" aria-labelledby="my-modules-heading">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="my-modules-heading" className="text-xl font-bold text-gray-900 dark:text-white">My modules</h2>
+                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Open a module to see its lessons, quizzes, and resources.</p>
+              </div>
+              {studentModules.length > 0 && (
+                <Link href="/classes" className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:underline dark:text-teal-300">
+                  View all modules <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+            {studentModules.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
+                You are not registered in any modules yet. Your teacher will add you to a module.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {studentModules.map(({ classroom }) => {
+                  const quizCount = classroom.quizzes.length;
+                  const lessonCount = classroom._count.lessons;
+                  return (
+                    <Link
+                      key={classroom.id}
+                      href={`/classes/${classroom.id}`}
+                      className="group flex min-h-40 flex-col justify-between rounded-2xl border border-emerald-400 bg-emerald-200 p-5 shadow-sm transition hover:-translate-y-1 hover:border-teal-400 hover:shadow-lg dark:border-white/10 dark:bg-slate-800 dark:hover:border-teal-300/30 sm:p-6"
+                    >
+                      <span className="block">
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="flex min-w-0 items-start gap-3">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-800 dark:bg-emerald-300/15 dark:text-emerald-200">
+                              <School className="h-5 w-5" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-xs font-extrabold uppercase tracking-[.12em] text-teal-800 dark:text-aqua">Module Code: {classroom.subject}</span>
+                              <span className="mt-0.5 block text-lg font-extrabold text-gray-900 dark:text-white">{classroom.name}</span>
+                            </span>
+                          </span>
+                          <ArrowRight className="h-4 w-4 shrink-0 text-gray-700 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-500 dark:group-hover:text-teal-300" />
+                        </span>
+                        {classroom.description && (
+                          <span className="mt-2 block line-clamp-2 text-sm leading-6 text-gray-800 dark:text-slate-300">{classroom.description}</span>
+                        )}
+                      </span>
+                      <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-gray-700 dark:text-slate-400">
+                        <span>{lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}</span>
+                        <span>{quizCount} {quizCount === 1 ? "quiz" : "quizzes"}</span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {!isStudent && (
+          <>
+            <div className="mb-4"><h2 className="text-xl font-bold text-gray-900 dark:text-white">Your spaces</h2><p className="mt-1 text-base text-gray-700 dark:text-slate-400">Choose what you'd like to do.</p></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {areas.map((area) => {
+                const Icon = area.icon;
+                const tone = area.style === "sky" ? "bg-sky-200 text-sky-800 dark:bg-sky-300/15 dark:text-sky-200" : area.style === "indigo" ? "bg-indigo-200 text-indigo-800 dark:bg-indigo-300/15 dark:text-indigo-200" : area.style === "violet" ? "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200" : area.style === "rose" ? "bg-rose-200 text-rose-800 dark:bg-rose-300/15 dark:text-rose-200" : area.style === "aqua" ? "bg-aqua/20 text-teal-800 dark:bg-aqua/15 dark:text-aqua" : "bg-emerald-200 text-emerald-800 dark:bg-emerald-300/15 dark:text-emerald-200";
+                const surface = area.style === "sky" ? "border-sky-400 bg-sky-200" : area.style === "indigo" ? "border-indigo-400 bg-indigo-200" : area.style === "violet" ? "border-violet-400 bg-violet-200" : area.style === "rose" ? "border-rose-400 bg-rose-200" : area.style === "aqua" ? "border-aqua/70 bg-aqua/15" : "border-emerald-400 bg-emerald-200";
+                return <Link key={area.href} href={area.href} className={`group flex min-h-40 items-start gap-4 rounded-2xl border ${surface} p-5 shadow-sm transition hover:-translate-y-1 hover:border-teal-400 hover:shadow-lg dark:border-white/10 dark:bg-slate-800 dark:hover:border-teal-300/30 sm:p-6`}>
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`}><Icon className="h-6 w-6" /></span>
+                  <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="text-lg font-extrabold text-gray-900 dark:text-white">{area.title}</span><ArrowRight className="h-4 w-4 shrink-0 text-gray-700 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-500 dark:group-hover:text-teal-300" /></span><span className="mt-1 block text-base leading-6 text-gray-800 dark:text-slate-300">{area.detail}</span><span className="mt-3 block text-sm font-bold text-gray-700 dark:text-slate-400">{area.count}</span></span>
+                </Link>;
+              })}
+            </div>
+          </>
+        )}
       </div>
     </main>
   );

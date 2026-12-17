@@ -1,5 +1,7 @@
 /**
  * Change history:
+ * - 2026-12-17: Replaced the Student Management card with Class Management linking to /admin/classes (add classes and manage each class's Student List).
+ * - 2026-12-17: Added a Student Management card linking to /admin/students for creating/importing students and assigning them to classrooms.
  * - Changed: replaced the Contribution Blurb card with a single Settings card linking to /admin/settings.
  * - Changed: added a Shared Links card linking to /admin/shared-links.
  */
@@ -31,6 +33,20 @@ export default async function AdminPage() {
       description: "Generate courses, review drafts, and approve lessons before publishing.",
       icon: Sparkles,
       color: "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200",
+    },
+    {
+      href: "/admin/quizzes",
+      title: "Class Quizzes",
+      description: "Review teacher-generated quizzes, top up question banks, set time limits, and publish or edit quizzes.",
+      icon: ClipboardList,
+      color: "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200",
+    },
+    {
+      href: "/admin/classes",
+      title: "Class Management",
+      description: "Create classes and manage each class's Student List: import, add, edit, remove, or re-assign students.",
+      icon: Users,
+      color: "bg-teal-200 text-teal-800 dark:bg-teal-300/15 dark:text-teal-200",
     },
     {
       href: "/admin/users",

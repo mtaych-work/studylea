@@ -1,4 +1,7 @@
 // Change history
+// - 2026-12-17: Added an Existing class selector to the create classroom modal; selected class active students are assigned to the new teacher classroom.
+// - 2026-12-17: Renamed classroom form labels from Name/Subject to Class/Module Code.
+// - 2026-12-17: Removed the grade-range field from the classroom form and cards.
 // - 2026-12-17: Moved student management to a dedicated Student List page; classroom cards now link to it with a Student List button.
 // - 2026-12-17: Created teacher classroom management tab with classroom CRUD and student add/edit/block/remove.
 
@@ -13,14 +16,20 @@ type Classroom = {
   name: string;
   subject: string;
   description: string | null;
-  gradeRange: string | null;
   members: { role: string }[];
   _count?: { members: number; lessons: number; quizzes: number };
 };
 
-type ClassroomForm = { name: string; subject: string; gradeRange: string; description: string };
+type ClassroomForm = { name: string; subject: string; description: string; sourceClassroomId: string };
 
-const emptyClassroomForm: ClassroomForm = { name: "", subject: "", gradeRange: "Grade 6-8", description: "" };
+type SelectableClass = {
+  id: string;
+  name: string;
+  subject: string;
+  studentCount: number;
+};
+
+const emptyClassroomForm: ClassroomForm = { name: "", subject: "", description: "", sourceClassroomId: "" };
 
 async function requestJson(url: string, options?: RequestInit) {
   const response = await fetch(url, {
@@ -34,6 +43,7 @@ async function requestJson(url: string, options?: RequestInit) {
 
 export default function ClassroomsTab() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
+  const [availableClasses, setAvailableClasses] = useState<SelectableClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -48,6 +58,7 @@ export default function ClassroomsTab() {
       setLoading(true);
       const data = await requestJson("/api/teacher/classrooms");
       setClassrooms(data.classrooms || []);
+      setAvailableClasses(data.availableClasses || []);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load classrooms.");
@@ -69,8 +80,8 @@ export default function ClassroomsTab() {
     setClassroomForm({
       name: classroom.name,
       subject: classroom.subject,
-      gradeRange: classroom.gradeRange || "",
       description: classroom.description || "",
+      sourceClassroomId: "",
     });
     setClassroomModalOpen(true);
   }
@@ -80,9 +91,14 @@ export default function ClassroomsTab() {
     setBusy(true);
     setError("");
     try {
+      // The source class selector is only used when creating; edit requests
+      // keep the original classroom name/module code/description fields.
+      const payload = editingClassroom
+        ? { name: classroomForm.name, subject: classroomForm.subject, description: classroomForm.description }
+        : classroomForm;
       await requestJson(
         editingClassroom ? `/api/teacher/classrooms/${editingClassroom.id}` : "/api/teacher/classrooms",
-        { method: editingClassroom ? "PATCH" : "POST", body: JSON.stringify(classroomForm) }
+        { method: editingClassroom ? "PATCH" : "POST", body: JSON.stringify(payload) }
       );
       setClassroomModalOpen(false);
       setNotice(editingClassroom ? "Classroom updated." : "Classroom created.");
@@ -136,7 +152,6 @@ export default function ClassroomsTab() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-xl font-black text-navy dark:text-white">{classroom.name}</h2>
                       <span className="rounded-full bg-aqua/15 px-2.5 py-0.5 text-xs font-bold text-teal-800 dark:text-aqua">{classroom.subject}</span>
-                      {classroom.gradeRange && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">{classroom.gradeRange}</span>}
                     </div>
                     {classroom.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{classroom.description}</p>}
                     <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{classroom._count?.lessons ?? 0} lessons · {classroom._count?.quizzes ?? 0} quizzes</p>
@@ -175,14 +190,39 @@ export default function ClassroomsTab() {
               <button type="button" onClick={() => setClassroomModalOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-bold text-slate-700 dark:text-slate-200">Name<input required maxLength={120} value={classroomForm.name} onChange={(e) => setClassroomForm({ ...classroomForm, name: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
-              <label className="text-sm font-bold text-slate-700 dark:text-slate-200">Subject<input required maxLength={100} value={classroomForm.subject} onChange={(e) => setClassroomForm({ ...classroomForm, subject: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
+              <label className="text-sm font-bold text-slate-700 dark:text-slate-200">Class<input required maxLength={120} value={classroomForm.name} onChange={(e) => setClassroomForm({ ...classroomForm, name: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
+              <label className="text-sm font-bold text-slate-700 dark:text-slate-200">Module Code<input required maxLength={100} value={classroomForm.subject} onChange={(e) => setClassroomForm({ ...classroomForm, subject: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
             </div>
-            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Grade range<select value={classroomForm.gradeRange} onChange={(e) => setClassroomForm({ ...classroomForm, gradeRange: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"><option>Grade 6-8</option><option>Grade 9-10</option><option>Grade 11-12</option><option>University</option></select></label>
+            {!editingClassroom && (
+              <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">
+                Existing class
+                <select
+                  required
+                  value={classroomForm.sourceClassroomId}
+                  onChange={(e) => setClassroomForm({ ...classroomForm, sourceClassroomId: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                >
+                  <option value="">Select an existing class</option>
+                  {availableClasses.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}{item.subject.trim() ? ` (${item.subject})` : ""} · {item.studentCount} {item.studentCount === 1 ? "student" : "students"}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Active students from the selected class will be assigned to this new classroom.
+                </span>
+                {availableClasses.length === 0 && (
+                  <span className="mt-1.5 block text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    No existing classes are available yet. Ask an administrator to create a class first.
+                  </span>
+                )}
+              </label>
+            )}
             <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Description<textarea rows={3} maxLength={1000} value={classroomForm.description} onChange={(e) => setClassroomForm({ ...classroomForm, description: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setClassroomModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
-              <button type="submit" disabled={busy} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : "Save classroom"}</button>
+              <button type="submit" disabled={busy || (!editingClassroom && availableClasses.length === 0)} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : "Save classroom"}</button>
             </div>
           </form>
         </div>

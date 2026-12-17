@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-17: Added optional moduleId so lesson links opened from a module page preserve the module context query parameter.
  * - 2026-12-14: Added a top category-theme strip to distinguish lesson cards by learning path.
  * - 2026-12-14: Applied the category theme to the full lesson card surface and header artwork.
  * - 2026-12-13: Lesson links use the opaque urlKey (new urlKey prop) instead of the internal lesson ID.
@@ -26,6 +27,8 @@ export type LessonCardProps = {
   sourceAuthor?: string | null;
   userId?: string;
   hrefPrefix?: string;
+  /** When set, lesson links include ?module=<id> so the lesson view returns to this module. */
+  moduleId?: string;
 };
 export type LessonCardData = Omit<LessonCardProps, "userId">;
 
@@ -42,8 +45,10 @@ export default function LessonCard({
   sourceAuthor,
   userId,
   hrefPrefix = "/lessons",
+  moduleId,
 }: LessonCardProps) {
-  const lessonHref = `${hrefPrefix}/${urlKey}`;
+  const moduleQuery = moduleId ? `?module=${encodeURIComponent(moduleId)}` : "";
+  const lessonHref = `${hrefPrefix}/${urlKey}${moduleQuery}`;
   const hex = colorHex(categoryColor);
   const art = visualSvg && isSafeSvg(visualSvg) ? visualSvg : builtinIllustration(title, categoryColor);
   const tags = deriveTags(categoryName, title).slice(1);

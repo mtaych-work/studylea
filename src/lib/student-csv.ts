@@ -1,4 +1,7 @@
 // Change history
+// - 2026-12-17: Fixed headerless CSV detection so StudentID,Name files are parsed correctly by default (and Name,StudentID files are still detected heuristically).
+// - 2026-12-17: Changed CSV import to create new students immediately, flag existing student records, and allow assigning those flagged records to the class after confirmation.
+// - 2026-12-17: Moved CSV import to an admin-managed flow that can optionally assign students to multiple classrooms and reports new assignments.
 // - 2026-12-17: Added duplicate student ID detection with overwrite or reject handling for CSV imports.
 // - 2026-12-17: Added CSV parsing and bulk student account import for teacher classrooms.
 
@@ -25,6 +28,7 @@ export type StudentImportDuplicate = {
   row: number;
   studentId: string;
   name: string;
+  existingId: string;
   existingName: string | null;
   existingEmail: string;
   alreadyMember: boolean;
@@ -36,14 +40,19 @@ export type StudentImportResult = {
   total: number;
   created: number;
   linked: number;
+  /** Number of new classroom memberships created for the imported students. */
+  assigned: number;
   overwritten: number;
   rejected: number;
+  /** Existing students that were already assigned to all selected classrooms. */
   alreadyMember: number;
   failed: number;
   temporaryPassword: string;
   errors: StudentImportError[];
-  requiresConfirmation?: boolean;
+  /** Existing student accounts found in the CSV; they are flagged and not assigned until the admin confirms. */
   duplicates?: StudentImportDuplicate[];
+  /** True when at least one flagged existing student is not already a member of the selected classrooms. */
+  requiresExistingAssignment?: boolean;
 };
 
 class CsvImportError extends Error {}
@@ -131,13 +140,20 @@ function normalizeHeader(value: string): string {
 const NAME_HEADERS = ["name", "fullname", "studentname", "learnername", "displayname"];
 const ID_HEADERS = ["studentid", "studentnumber", "studentno", "studentcode", "learnerid", "studentidentifier", "id"];
 
-/** Reads name + studentID rows from a CSV, accepting an optional header row in any column order. */
+/** Returns true when a CSV cell looks like a valid student ID (letters, numbers, dots, underscores, @, hyphens). */
+function looksLikeStudentId(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 64 && /^[A-Za-z0-9._@-]+$/.test(trimmed);
+}
+
+/** Reads name + studentID rows from a CSV, accepting optional headers in any column order. */
 export function parseStudentCsv(text: string): { rows: StudentCsvRow[]; errors: StudentImportError[] } {
   const table = parseCsv(text);
   if (table.length === 0) throw new CsvImportError("The CSV file is empty.");
 
-  let nameIndex = 0;
-  let idIndex = 1;
+  // Default to the documented StudentID,Name order for headerless files.
+  let nameIndex = 1;
+  let idIndex = 0;
   let startRow = 0;
 
   const headerCells = table[0].map(normalizeHeader);
@@ -149,6 +165,15 @@ export function parseStudentCsv(text: string): { rows: StudentCsvRow[]; errors: 
     startRow = 1;
   } else if (table[0].length < 2) {
     throw new CsvImportError("CSV rows must contain a name and a studentID column.");
+  } else {
+    // Headerless legacy files may still be Name,StudentID; inspect the first row
+    // and swap when only the first column looks like a valid student ID.
+    const first = table[0][0] ?? "";
+    const second = table[0][1] ?? "";
+    if (looksLikeStudentId(second) && !looksLikeStudentId(first)) {
+      nameIndex = 0;
+      idIndex = 1;
+    }
   }
 
   const dataRows = table.slice(startRow);
@@ -213,20 +238,24 @@ async function findExistingStudent(studentId: string) {
 }
 
 /** Finds valid CSV rows whose Student ID already belongs to an existing student account. */
-export async function findCsvImportDuplicates(classroomId: string, csvText: string): Promise<StudentImportDuplicate[]> {
+export async function findCsvImportDuplicates(classroomIds: string[], csvText: string): Promise<StudentImportDuplicate[]> {
   const { rows } = parseStudentCsv(csvText);
   const duplicates: StudentImportDuplicate[] = [];
   for (const row of rows) {
     const existing = await findExistingStudent(row.studentId);
     if (!existing || existing.role !== "STUDENT") continue;
-    const member = await prisma.classroomMember.findUnique({
-      where: { userId_classroomId: { userId: existing.id, classroomId } },
-      select: { id: true },
-    });
+    // Report whether the existing student is already assigned to any selected classroom.
+    const member = classroomIds.length > 0
+      ? await prisma.classroomMember.findFirst({
+          where: { userId: existing.id, classroomId: { in: classroomIds } },
+          select: { id: true },
+        })
+      : null;
     duplicates.push({
       row: row.row,
       studentId: row.studentId,
       name: row.name,
+      existingId: existing.id,
       existingName: existing.name,
       existingEmail: existing.email,
       alreadyMember: Boolean(member),
@@ -236,44 +265,86 @@ export async function findCsvImportDuplicates(classroomId: string, csvText: stri
 }
 
 /**
- * Creates (or reuses) student accounts for each CSV row and enrolls them in the classroom.
+ * Assigns already-existing student accounts (flagged during a CSV import) to the
+ * supplied classrooms. Existing memberships are reactivated, missing memberships
+ * are created as ACTIVE, and any other classroom memberships are preserved.
+ */
+export async function assignExistingStudentsToClassrooms(
+  studentIds: string[],
+  classroomIds: string[],
+): Promise<{ processed: number; newAssignments: number; alreadyMember: number }> {
+  const uniqueStudentIds = Array.from(new Set(studentIds.filter(Boolean))).slice(0, MAX_CSV_ROWS);
+  const uniqueClassroomIds = Array.from(new Set(classroomIds.filter(Boolean)));
+
+  const students = await prisma.user.findMany({
+    where: { id: { in: uniqueStudentIds }, role: "STUDENT" },
+    select: { id: true },
+  });
+
+  let processed = 0;
+  let newAssignments = 0;
+  let alreadyMember = 0;
+
+  for (const student of students) {
+    processed++;
+    let allAlreadyActive = uniqueClassroomIds.length > 0;
+    for (const classroomId of uniqueClassroomIds) {
+      const existing = await prisma.classroomMember.findUnique({
+        where: { userId_classroomId: { userId: student.id, classroomId } },
+        select: { id: true, status: true },
+      });
+      if (!existing) {
+        await prisma.classroomMember.create({
+          data: { userId: student.id, classroomId, role: "STUDENT", status: "ACTIVE" },
+        });
+        newAssignments++;
+        allAlreadyActive = false;
+      } else if (existing.status !== "ACTIVE") {
+        await prisma.classroomMember.update({ where: { id: existing.id }, data: { status: "ACTIVE" } });
+        newAssignments++;
+        allAlreadyActive = false;
+      }
+    }
+    if (allAlreadyActive) alreadyMember++;
+  }
+
+  return { processed, newAssignments, alreadyMember };
+}
+
+/**
+ * Creates student accounts for new CSV rows and assigns them to the supplied
+ * classrooms (empty array creates accounts without class membership).
+ * Existing student records (matched by Student ID) are flagged in `duplicates`
+ * instead of being overwritten or assigned immediately; the admin is prompted
+ * afterwards to decide whether those existing records should be assigned to the
+ * class via assignExistingStudentsToClassrooms.
  * New accounts use their student ID as the login identifier and DEFAULT_STUDENT_PASSWORD,
  * with mustChangePassword enabled so they pick a new password on first sign-in.
- * If rows match existing student IDs and no duplicateAction is provided, returns
- * requiresConfirmation with the duplicate list; otherwise overwrites or rejects those rows.
  */
 export async function importStudentsFromCsv(
-  classroomId: string,
+  classroomIds: string[],
   csvText: string,
-  duplicateAction?: DuplicateAction,
 ): Promise<StudentImportResult> {
+  // Deduplicate classroom IDs so importing never creates duplicate membership rows.
+  const targetClassroomIds = Array.from(new Set(classroomIds.filter(Boolean)));
   const { rows, errors } = parseStudentCsv(csvText);
   const result: StudentImportResult = {
     total: rows.length + errors.length,
     created: 0,
     linked: 0,
+    assigned: 0,
     overwritten: 0,
     rejected: 0,
     alreadyMember: 0,
     failed: errors.length,
     temporaryPassword: DEFAULT_STUDENT_PASSWORD,
     errors,
+    duplicates: [],
   };
 
   if (rows.length === 0) {
     result.total = errors.length;
     return result;
-  }
-
-  if (!duplicateAction) {
-    const duplicates = await findCsvImportDuplicates(classroomId, csvText);
-    if (duplicates.length > 0) {
-      return {
-        ...result,
-        requiresConfirmation: true,
-        duplicates,
-      };
-    }
   }
 
   const defaultPasswordHash = await bcrypt.hash(DEFAULT_STUDENT_PASSWORD, 12);
@@ -292,44 +363,24 @@ export async function importStudentsFromCsv(
           continue;
         }
 
-        if (duplicateAction === "reject") {
-          result.rejected++;
-          result.failed++;
-          result.errors.push({ row: row.row, studentId: row.studentId, message: "Student ID already exists; entry rejected." });
-          continue;
-        }
-
-        const existingMember = await prisma.classroomMember.findUnique({
-          where: { userId_classroomId: { userId: existingUser.id, classroomId } },
-          select: { id: true },
+        // Existing accounts are flagged, not modified or assigned yet. The admin
+        // gets a follow-up prompt after all other rows have been processed.
+        const existingMember = targetClassroomIds.length > 0
+          ? await prisma.classroomMember.findFirst({
+              where: { userId: existingUser.id, classroomId: { in: targetClassroomIds } },
+              select: { id: true },
+            })
+          : null;
+        result.duplicates!.push({
+          row: row.row,
+          studentId: existingUser.studentId || row.studentId,
+          name: row.name,
+          existingId: existingUser.id,
+          existingName: existingUser.name,
+          existingEmail: existingUser.email,
+          alreadyMember: Boolean(existingMember),
         });
-        const nextEmail = existingUser.email.endsWith("@student.local") ? placeholderEmail : existingUser.email;
-        if (nextEmail !== existingUser.email) {
-          const conflictingEmail = await prisma.user.findUnique({ where: { email: nextEmail }, select: { id: true } });
-          if (conflictingEmail && conflictingEmail.id !== existingUser.id) {
-            result.failed++;
-            result.errors.push({ row: row.row, studentId: row.studentId, message: "The generated email for this student ID is already in use." });
-            continue;
-          }
-        }
-        await prisma.$transaction(async (tx) => {
-          await tx.user.update({
-            where: { id: existingUser.id },
-            data: {
-              name: row.name,
-              studentId: existingUser.studentId || row.studentId,
-              email: nextEmail,
-              password: defaultPasswordHash,
-              mustChangePassword: true,
-            },
-          });
-          if (!existingMember) {
-            await tx.classroomMember.create({
-              data: { userId: existingUser.id, classroomId, role: "STUDENT", status: "ACTIVE" },
-            });
-          }
-        });
-        result.overwritten++;
+        if (existingMember) result.alreadyMember++;
         continue;
       }
 
@@ -355,11 +406,15 @@ export async function importStudentsFromCsv(
           },
           select: { id: true },
         });
-        await tx.classroomMember.create({
-          data: { userId: user.id, classroomId, role: "STUDENT", status: "ACTIVE" },
-        });
+        // New accounts are assigned to every selected classroom as active student members.
+        for (const classroomId of targetClassroomIds) {
+          await tx.classroomMember.create({
+            data: { userId: user.id, classroomId, role: "STUDENT", status: "ACTIVE" },
+          });
+        }
       });
       result.created++;
+      result.assigned += targetClassroomIds.length;
     } catch (error) {
       console.error("CSV student import row error:", error);
       result.failed++;
@@ -367,6 +422,8 @@ export async function importStudentsFromCsv(
     }
   }
 
+  // Only prompt when a flagged existing student still needs to be added to at least one selected class.
+  result.requiresExistingAssignment = result.duplicates!.some((item) => !item.alreadyMember);
   result.total = rows.length + result.errors.length;
   return result;
 }

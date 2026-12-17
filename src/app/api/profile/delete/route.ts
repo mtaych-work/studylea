@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-17: Blocked student self-service account deletion; students can only be deleted by an administrator after classroom removal.
 import { getActiveSession } from "@/lib/account-access";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
@@ -12,6 +14,14 @@ export async function POST(req: Request) {
     const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
     const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true, email: true, role: true, password: true } });
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // Student accounts are owned by the school/admin workflow. A student must ask an
+    // administrator to delete their account after a teacher removes them from all classes.
+    if (user.role === "STUDENT") {
+      return NextResponse.json(
+        { error: "Student accounts can only be deleted by an administrator. Ask your teacher to remove you from your classrooms, then contact an administrator." },
+        { status: 403 },
+      );
+    }
     if (!currentPassword || !(await bcrypt.compare(currentPassword, user.password))) {
       return NextResponse.json({ error: "Your current password is incorrect." }, { status: 400 });
     }

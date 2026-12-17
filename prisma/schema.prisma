@@ -76,19 +76,35 @@ model ClassroomLesson {
 
 // Standalone quiz created by a teacher. Questions are stored as JSON: [{ prompt, options, correctAnswer }].
 model Quiz {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  questions   Json
-  createdBy   User     @relation("QuizCreated", fields: [createdById], references: [id], onDelete: Cascade)
-  createdById String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  questions       Json
+  durationMinutes Int? // time limit in minutes; null means no limit
+  status          String   @default("PUBLISHED") // PUBLISHED | GENERATED (awaiting admin review)
+  createdBy       User     @relation("QuizCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  classrooms ClassroomQuiz[]
-  attempts   ClassroomQuizAttempt[]
+  classrooms     ClassroomQuiz[]
+  attempts       ClassroomQuizAttempt[]
+  sourceLessons  QuizLesson[]
 
   @@index([createdById])
+  @@index([status])
+}
+
+// Links a generated quiz draft to the lessons the teacher selected for generation.
+model QuizLesson {
+  id       String @id @default(cuid())
+  quiz     Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId   String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lessonId String
+
+  @@unique([quizId, lessonId])
+  @@index([lessonId])
 }
 
 // Makes a quiz available to a classroom.
@@ -378,6 +394,7 @@ model Lesson {
   brainBreaks  BrainBreak[]
   sharedLinks  SharedLesson[]
   classrooms   ClassroomLesson[]
+  quizSets     QuizLesson[]
 }
 
 model BrainBreak {
