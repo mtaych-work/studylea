@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-17: Added duplicate student ID detection with overwrite or reject handling for CSV imports.
 // - 2026-12-17: Added CSV parsing and bulk student account import for teacher classrooms.
 
 import bcrypt from "bcryptjs";
@@ -20,14 +21,29 @@ export type StudentImportError = {
   message: string;
 };
 
+export type StudentImportDuplicate = {
+  row: number;
+  studentId: string;
+  name: string;
+  existingName: string | null;
+  existingEmail: string;
+  alreadyMember: boolean;
+};
+
+export type DuplicateAction = "overwrite" | "reject";
+
 export type StudentImportResult = {
   total: number;
   created: number;
   linked: number;
+  overwritten: number;
+  rejected: number;
   alreadyMember: number;
   failed: number;
   temporaryPassword: string;
   errors: StudentImportError[];
+  requiresConfirmation?: boolean;
+  duplicates?: StudentImportDuplicate[];
 };
 
 class CsvImportError extends Error {}
@@ -183,17 +199,61 @@ export function parseStudentCsv(text: string): { rows: StudentCsvRow[]; errors: 
   return { rows, errors };
 }
 
+async function findExistingStudent(studentId: string) {
+  const placeholderEmail = studentPlaceholderEmail(studentId);
+  return prisma.user.findFirst({
+    where: {
+      OR: [
+        { studentId: { equals: studentId, mode: "insensitive" } },
+        { email: placeholderEmail },
+      ],
+    },
+    select: { id: true, role: true, studentId: true, email: true, name: true },
+  });
+}
+
+/** Finds valid CSV rows whose Student ID already belongs to an existing student account. */
+export async function findCsvImportDuplicates(classroomId: string, csvText: string): Promise<StudentImportDuplicate[]> {
+  const { rows } = parseStudentCsv(csvText);
+  const duplicates: StudentImportDuplicate[] = [];
+  for (const row of rows) {
+    const existing = await findExistingStudent(row.studentId);
+    if (!existing || existing.role !== "STUDENT") continue;
+    const member = await prisma.classroomMember.findUnique({
+      where: { userId_classroomId: { userId: existing.id, classroomId } },
+      select: { id: true },
+    });
+    duplicates.push({
+      row: row.row,
+      studentId: row.studentId,
+      name: row.name,
+      existingName: existing.name,
+      existingEmail: existing.email,
+      alreadyMember: Boolean(member),
+    });
+  }
+  return duplicates;
+}
+
 /**
  * Creates (or reuses) student accounts for each CSV row and enrolls them in the classroom.
  * New accounts use their student ID as the login identifier and DEFAULT_STUDENT_PASSWORD,
  * with mustChangePassword enabled so they pick a new password on first sign-in.
+ * If rows match existing student IDs and no duplicateAction is provided, returns
+ * requiresConfirmation with the duplicate list; otherwise overwrites or rejects those rows.
  */
-export async function importStudentsFromCsv(classroomId: string, csvText: string): Promise<StudentImportResult> {
+export async function importStudentsFromCsv(
+  classroomId: string,
+  csvText: string,
+  duplicateAction?: DuplicateAction,
+): Promise<StudentImportResult> {
   const { rows, errors } = parseStudentCsv(csvText);
   const result: StudentImportResult = {
     total: rows.length + errors.length,
     created: 0,
     linked: 0,
+    overwritten: 0,
+    rejected: 0,
     alreadyMember: 0,
     failed: errors.length,
     temporaryPassword: DEFAULT_STUDENT_PASSWORD,
@@ -205,21 +265,25 @@ export async function importStudentsFromCsv(classroomId: string, csvText: string
     return result;
   }
 
+  if (!duplicateAction) {
+    const duplicates = await findCsvImportDuplicates(classroomId, csvText);
+    if (duplicates.length > 0) {
+      return {
+        ...result,
+        requiresConfirmation: true,
+        duplicates,
+      };
+    }
+  }
+
   const defaultPasswordHash = await bcrypt.hash(DEFAULT_STUDENT_PASSWORD, 12);
   const trialEndsAt = await newLearnerTrialEndsAt("STUDENT");
   const now = new Date();
 
   for (const row of rows) {
     try {
-      const existingByStudentId = await prisma.user.findFirst({
-        where: { studentId: { equals: row.studentId, mode: "insensitive" } },
-        select: { id: true, role: true, studentId: true, email: true },
-      });
+      const existingUser = await findExistingStudent(row.studentId);
       const placeholderEmail = studentPlaceholderEmail(row.studentId);
-      const existingUser = existingByStudentId ?? await prisma.user.findUnique({
-        where: { email: placeholderEmail },
-        select: { id: true, role: true, studentId: true, email: true },
-      });
 
       if (existingUser) {
         if (existingUser.role !== "STUDENT") {
@@ -227,26 +291,45 @@ export async function importStudentsFromCsv(classroomId: string, csvText: string
           result.errors.push({ row: row.row, studentId: row.studentId, message: "This student ID belongs to a non-student account." });
           continue;
         }
+
+        if (duplicateAction === "reject") {
+          result.rejected++;
+          result.failed++;
+          result.errors.push({ row: row.row, studentId: row.studentId, message: "Student ID already exists; entry rejected." });
+          continue;
+        }
+
         const existingMember = await prisma.classroomMember.findUnique({
           where: { userId_classroomId: { userId: existingUser.id, classroomId } },
           select: { id: true },
         });
-        if (existingMember) {
-          result.alreadyMember++;
-          continue;
+        const nextEmail = existingUser.email.endsWith("@student.local") ? placeholderEmail : existingUser.email;
+        if (nextEmail !== existingUser.email) {
+          const conflictingEmail = await prisma.user.findUnique({ where: { email: nextEmail }, select: { id: true } });
+          if (conflictingEmail && conflictingEmail.id !== existingUser.id) {
+            result.failed++;
+            result.errors.push({ row: row.row, studentId: row.studentId, message: "The generated email for this student ID is already in use." });
+            continue;
+          }
         }
         await prisma.$transaction(async (tx) => {
-          if (!existingUser.studentId && existingUser.email === placeholderEmail) {
-            await tx.user.update({
-              where: { id: existingUser.id },
-              data: { studentId: row.studentId },
+          await tx.user.update({
+            where: { id: existingUser.id },
+            data: {
+              name: row.name,
+              studentId: existingUser.studentId || row.studentId,
+              email: nextEmail,
+              password: defaultPasswordHash,
+              mustChangePassword: true,
+            },
+          });
+          if (!existingMember) {
+            await tx.classroomMember.create({
+              data: { userId: existingUser.id, classroomId, role: "STUDENT", status: "ACTIVE" },
             });
           }
-          await tx.classroomMember.create({
-            data: { userId: existingUser.id, classroomId, role: "STUDENT", status: "ACTIVE" },
-          });
         });
-        result.linked++;
+        result.overwritten++;
         continue;
       }
 

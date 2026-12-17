@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-17: Added duplicate student ID confirmation with overwrite or reject handling for manually added students.
 // - 2026-12-17: Added teacher API to add students to a classroom, creating a default-password student account when needed.
 
 import { NextResponse } from "next/server";
@@ -36,6 +37,9 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: "Password must be between 6 and 128 characters." }, { status: 400 });
     }
     const email = studentPlaceholderEmail(studentId);
+    const duplicateAction = body.duplicateAction === "overwrite" || body.duplicateAction === "reject"
+      ? body.duplicateAction
+      : undefined;
 
     const existingUser = await prisma.user.findFirst({
       where: {
@@ -52,15 +56,60 @@ export async function POST(request: Request, { params }: Context) {
     const existingMember = existingUser
       ? await prisma.classroomMember.findUnique({ where: { userId_classroomId: { userId: existingUser.id, classroomId: classroom.id } } })
       : null;
-    if (existingMember) {
-      return NextResponse.json({ error: "This student is already in the classroom." }, { status: 409 });
+
+    if (existingUser && !duplicateAction) {
+      return NextResponse.json({
+        error: "A student with this Student ID already exists. Choose to overwrite the existing student or reject this entry.",
+        code: "DUPLICATE_STUDENT_ID",
+        duplicate: {
+          studentId: existingUser.studentId || studentId,
+          name: existingUser.name,
+          email: existingUser.email,
+          alreadyMember: Boolean(existingMember),
+        },
+      }, { status: 409 });
+    }
+
+    if (existingUser && duplicateAction === "reject") {
+      return NextResponse.json({
+        error: "Entry rejected because a student with this Student ID already exists.",
+        code: "DUPLICATE_REJECTED",
+        rejected: true,
+      }, { status: 409 });
     }
 
     const plainPassword = suppliedPassword || DEFAULT_STUDENT_PASSWORD;
     let createdAccount = false;
+    let overwritten = false;
 
     const member = await prisma.$transaction(async (tx) => {
       let userId = existingUser?.id;
+      if (userId && existingUser) {
+        overwritten = true;
+        const nextEmail = existingUser.email.endsWith("@student.local") ? email : existingUser.email;
+        if (nextEmail !== existingUser.email) {
+          const conflictingEmail = await tx.user.findUnique({ where: { email: nextEmail }, select: { id: true } });
+          if (conflictingEmail && conflictingEmail.id !== existingUser.id) {
+            throw new Error("PLACEHOLDER_EMAIL_CONFLICT");
+          }
+        }
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            name: name.slice(0, 120),
+            studentId: existingUser.studentId || studentId,
+            email: nextEmail,
+            password: await bcrypt.hash(plainPassword, 12),
+            mustChangePassword: true,
+          },
+        });
+        if (existingMember) {
+          return tx.classroomMember.findUniqueOrThrow({
+            where: { id: existingMember.id },
+            include: memberInclude,
+          });
+        }
+      }
       if (!userId) {
         const user = await tx.user.create({
           data: {
@@ -89,9 +138,13 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({
       member,
       createdAccount,
-      temporaryPassword: createdAccount ? plainPassword : null,
-    }, { status: 201 });
+      overwritten,
+      temporaryPassword: createdAccount || overwritten ? plainPassword : null,
+    }, { status: overwritten ? 200 : 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === "PLACEHOLDER_EMAIL_CONFLICT") {
+      return NextResponse.json({ error: "The generated email for this Student ID is already in use." }, { status: 409 });
+    }
     console.error("Add classroom student error:", error);
     return NextResponse.json({ error: "Could not add the student to the classroom." }, { status: 500 });
   }

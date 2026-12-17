@@ -10,3 +10,4 @@ Version 0.1.6 update - Teacher dashboard Classroom Management card displays the 
 Version 0.1.7 update - Classroom cards now show a Students row with a Student List button linking to a dedicated student management page; imported student default emails use <studentID>@studylea.com.
 Version 0.1.8 update - Student List supports multi-select checkboxes for bulk blocking and bulk deleting selected students.
 Version 0.1.9 update - Add Student form uses Student ID, Name, auto-generated greyed-out email, and default password 0123.
+Version 0.1.10 update - Duplicate Student IDs during CSV import or manual add prompt to overwrite existing student or reject the entry; CSV format instructions now show StudentID,Name examples.

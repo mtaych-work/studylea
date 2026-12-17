@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-17: Added duplicate Student ID prompts with overwrite or reject choices for CSV import and manual add.
 // - 2026-12-17: Add student form now uses Student ID, Name, auto-generated greyed-out email, and default password.
 // - 2026-12-17: Added multi-select checkboxes with bulk block and bulk delete actions on the student list.
 // - 2026-12-17: Created dedicated classroom student list management page component with CSV import, add, edit, block, and remove actions.
@@ -17,14 +18,33 @@ type Member = {
   user: { id: string; name: string | null; email: string; studentId: string | null; role: string; mustChangePassword?: boolean };
 };
 
+type ImportDuplicate = {
+  row: number;
+  studentId: string;
+  name: string;
+  existingName: string | null;
+  existingEmail: string;
+  alreadyMember: boolean;
+};
+
 type ImportReport = {
   total: number;
   created: number;
   linked: number;
+  overwritten: number;
+  rejected: number;
   alreadyMember: number;
   failed: number;
   temporaryPassword: string;
   errors: { row: number; studentId?: string; message: string }[];
+  duplicates?: ImportDuplicate[];
+};
+
+type ManualDuplicate = {
+  studentId: string;
+  name: string | null;
+  email: string;
+  alreadyMember: boolean;
 };
 
 type Classroom = {
@@ -45,13 +65,21 @@ function previewStudentEmail(studentId: string) {
   return slug ? `${slug}@studylea.com` : "";
 }
 
+type ApiError = Error & { status?: number; code?: string; data?: { duplicate?: ManualDuplicate } };
+
 async function requestJson(url: string, options?: RequestInit) {
   const response = await fetch(url, {
     ...options,
     headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+  if (!response.ok) {
+    const err = new Error(data.error || "Request failed.") as ApiError;
+    err.status = response.status;
+    err.code = typeof data.code === "string" ? data.code : undefined;
+    err.data = data;
+    throw err;
+  }
   return data;
 }
 
@@ -65,10 +93,12 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
 
   const [studentModal, setStudentModal] = useState<{ member?: Member } | null>(null);
   const [studentForm, setStudentForm] = useState<StudentForm>(emptyStudentForm);
+  const [studentDuplicate, setStudentDuplicate] = useState<{ existing: ManualDuplicate; studentId: string; name: string; password: string } | null>(null);
 
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importResult, setImportResult] = useState<ImportReport | null>(null);
+  const [importDuplicates, setImportDuplicates] = useState<ImportDuplicate[] | null>(null);
 
   async function load() {
     try {
@@ -107,6 +137,7 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
   function openAddStudent() {
     setStudentModal({});
     setStudentForm(emptyStudentForm);
+    setStudentDuplicate(null);
   }
 
   function openEditStudent(member: Member) {
@@ -117,17 +148,23 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
       email: member.user.email,
       password: "",
     });
+    setStudentDuplicate(null);
   }
 
   function openImport() {
     setImportModalOpen(true);
     setImportFile(null);
     setImportResult(null);
+    setImportDuplicates(null);
     setError("");
   }
 
   async function importStudents(event: React.FormEvent) {
     event.preventDefault();
+    await runImport();
+  }
+
+  async function runImport(duplicateAction?: "overwrite" | "reject") {
     if (!importFile) {
       setError("Choose a CSV file to upload.");
       return;
@@ -137,12 +174,18 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
     try {
       const formData = new FormData();
       formData.append("file", importFile);
+      if (duplicateAction) formData.append("duplicateAction", duplicateAction);
       const response = await fetch(`/api/teacher/classrooms/${classroomId}/members/import`, {
         method: "POST",
         body: formData,
       });
       const data = await response.json().catch(() => ({}));
+      if (data.requiresConfirmation) {
+        setImportDuplicates(data.duplicates || []);
+        return;
+      }
       if (!response.ok) throw new Error(data.error || "Could not import students.");
+      setImportDuplicates(null);
       setImportResult(data as ImportReport);
       await load();
     } catch (err) {
@@ -155,10 +198,10 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
   async function saveStudent(event: React.FormEvent) {
     event.preventDefault();
     if (!studentModal) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (studentModal.member) {
+    if (studentModal.member) {
+      setBusy(true);
+      setError("");
+      try {
         const payload: Record<string, string> = { name: studentForm.name };
         if (studentForm.password) payload.password = studentForm.password;
         await requestJson(`/api/teacher/classrooms/${classroomId}/members/${studentModal.member.id}`, {
@@ -166,18 +209,54 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
           body: JSON.stringify(payload),
         });
         setNotice("Student updated.");
+        setStudentModal(null);
+        await load();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not save student.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    await submitNewStudent(
+      { studentId: studentForm.studentId, name: studentForm.name, password: studentForm.password },
+      undefined,
+    );
+  }
+
+  async function submitNewStudent(
+    payload: { studentId: string; name: string; password: string },
+    duplicateAction?: "overwrite" | "reject",
+  ) {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await requestJson(`/api/teacher/classrooms/${classroomId}/members`, {
+        method: "POST",
+        body: JSON.stringify({ ...payload, ...(duplicateAction ? { duplicateAction } : {}) }),
+      });
+      if (data.overwritten) {
+        setNotice(`Existing student overwritten. Temporary password: ${data.temporaryPassword} — share it securely; they will be asked to change it on first sign-in.`);
       } else {
-        const data = await requestJson(`/api/teacher/classrooms/${classroomId}/members`, {
-          method: "POST",
-          body: JSON.stringify({ studentId: studentForm.studentId, name: studentForm.name, password: studentForm.password }),
-        });
         setNotice(data.temporaryPassword
           ? `Student added. Temporary password: ${data.temporaryPassword} — share it securely; they will be asked to change it on first sign-in.`
-          : "Existing student account added to the classroom.");
+          : "Student added to the classroom.");
       }
+      setStudentDuplicate(null);
       setStudentModal(null);
       await load();
     } catch (err) {
+      const apiError = err as ApiError;
+      if (apiError.code === "DUPLICATE_STUDENT_ID" && apiError.data?.duplicate) {
+        setStudentDuplicate({ existing: apiError.data.duplicate, ...payload });
+        return;
+      }
+      if (apiError.code === "DUPLICATE_REJECTED") {
+        setNotice("Entry rejected — a student with that Student ID already exists.");
+        setStudentDuplicate(null);
+        setStudentModal(null);
+        return;
+      }
       setError(err instanceof Error ? err.message : "Could not save student.");
     } finally {
       setBusy(false);
@@ -417,9 +496,40 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
                 </span>
               )}
             </label>
+            {studentDuplicate && (
+              <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-100">
+                <p className="font-bold">Student ID already exists</p>
+                <p className="mt-1">
+                  A student with Student ID <strong>{studentDuplicate.existing.studentId || studentDuplicate.studentId}</strong> already exists
+                  {studentDuplicate.existing.name ? ` (${studentDuplicate.existing.name} · ${studentDuplicate.existing.email})` : ` (${studentDuplicate.existing.email})`}
+                  {studentDuplicate.existing.alreadyMember ? " and is already in this classroom" : ""}.
+                  Choose whether to overwrite the existing student or reject this entry.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => submitNewStudent({ studentId: studentDuplicate.studentId, name: studentDuplicate.name, password: studentDuplicate.password }, "overwrite")}
+                    className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    Overwrite existing student
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => submitNewStudent({ studentId: studentDuplicate.studentId, name: studentDuplicate.name, password: studentDuplicate.password }, "reject")}
+                    className="rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-300/30 dark:bg-transparent dark:text-amber-100 dark:hover:bg-amber-300/10"
+                  >
+                    Reject entry
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setStudentModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
-              <button type="submit" disabled={busy} className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : studentModal.member ? "Save student" : "Add student"}</button>
+              {!studentDuplicate && (
+                <button type="submit" disabled={busy} className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : studentModal.member ? "Save student" : "Add student"}</button>
+              )}
             </div>
           </form>
         </div>
@@ -437,7 +547,7 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
             </p>
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
               <p className="font-bold">CSV format</p>
-              <pre className="mt-2 overflow-x-auto font-mono">name,studentID{"\n"}Jane Doe,S12345{"\n"}John Smith,S12346</pre>
+              <pre className="mt-2 overflow-x-auto font-mono">StudentID,Name{"\n"}S12345,Jane Doe{"\n"}S12346,John Smith</pre>
               <p className="mt-2">A header row is optional. Columns can be in either order if the header names are included.</p>
             </div>
             <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">CSV file
@@ -445,18 +555,58 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
                 type="file"
                 accept=".csv,text/csv,text/plain"
                 required
-                onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportResult(null); }}
+                onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportResult(null); setImportDuplicates(null); }}
                 className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-700 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white dark:border-white/10 dark:bg-slate-900 dark:text-white"
               />
             </label>
 
             {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
 
+            {importDuplicates && importDuplicates.length > 0 && (
+              <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-100">
+                <p className="font-bold">Existing Student IDs found</p>
+                <p className="mt-1">The following students already exist. Choose whether to overwrite them or reject those entries.</p>
+                <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs">
+                  {importDuplicates.map((dup) => (
+                    <li key={`${dup.row}-${dup.studentId}`}>
+                      Row {dup.row}: <strong>{dup.studentId}</strong> → existing student {dup.existingName || "Unnamed"} ({dup.existingEmail}){dup.alreadyMember ? " · already in this classroom" : ""}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => runImport("overwrite")}
+                    className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    Overwrite existing students
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => runImport("reject")}
+                    className="rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-300/30 dark:bg-transparent dark:text-amber-100 dark:hover:bg-amber-300/10"
+                  >
+                    Reject duplicate entries
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setImportDuplicates(null)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
             {importResult && (
               <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
                 <p className="font-bold">Import complete</p>
                 <p className="mt-1">
-                  {importResult.created} new {importResult.created === 1 ? "account" : "accounts"} created, {importResult.linked} existing {importResult.linked === 1 ? "account" : "accounts"} linked, {importResult.alreadyMember} already in this classroom.
+                  {importResult.created} new {importResult.created === 1 ? "account" : "accounts"} created, {importResult.overwritten} existing {importResult.overwritten === 1 ? "account" : "accounts"} overwritten, {importResult.rejected} {importResult.rejected === 1 ? "entry" : "entries"} rejected, {importResult.alreadyMember} already in this classroom.
                 </p>
                 <p className="mt-1">Default password for new accounts: <code className="rounded bg-white/70 px-1 py-0.5 font-mono text-xs">{importResult.temporaryPassword}</code></p>
                 {importResult.errors.length > 0 && (
@@ -474,9 +624,11 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
 
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setImportModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">{importResult ? "Done" : "Cancel"}</button>
-              <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-                <FileUp className="h-4 w-4" /> {busy ? "Importing..." : "Import students"}
-              </button>
+              {!importDuplicates && (
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  <FileUp className="h-4 w-4" /> {busy ? "Importing..." : "Import students"}
+                </button>
+              )}
             </div>
           </form>
         </div>
