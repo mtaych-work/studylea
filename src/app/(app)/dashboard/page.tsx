@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   const isTeacher = session.user?.role === "TEACHER";
   const isStudent = session.user?.role === "STUDENT";
 
-  const [user, totalLessons, completedLessons, totalPaths] = await Promise.all([
+  const [user, totalLessons, completedLessons, totalPaths, classroomCount] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
       include: { progress: { include: { lesson: true }, orderBy: { createdAt: "desc" }, take: 10 } },
@@ -27,6 +27,7 @@ export default async function DashboardPage() {
     prisma.lesson.count({ where: { isPublished: true } }),
     prisma.progress.count({ where: { userId: session.user.id, completed: true } }),
     prisma.category.count({ where: { lessons: { some: { isPublished: true } } } }),
+    isTeacher ? prisma.classroom.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
   ]);
   const continueItem = user?.progress.find((item) => !item.completed) ?? user?.progress[0] ?? null;
   const progressPercent = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
     { href: "/saved", title: "Saved lessons", detail: "Return to ideas you bookmarked while reading.", count: "Your personal shelf", icon: Bookmark, style: "rose" },
     { href: "/activity", title: "My activity", detail: "See completed lessons and pick up where you left off.", count: `${completedLessons} completed · ${progressPercent}%`, icon: Activity, style: "emerald" },
     ...(!isAdmin ? [{ href: "/course-request", title: "Suggest a course", detail: "Request a course on a topic you want to learn.", count: "Up to two requests every 24 hours", icon: Sparkles, style: "violet" }] : []),
-    ...(isTeacher ? [{ href: "/teacher/classrooms/management", title: "Classroom Management", detail: "Manage your class and lessons.", count: "Manage classrooms and students", icon: BookOpen, style: "aqua" }] : []),
+    ...(isTeacher ? [{ href: "/teacher/classrooms/management", title: "Classroom Management", detail: "Manage your classes and lessons.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: BookOpen, style: "aqua" }] : []),
     ...(isStudent ? [{ href: "/classes", title: "My classes", detail: "See lessons and quizzes assigned to your classrooms.", count: "Classroom assignments", icon: School, style: "emerald" }] : []),
   ];
 

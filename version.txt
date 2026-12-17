@@ -6,3 +6,4 @@ Version 0.1.2 update - Complete teacher classroom management module: create/edit
 Version 0.1.3 update - CSV student import inside each classroom: teachers upload a CSV of student names and student IDs to bulk-create student accounts (login with studentID and default password changeMe!, forced password change on first sign-in) and enroll them in the classroom, with duplicate/invalid row reporting.
 Version 0.1.4 update - Changed the default password for teacher-created and CSV-imported student accounts to 0123 (forced password change on first sign-in).
 Version 0.1.5 update - Profile page shows the student ID instead of the email address when a student ID is available.
+Version 0.1.6 update - Teacher dashboard Classroom Management card displays the number of classes the teacher has created.
