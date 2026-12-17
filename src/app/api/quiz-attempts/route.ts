@@ -1,29 +1,50 @@
-// Change history
-// - 2026-12-15: Added quiz submission and automatic scoring.
-
-import { getServerSession } from "next-auth";
+import { getActiveSession } from "@/lib/account-access";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-type QuizQuestion = { prompt: string; options: string[]; answerIndex: number };
+type QuizQuestion = { id: string; correctAnswer: number };
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
-  const body = await request.json();
-  const quiz = await prisma.quiz.findUnique({ where: { id: String(body.quizId ?? "") } });
-  if (!quiz) return NextResponse.json({ error: "Quiz not found." }, { status: 404 });
-
-  const questions = quiz.questions as unknown as QuizQuestion[];
-  const answers = body.answers as number[];
-  let score = 0;
-  questions.forEach((question, index) => {
-    if (answers[index] === question.answerIndex) score += 1;
+// Only quiz rows that parse as JSON count as questions, matching the lesson page.
+function parseQuizQuestions(contents: { id: string; content: string }[]): QuizQuestion[] {
+  return contents.flatMap((item) => {
+    try {
+      const parsed = JSON.parse(item.content);
+      return typeof parsed?.correctAnswer === "number" ? [{ id: item.id, correctAnswer: parsed.correctAnswer }] : [];
+    } catch {
+      return [];
+    }
   });
+}
 
-  await prisma.quizAttempt.create({
-    data: { quizId: quiz.id, userId: session.user.id, answers, score, total: questions.length }
-  });
-  return NextResponse.json({ score, total: questions.length });
+export async function POST(req: Request) {
+  const session = await getActiveSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const { lessonId, answers } = await req.json();
+    if (typeof lessonId !== "string" || !lessonId || !answers || typeof answers !== "object") {
+      return NextResponse.json({ error: "Lesson id and answers are required" }, { status: 400 });
+    }
+    const lesson = await prisma.lesson.findFirst({
+      where: { id: lessonId, isPublished: true },
+      select: { id: true, contents: { where: { type: "quiz" }, orderBy: { order: "asc" }, select: { id: true, content: true } } },
+    });
+    if (!lesson) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
+
+    const questions = parseQuizQuestions(lesson.contents);
+    if (questions.length === 0) return NextResponse.json({ error: "This lesson has no quiz" }, { status: 400 });
+    if (questions.some((question) => typeof answers[question.id] !== "number")) {
+      return NextResponse.json({ error: "Answer every question before submitting" }, { status: 400 });
+    }
+
+    // Grade on the server against the stored correct answers so the reported score cannot be inflated by the client.
+    const score = questions.filter((question) => answers[question.id] === question.correctAnswer).length;
+    const attempt = await prisma.quizAttempt.create({
+      data: { userId: session.user.id, lessonId, score, totalQuestions: questions.length },
+    });
+    return NextResponse.json({ attempt });
+  } catch (error) {
+    console.error("Save quiz attempt error:", error);
+    return NextResponse.json({ error: "Could not save quiz result" }, { status: 500 });
+  }
 }

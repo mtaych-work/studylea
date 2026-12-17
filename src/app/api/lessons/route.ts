@@ -1,45 +1,78 @@
-// Change history
-// - 2026-12-15: Added teacher-only lesson creation and role-aware lesson listing.
-
-import { getServerSession } from "next-auth";
+/*
+ * Change history
+ * - 2026-12-12: Prisma relation renamed from book to source (table Source); lesson sourceId replaces bookId.
+ * - 2026-12-12: Lesson list responses include the book's author field.
+ */
+import { getActiveSession } from "@/lib/account-access";
+import { visibleLessonsWhere } from "@/lib/teacher-classrooms";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
+  const session = await getActiveSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const where = session.user.role === "ADMIN"
+    ? {}
+    : session.user.role === "STUDENT"
+      ? visibleLessonsWhere(session.user.id)
+      : { isPublished: true };
+
   const lessons = await prisma.lesson.findMany({
-    where: session.user.role === "TEACHER" ? { createdById: session.user.id } : { isPublished: true },
-    include: { quizzes: true },
-    orderBy: { createdAt: "desc" }
+    where,
+    include: {
+      category: true,
+      source: { select: { sourceType: true, author: true } },
+      contents: {
+        orderBy: { order: "asc" },
+      },
+    },
+    orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json(lessons);
+
+  return NextResponse.json({ lessons });
 }
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+export async function POST(req: Request) {
+  const session = await getActiveSession();
+
+  if (!session || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const body = await request.json();
-  const title = String(body.title ?? "").trim();
-  const subject = String(body.subject ?? "").trim();
-  const summary = String(body.summary ?? "").trim();
-  const content = String(body.content ?? "").trim();
-  if (!title || !subject || !summary || !content) {
-    return NextResponse.json({ error: "Title, subject, summary, and lesson content are required." }, { status: 400 });
-  }
-  const lesson = await prisma.lesson.create({
-    data: {
-      title,
-      subject,
-      summary,
-      content,
-      difficulty: String(body.difficulty ?? "Beginner"),
-      isPublished: body.isPublished === true,
-      createdById: session.user.id
+
+  try {
+    const { title, slug, categoryId, readTime, description, source } = await req.json();
+
+    if (!title || !categoryId) {
+      return NextResponse.json(
+        { error: "Title and category are required" },
+        { status: 400 }
+    );
     }
-  });
-  return NextResponse.json(lesson, { status: 201 });
+    if (typeof source === "string" && source.trim().length > 2000) {
+      return NextResponse.json({ error: "Source must be 2,000 characters or fewer" }, { status: 400 });
+    }
+
+    const generatedSlug = String(slug || title).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+    const lesson = await prisma.lesson.create({
+      data: {
+        title,
+        slug: generatedSlug,
+        categoryId,
+        estimatedMinutes: Number.isFinite(Number(readTime)) && Number(readTime) > 0 ? Math.floor(Number(readTime)) : 5,
+        description: description || null,
+        ...(typeof source === "string" && source.trim() ? { contents: { create: { type: "source", content: source.trim(), order: -1 } } } : {}),
+      },
+    });
+
+    return NextResponse.json({ lesson }, { status: 201 });
+  } catch (error) {
+    console.error("Create lesson error:", error);
+    return NextResponse.json(
+      { error: "Failed to create lesson" },
+      { status: 500 }
+    );
+  }
 }

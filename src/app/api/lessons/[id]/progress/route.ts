@@ -10,10 +10,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
   const body = await request.json();
-  await prisma.lessonProgress.upsert({
-    where: { lessonId_userId: { lessonId: params.id, userId: session.user.id } },
-    update: { completed: body.completed === true },
-    create: { lessonId: params.id, userId: session.user.id, completed: body.completed === true }
+  await prisma.progress.upsert({
+    where: { userId_lessonId: { lessonId: params.id, userId: session.user.id } },
+    update: { completed: body.completed === true, completedAt: body.completed === true ? new Date() : null },
+    create: { lessonId: params.id, userId: session.user.id, completed: body.completed === true, completedAt: body.completed === true ? new Date() : null }
   });
   return NextResponse.json({ ok: true });
 }

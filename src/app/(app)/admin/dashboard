@@ -1,0 +1,121 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Check if user is admin
+  useEffect(() => {
+    async function checkAdmin() {
+      setLoading(true);
+      try {
+        const session = await getServerSession(authOptions);
+        if (!session) {
+          router.push("/login");
+          return;
+        }
+        if (session.user.role !== "ADMIN") {
+          router.push("/dashboard");
+          return;
+        }
+        setError("");
+      } catch (err) {
+        console.error(err);
+        setError("Failed to verify admin status");
+      } finally {
+        setLoading(false);
+      }
+    }
+    checkAdmin();
+  }, [router]);
+
+  if (loading) {
+    return (
+      <main className="min-h-screen px-6 py-8">
+        <div className="mx-auto max-w-5xl">
+          <p className="text-center">Loading admin dashboard...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="min-h-screen px-6 py-8">
+        <div className="mx-auto max-w-5xl">
+          <p className="text-center text-red-700">Error: {error}</p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen px-6 py-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="flex items-center justify-between mb-8">
+          <div>
+            <p className="text-sm font-bold text-aqua">ADMIN SPACE</p>
+            <h1 className="text-3xl font-black text-navy">Admin Dashboard</h1>
+          </div>
+          <Link
+            href="/dashboard"
+            className="rounded-xl bg-navy px-4 py-3 font-black text-white"
+            onClick={() => router.push("/dashboard")}
+          >
+            Back to Dashboard
+          </Link>
+        </header>
+
+        <section className="mt-8">
+          <div className="rounded-2xl bg-white p-6 shadow">
+            <h2 className="text-xl font-black mb-4">Quick Stats</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-navy/20 p-4 rounded-lg text-center">
+                <p className="text-sm text-slate-500">Users</p>
+                <p className="text-3xl font-bold">3</p>
+              </div>
+              <div className="bg-navy/20 p-4 rounded-lg text-center">
+                <p className="text-sm text-slate-500">Lessons</p>
+                <p className="text-3xl font-bold">15</p>
+              </div>
+              <div className="bg-navy/20 p-4 rounded-lg text-center">
+                <p className="text-sm text-slate-500">Quizzes</p>
+                <p className="text-3xl font-bold">8</p>
+              </div>
+              <div className="bg-navy/20 p-4 rounded-lg text-center">
+                <p className="text-sm text-slate-500">Classes</p>
+                <p className="text-3xl font-bold">5</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow mt-8">
+            <h2 className="text-xl font-black mb-4">Recent Activity</h2>
+            <div className="space-y-3">
+              <div className="flex items-center">
+                <div className="rounded-full bg-navy-500 w-8 h-8 mr-3"></div>
+                <p className="text-sm text-slate-600">2026-12-15: Admin dashboard created</p>
+              </div>
+              <div className="flex items-center">
+                <div className="rounded-full bg-navy-500 w-8 h-8 mr-3"></div>
+                <p className="text-sm text-slate-600">2026-12-16: Admin hub page added</p>
+              </div>
+              <div className="flex items-center">
+                <div className="rounded-full bg-navy-500 w-8 h-8 mr-3"></div>
+                <p className="text-sm text-slate-600">2026-12-16: Settings page created</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

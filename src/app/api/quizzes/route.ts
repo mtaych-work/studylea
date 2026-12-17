@@ -21,6 +21,14 @@ export async function POST(request: Request) {
   if (!title || !Array.isArray(questions) || questions.length === 0) {
     return NextResponse.json({ error: "A quiz title and at least one question are required." }, { status: 400 });
   }
-  const quiz = await prisma.quiz.create({ data: { lessonId: lesson.id, title, questions } });
+  const existingCount = await prisma.lessonContent.count({ where: { lessonId: lesson.id, type: "QUIZ" } });
+  const quiz = await prisma.lessonContent.create({
+    data: {
+      lessonId: lesson.id,
+      type: "QUIZ",
+      content: JSON.stringify({ title, questions }),
+      order: existingCount
+    }
+  });
   return NextResponse.json(quiz, { status: 201 });
 }

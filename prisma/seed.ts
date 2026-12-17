@@ -30,34 +30,41 @@ async function main() {
       privacyAcceptedAt: new Date()
     }
   });
+  
+  // Add admin user
+  const admin = await prisma.user.upsert({
+    where: { email: "admin@studylea.local" },
+    update: {},
+    create: {
+      email: "admin@studylea.local",
+      name: "Admin User",
+      password,
+      role: "ADMIN",
+      termsAcceptedAt: new Date(),
+      privacyAcceptedAt: new Date()
+    }
+  });
+
+  const lessonCategory = await prisma.category.findFirst({ where: { name: "Science" } })
+    ?? await prisma.category.create({ data: { name: "Science", description: "Science lessons and experiments." } });
 
   const existing = await prisma.lesson.findFirst({ where: { title: "How Plants Make Food" } });
   if (!existing) {
-    const lesson = await prisma.lesson.create({
+    await prisma.lesson.create({
       data: {
         title: "How Plants Make Food",
-        subject: "Science",
+        slug: "how-plants-make-food",
+        categoryId: lessonCategory.id,
         summary: "Explore how plants use sunlight, water, and carbon dioxide to make glucose.",
         content: "Photosynthesis is the process by which green plants use light energy to turn carbon dioxide and water into glucose. Chlorophyll captures sunlight inside chloroplasts. The glucose provides energy and building material for plant growth, while oxygen is released as a by-product.\n\nThe process has a simple overall equation: carbon dioxide plus water, powered by sunlight, produces glucose and oxygen. Light availability, water, carbon dioxide, and temperature can all affect how quickly photosynthesis happens.",
-        difficulty: "Beginner",
+        difficulty: "beginner",
         isPublished: true,
         createdById: teacher.id
       }
     });
-    await prisma.quiz.create({
-      data: {
-        lessonId: lesson.id,
-        title: "Photosynthesis knowledge check",
-        questions: [
-          { prompt: "What pigment captures sunlight in a plant?", options: ["Chlorophyll", "Glucose", "Oxygen"], answerIndex: 0 },
-          { prompt: "Which gas do plants take in for photosynthesis?", options: ["Nitrogen", "Carbon dioxide", "Helium"], answerIndex: 1 },
-          { prompt: "What useful sugar is made during photosynthesis?", options: ["Glucose", "Salt", "Protein"], answerIndex: 0 }
-        ]
-      }
-    });
   }
 
-  console.log(`Seeded teacher=${teacher.email}, student=${student.email}`);
+  console.log(`Seeded teacher=${teacher.email}, student=${student.email}, admin=${admin.email}`);
   console.log("Demo password: StudyLea123!");
 }
 

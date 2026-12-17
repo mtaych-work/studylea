@@ -1,5 +1,6 @@
 // Change history
-// - 2026-12-15: Created the initial StudyLea teacher/student lesson and quiz model.
+// - 2026-12-12: Added the optional author column to Book.
+// - 2026-12-12: Added CourseSubmission.bookId so a draft is linked to its book by ID instead of by source label.
 
 generator client {
   provider = "prisma-client-js"
@@ -11,78 +12,453 @@ datasource db {
 }
 
 model User {
-  id                String   @id @default(cuid())
-  email             String   @unique
-  name              String
-  password          String
-  role              String   @default("STUDENT")
-  termsAcceptedAt   DateTime?
-  privacyAcceptedAt DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String?
+  password           String
+  role               String    @default("STUDENT") // STUDENT | TEACHER | ADMIN
+  mustChangePassword Boolean   @default(false) // true for teacher-created student accounts using a default password
+  interests          String    @default("[]") // JSON array of preferred category ids
+  recommendationMode String    @default("INTERESTS") // INTERESTS | RANDOM
+  trialEndsAt        DateTime?
+  sharesCreated      Int       @default(0) // lifetime count of share links this learner created; not reduced when links are deleted
+  termsAcceptedAt    DateTime? // set at registration when the Terms of Use checkbox is ticked
+  privacyAcceptedAt  DateTime? // set at registration when the Privacy Policy checkbox is ticked
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  lessons        Lesson[] @relation("LessonCreator")
-  quizAttempts   QuizAttempt[]
-  lessonProgress LessonProgress[]
+  progress          Progress[]
+  quizAttempts      QuizAttempt[]
+  challengeAttempts ChallengeAttempt[]
+  courseSubmissions CourseSubmission[]
+  generationJobs    GenerationJob[]
+  savedLessons      SavedLesson[]
+  sharedLessons     SharedLesson[]
+  createdClassrooms Classroom[]        @relation("ClassroomCreated")
+  classroomMembers  ClassroomMember[]  @relation("ClassroomMemberUser")
+  createdQuizzes    Quiz[]             @relation("QuizCreated")
+  classroomQuizAttempts ClassroomQuizAttempt[]
 }
 
-model Lesson {
+model Classroom {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  subject     String // e.g., "Math", "Science", "History"
+  gradeRange  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy   User   @relation("ClassroomCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById String
+
+  members  ClassroomMember[]
+  subjects Subject[]
+  lessons  ClassroomLesson[]
+  quizzes  ClassroomQuiz[]
+
+  @@index([createdById])
+}
+
+// Assigns a teacher-created lesson to one or more classrooms.
+model ClassroomLesson {
+  id          String    @id @default(cuid())
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId String
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lessonId    String
+  assignedAt  DateTime  @default(now())
+
+  @@unique([classroomId, lessonId])
+  @@index([lessonId])
+}
+
+// Standalone quiz created by a teacher. Questions are stored as JSON: [{ prompt, options, correctAnswer }].
+model Quiz {
   id          String   @id @default(cuid())
   title       String
-  subject     String
-  summary     String
-  content     String
-  difficulty  String   @default("Beginner")
-  isPublished Boolean  @default(false)
+  description String?
+  questions   Json
+  createdBy   User     @relation("QuizCreated", fields: [createdById], references: [id], onDelete: Cascade)
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  createdBy User @relation("LessonCreator", fields: [createdById], references: [id], onDelete: Cascade)
-  quizzes    Quiz[]
-  progress   LessonProgress[]
+  classrooms ClassroomQuiz[]
+  attempts   ClassroomQuizAttempt[]
 
-  @@index([subject])
-  @@index([isPublished])
+  @@index([createdById])
 }
 
-model Quiz {
-  id        String   @id @default(cuid())
-  lessonId  String
-  title     String
-  questions Json
+// Makes a quiz available to a classroom.
+model ClassroomQuiz {
+  id          String    @id @default(cuid())
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId String
+  quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId      String
+  assignedAt  DateTime  @default(now())
+
+  @@unique([classroomId, quizId])
+  @@index([quizId])
+}
+
+model ClassroomQuizAttempt {
+  id             String   @id @default(cuid())
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  score          Int
+  totalQuestions Int
+  completedAt    DateTime @default(now())
+
+  @@index([userId, quizId])
+}
+
+model ClassroomMember {
+  id          String    @id @default(cuid())
+  user        User      @relation("ClassroomMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId String
+  role        String // TEACHER_ASSISTANT | TEACHER | STUDENT
+  status      String // ACTIVE | BLOCKED
+  joinedAt    DateTime  @default(now())
+
+  @@unique([userId, classroomId])
+}
+
+model Subject {
+  id          String     @id @default(cuid())
+  name        String
+  description String?
+  classroom   Classroom? @relation(fields: [classroomId], references: [id], onDelete: SetNull)
+  classroomId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  attempts QuizAttempt[]
 }
 
-model QuizAttempt {
-  id        String   @id @default(cuid())
-  quizId    String
-  userId    String
-  answers   Json
-  score     Int
-  total     Int
-  createdAt DateTime @default(now())
+model GenerationJob {
+  id            String   @id @default(cuid())
+  userId        String
+  status        String   @default("RUNNING") // RUNNING | DONE | FAILED
+  step          String   @default("draft") // draft | complete | review | visuals | save
+  attempt       Int      @default(0)
+  retryNote     String   @default("")
+  requestedById String? // Learner whose course request this run fulfils; null means the user who ran it
+  inputJson     String
+  draftJson     String   @default("")
+  bookJson      String   @default("")
+  warningsJson  String   @default("[]")
+  resultJson    String   @default("")
+  error         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
 
-model LessonProgress {
+model CourseSubmission {
+  id              String    @id @default(cuid())
+  userId          String
+  categoryName    String
+  sourceSummary   String // source names joined by " | ", without the type prefix; the type is in sourceType
+  sourceType      String    @default("book") // book | website | article | idea, as chosen in the course request form
+  draftContent    String
+  lessonCount     Int
+  status          String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  generationJobId String? // The generation run that produced this draft
+  sourceId        String?   @map("bookId") // Existing source for this draft, when one was found at save time; the source is created on approval if absent
+  reviewedById    String?
+  createdAt       DateTime  @default(now())
+  reviewedAt      DateTime?
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source Source? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+// Audit record of account deletions. No foreign key to User so it survives the deletion; holds no personal details beyond the user ID.
+model AccountDeletionLog {
   id        String   @id @default(cuid())
-  lessonId  String
-  userId    String
-  completed Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  method    String // SELF_SERVICE
+  email     String? // Email the account was registered under; null for records made before this field existed
+  deletedAt DateTime @default(now())
+
+  @@index([deletedAt])
+}
+
+model AppSettings {
+  id                            Int      @id @default(1)
+  trialDays                     Int?     @default(14) // null means unlimited access for newly created learner accounts
+  trashRetentionDays            Int      @default(30) // trashed lessons older than this are purged
+  debugGenerationPrompts        Boolean  @default(false) // admin opt-in: prints model prompts and replies to the server console
+  // Contribution blurb settings for login page
+  contributionBlurbEnabled      Boolean  @default(true) // whether to show the voluntary contribution blurb
+  contributionBlurbIntervalDays Int      @default(7) // days before showing again to same user
+  contributionBlurbChance       Int      @default(30) // percentage chance (0-100) to show the blurb
+  // Lesson sharing settings
+  lessonShareEnabled            Boolean  @default(true) // whether learners can create shared lesson links
+  lessonShareDays               Int      @default(3) // days until a shared link expires
+  lessonShareLimitPerUser       Int      @default(5) // active shared links allowed per learner
+  updatedAt                     DateTime @updatedAt
+}
+
+// Public read-only link to one lesson, created by a learner. The random token is the only identifier in the URL.
+model SharedLesson {
+  id           String    @id @default(cuid())
+  token        String    @unique // random, URL-safe; never the lesson id
+  lessonId     String
+  userId       String // learner who created the link; counts toward their limit while active
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  disabledAt   DateTime? // set by an admin; kept so it can be enabled again, friends see the expired page meanwhile
+  viewCount    Int       @default(0) // friend page loads
+  lastViewedAt DateTime?
 
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([lessonId, userId])
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+// Rejected lessons kept as a snapshot until restored or purged. Lessons are removed from Lesson when trashed.
+model TrashedLesson {
+  id          String   @id @default(cuid())
+  lessonId    String // original Lesson id, reused on restore when it is free
+  title       String
+  categoryId  String
+  snapshot    String // JSON: { lesson, contents }
+  deletedById String?
+  deletedAt   DateTime @default(now())
+
+  @@index([deletedAt])
+}
+
+// Empty categories held for admin review. Brain Break challenges are kept in the snapshot until restored or purged.
+model TrashedCategory {
+  id          String   @id @default(cuid())
+  categoryId  String // original Category id, reused on restore when it is free
+  name        String
+  snapshot    String // JSON: { category, brainBreaks }
+  deletedById String?
+  deletedAt   DateTime @default(now())
+
+  @@index([deletedAt])
+}
+
+// Connection details for one provider, saved once and shared by every role that uses it.
+// Settings are kept separately for "local" (your PC) and "production" (Vercel), which may share one database.
+model LLMProviderSettings {
+  id              String   @id @default(cuid())
+  environment     String   @default("local") // local | production
+  provider        String // copilot | openai | anthropic | nim | local
+  endpoint        String   @default("") // base URL, e.g. https://integrate.api.nvidia.com/v1
+  apiKeyEncrypted String   @default("")
+  apiKeyIv        String   @default("")
+  updatedAt       DateTime @updatedAt
+
+  @@unique([environment, provider])
+}
+
+// Which provider and model a role uses. A missing row means the role uses its default.
+model LLMRoleAssignment {
+  id          String   @id @default(cuid())
+  environment String   @default("local") // local | production
+  role        String // text | image
+  provider    String
+  model       String
+  reviewModel String   @default("")
+  updatedAt   DateTime @updatedAt
+
+  @@unique([environment, role])
+}
+
+// Legacy per-role settings (one row per role, provider fields included). Read only once to migrate into the tables above.
+model LLMConfig {
+  id              String   @id @default(cuid())
+  role            String   @default("text") // text | image
+  provider        String // copilot | openai | anthropic | nim | local
+  endpoint        String? // base URL, e.g. https://integrate.api.nvidia.com/v1
+  model           String
+  reviewModel     String   @default("")
+  apiKeyEncrypted String   @default("")
+  apiKeyIv        String   @default("")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Built-in card header designs offered in the lesson editor. Seeded from the code templates; admins can generate more.
+model BuiltinDesign {
+  id         String   @id @default(cuid())
+  svg        String
+  source     String   @default("admin") // seed | admin
+  categoryId String?
+  createdAt  DateTime @default(now())
+
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @default("")
+  description String?
+  color       String   @default("#3B82F6") // vibrant theme color
+  icon        String   @default("BookOpen") // lucide-react icon name
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  lessons        Lesson[]
+  brainBreaks    BrainBreak[]
+  builtinDesigns BuiltinDesign[]
+}
+
+// One source per source label. Its card header is shared by every lesson from that source, whatever category the lesson is in.
+// Stored in the "Source" table (renamed from "Book").
+model Source {
+  id                String   @id @default(cuid())
+  title             String // display label, e.g. "Unshakeable" (no type prefix or " by Author"; the author is in Source.author)
+  author            String? // author list as entered, normalized to "A,B"; null for sources without an author or created before tracking
+  sourceSummary     String   @unique(map: "Book_sourceSummary_key") // normalized source key "type::title::authors" (several sources: parts joined by " | "); see sourceKey in book-header.ts
+  titleKey          String   @default("") // normalized title(s), used to find sources with the same title; see bookKeyFields in book-header.ts
+  authorKey         String   @default("") // normalized, sorted author list, "; "-separated; see authorKeyOf in book-author.ts
+  sourceType        String   @default("book") // book | website | article | idea, as chosen in the course request form; see sourceTypeOf in book-header.ts
+  headerSvg         String? // shared card header; copied into each lesson that uses the source header
+  headerPromptDraft String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  lessons     Lesson[]
+  submissions CourseSubmission[]
+
+  @@index([titleKey], map: "Book_titleKey_idx")
+  @@map("Source")
+}
+
+model Lesson {
+  id                String   @id @default(cuid())
+  urlKey            String   @unique @default(uuid()) // opaque key used in lesson page URLs so internal IDs are not exposed
+  title             String
+  slug              String   @default("")
+  description       String?
+  content           String   @default("") // main lesson text content
+  summary           String?
+  headerPromptDraft String? // drafted card header statement, kept until the lesson is enhanced or updated
+  visualPromptDraft String? // drafted content illustration statement, kept until the lesson is enhanced or updated
+  categoryId        String
+  difficulty        String   @default("beginner") // beginner | intermediate | advanced
+  estimatedMinutes  Int      @default(5)
+  order             Int      @default(0)
+  isPublished       Boolean  @default(true)
+  createdById       String? // User the lesson was generated for (learner for course requests); no foreign key so it survives account deletion
+  generationJobId   String? // GenerationJob that produced the lesson; null for lessons created before tracking
+  sourceBasis       String? // supplied = grounded in pasted source text; general = model's general knowledge of a title-only source; null for lessons created before tracking
+  timesShared       Int      @default(0) // lifetime count of share links created for this lesson; not reduced when links are deleted
+  sourceId          String?  @map("bookId") // Source whose shared card header this lesson uses; null for lessons without a source
+  headerSource      String? // book = copy of the book's shared header; custom = the admin's own header for this lesson; null when there is no header
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  category     Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  source       Source?         @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  contents     LessonContent[]
+  progress     Progress[]
+  quizAttempts QuizAttempt[]
+  savedBy      SavedLesson[]
+  brainBreaks  BrainBreak[]
+  sharedLinks  SharedLesson[]
+  classrooms   ClassroomLesson[]
+}
+
+model BrainBreak {
+  id            String   @id @default(cuid())
+  question      String
+  options       String // JSON array of option strings
+  correctAnswer Int
+  source        String   @default("manual") // manual | generated | lesson
+  categoryId    String
+  lessonId      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category Category           @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  lesson   Lesson?            @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  attempts ChallengeAttempt[]
+
+  @@index([categoryId])
+  @@index([lessonId])
+}
+
+model LessonContent {
+  id       String @id @default(cuid())
+  lessonId String
+  type     String @default("TEXT") // TEXT | ILLUSTRATION | QUIZ | DIAGRAM
+  content  String // JSON or text content
+  order    Int    @default(0)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+model Progress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model SavedLesson {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model QuizAttempt {
+  id             String   @id @default(cuid())
+  userId         String
+  lessonId       String
+  score          Int
+  totalQuestions Int
+  completedAt    DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+}
+
+// One answered brain-break challenge. Kept when the challenge is later deleted (brainBreakId becomes null).
+model ChallengeAttempt {
+  id            String   @id @default(cuid())
+  userId        String
+  brainBreakId  String?
+  selectedIndex Int
+  correct       Boolean
+  answeredAt    DateTime @default(now())
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brainBreak BrainBreak? @relation(fields: [brainBreakId], references: [id], onDelete: SetNull)
+
+  @@index([userId, answeredAt])
 }

@@ -1,5 +1,5 @@
 Version 0.0.1 - Added persistent light and dark mode across StudyLea.
 Version 0.0.2 update - Moved the light/dark mode icon into the top navigation menus.
 Version 0.0.3 update - got basic application working.
-
 Version 0.0.4 update - Classroom CRUD, subject management, and student CRUD/blocking functions for teachers. 
+Version 0.1.2 update - Complete teacher classroom management module: create/edit/delete classrooms; add/edit/block/remove students with default-password accounts and first-login password change; create/edit/delete lessons and quizzes and assign them to classrooms; student "My classes" space showing assigned lessons and quizzes; student lessons feed scoped to active classroom assignments; blocked/deleted memberships lose access. Role-based sign-up and sign-in for admin, teacher, and student accounts.

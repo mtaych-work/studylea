@@ -1,38 +1,78 @@
-// Change history
-// - 2026-12-15: Added teacher/student registration with consent and password hashing.
-
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
+import { newLearnerTrialEndsAt } from "@/lib/account-access";
 
-export async function POST(request: Request) {
-  const body = await request.json();
-  const name = String(body.name ?? "").trim();
-  const email = String(body.email ?? "").trim().toLowerCase();
-  const password = String(body.password ?? "");
-  const role = body.role === "TEACHER" ? "TEACHER" : "STUDENT";
+export async function POST(req: Request) {
+  try {
+    const { name, email, password, acceptedTerms, role: requestedRole } = await req.json();
 
-  if (!name || !email || password.length < 8) {
-    return NextResponse.json({ error: "Enter a name, valid email, and a password of at least 8 characters." }, { status: 400 });
-  }
-  if (!body.terms || !body.privacy) {
-    return NextResponse.json({ error: "You must accept the Terms of Use and Privacy Policy." }, { status: 400 });
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) return NextResponse.json({ error: "An account already exists for this email." }, { status: 409 });
-
-  const now = new Date();
-  await prisma.user.create({
-    data: {
-      name,
-      email,
-      password: await bcrypt.hash(password, 12),
-      role,
-      termsAcceptedAt: now,
-      privacyAcceptedAt: now
+    if (!name || !email || !password) {
+      return NextResponse.json(
+        { error: "Name, email, and password are required" },
+        { status: 400 }
+      );
     }
-  });
 
-  return NextResponse.json({ ok: true });
+    const role = requestedRole === "TEACHER" ? "TEACHER" : "STUDENT";
+    const normalizedEmail = String(email).trim().toLowerCase();
+
+    if (acceptedTerms !== true) {
+      return NextResponse.json(
+        { error: "You must accept the Terms of Use and Privacy Policy to create an account" },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters" },
+        { status: 400 }
+      );
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: "Email already registered" },
+        { status: 409 }
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const acceptedAt = new Date();
+    const user = await prisma.user.create({
+      data: {
+        name: String(name).trim(),
+        email: normalizedEmail,
+        password: hashedPassword,
+        role,
+        mustChangePassword: false,
+        trialEndsAt: await newLearnerTrialEndsAt(role),
+        termsAcceptedAt: acceptedAt,
+        privacyAcceptedAt: acceptedAt,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    });
+
+    return NextResponse.json(
+      { message: "User registered successfully", user },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Registration error:", error);
+    return NextResponse.json(
+      { error: "Registration failed" },
+      { status: 500 }
+    );
+  }
 }
