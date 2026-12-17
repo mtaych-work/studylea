@@ -1,0 +1,167 @@
+npm notice run studylea@0.1.10 build
+npm notice run next build
+  Γû▓ Next.js 14.2.35
+  - Environments: .env.local, .env.production, .env
+
+   Creating an optimized production build ...
+ Γ£ô Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/96) ...
+   Generating static pages (24/96) 
+   Generating static pages (48/96) 
+   Generating static pages (72/96) 
+ Γ£ô Generating static pages (96/96)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                             Size     First Load JS
+Γöî Γùï /                                                   4.43 kB         106 kB
+Γö£ Γùï /_not-found                                         876 B          88.2 kB
+Γö£ ╞Æ /account                                            7.81 kB         114 kB
+Γö£ ╞Æ /activity                                           142 B           101 kB
+Γö£ ╞Æ /admin                                              1.63 kB         103 kB
+Γö£ ╞Æ /admin/brain-breaks                                 9.02 kB         105 kB
+Γö£ ╞Æ /admin/builtin-designs                              7.12 kB         113 kB
+Γö£ ╞Æ /admin/classes                                      6.72 kB         103 kB
+Γö£ ╞Æ /admin/classes/[id]/students                        8.61 kB         107 kB
+Γö£ ╞Æ /admin/content                                      11.2 kB         146 kB
+Γö£ ╞Æ /admin/deletion-logs                                6.24 kB         102 kB
+Γö£ ╞Æ /admin/generation                                   11.2 kB         146 kB
+Γö£ ╞Æ /admin/generation-history                           6.88 kB         103 kB
+Γö£ ╞Æ /admin/llm-config                                   10.8 kB         107 kB
+Γö£ ╞Æ /admin/quizzes                                      6.18 kB         105 kB
+Γö£ ╞Æ /admin/settings                                     7.75 kB         104 kB
+Γö£ ╞Æ /admin/shared-links                                 7.24 kB         103 kB
+Γö£ ╞Æ /admin/trash                                        4.71 kB         101 kB
+Γö£ ╞Æ /admin/users                                        8.6 kB          105 kB
+Γö£ ╞Æ /api/admin/brain-breaks                             0 B                0 B
+Γö£ ╞Æ /api/admin/brain-breaks/[id]                        0 B                0 B
+Γö£ ╞Æ /api/admin/brain-breaks/generate                    0 B                0 B
+Γö£ ╞Æ /api/admin/brain-breaks/import                      0 B                0 B
+Γö£ ╞Æ /api/admin/builtin-designs                          0 B                0 B
+Γö£ ╞Æ /api/admin/builtin-designs/[id]                     0 B                0 B
+Γö£ ╞Æ /api/admin/category-trash                           0 B                0 B
+Γö£ ╞Æ /api/admin/classes                                  0 B                0 B
+Γö£ ╞Æ /api/admin/classes/[id]/students                    0 B                0 B
+Γö£ ╞Æ /api/admin/classes/[id]/students/bulk               0 B                0 B
+Γö£ ╞Æ /api/admin/deletion-logs                            0 B                0 B
+Γö£ ╞Æ /api/admin/generation-history                       0 B                0 B
+Γö£ ╞Æ /api/admin/lessons/[id]/content                     0 B                0 B
+Γö£ ╞Æ /api/admin/lessons/[id]/enhance                     0 B                0 B
+Γö£ ╞Æ /api/admin/lessons/[id]/header                      0 B                0 B
+Γö£ ╞Æ /api/admin/lessons/[id]/visual                      0 B                0 B
+Γö£ ╞Æ /api/admin/lessons/merge                            0 B                0 B
+Γö£ ╞Æ /api/admin/quizzes                                  0 B                0 B
+Γö£ ╞Æ /api/admin/quizzes/[id]                             0 B                0 B
+Γö£ ╞Æ /api/admin/quizzes/[id]/top-up                      0 B                0 B
+Γö£ ╞Æ /api/admin/review                                   0 B                0 B
+Γö£ ╞Æ /api/admin/review/[id]                              0 B                0 B
+Γö£ Γùï /api/admin/settings/contribution-blurb              0 B                0 B
+Γö£ ╞Æ /api/admin/settings/generation-debug                0 B                0 B
+Γö£ ╞Æ /api/admin/settings/lesson-sharing                  0 B                0 B
+Γö£ ╞Æ /api/admin/shared-links                             0 B                0 B
+Γö£ ╞Æ /api/admin/shared-links/[id]                        0 B                0 B
+Γö£ ╞Æ /api/admin/shared-links/bulk                        0 B                0 B
+Γö£ ╞Æ /api/admin/sources/[id]/header                      0 B                0 B
+Γö£ ╞Æ /api/admin/sources/delete                           0 B                0 B
+Γö£ ╞Æ /api/admin/sources/header                           0 B                0 B
+Γö£ ╞Æ /api/admin/sources/name                             0 B                0 B
+Γö£ ╞Æ /api/admin/students                                 0 B                0 B
+Γö£ ╞Æ /api/admin/students/[id]                            0 B                0 B
+Γö£ ╞Æ /api/admin/students/[id]/classrooms                 0 B                0 B
+Γö£ ╞Æ /api/admin/students/import                          0 B                0 B
+Γö£ ╞Æ /api/admin/submissions                              0 B                0 B
+Γö£ ╞Æ /api/admin/submissions/[id]                         0 B                0 B
+Γö£ ╞Æ /api/admin/submissions/[id]/lessons/[index]/visual  0 B                0 B
+Γö£ ╞Æ /api/admin/trash                                    0 B                0 B
+Γö£ ╞Æ /api/admin/users                                    0 B                0 B
+Γö£ ╞Æ /api/admin/users/[id]                               0 B                0 B
+Γö£ ╞Æ /api/admin/users/settings                           0 B                0 B
+Γö£ ╞Æ /api/auth/[...nextauth]                             0 B                0 B
+Γö£ ╞Æ /api/auth/register                                  0 B                0 B
+Γö£ ╞Æ /api/categories                                     0 B                0 B
+Γö£ ╞Æ /api/categories/[id]                                0 B                0 B
+Γö£ ╞Æ /api/categories/migrate                             0 B                0 B
+Γö£ ╞Æ /api/challenge-attempts                             0 B                0 B
+Γö£ ╞Æ /api/classes/quizzes/[id]/attempt                   0 B                0 B
+Γö£ ╞Æ /api/classrooms                                     0 B                0 B
+Γö£ ╞Æ /api/consent                                        0 B                0 B
+Γö£ ╞Æ /api/course-requests                                0 B                0 B
+Γö£ ╞Æ /api/cron/purge-deletion-logs                       0 B                0 B
+Γö£ ╞Æ /api/generate                                       0 B                0 B
+Γö£ ╞Æ /api/generate/book                                  0 B                0 B
+Γö£ ╞Æ /api/guest-sample                                   0 B                0 B
+Γö£ ╞Æ /api/guest/lessons/[id]                             0 B                0 B
+Γö£ ╞Æ /api/guest/lessons/by-key/[key]                     0 B                0 B
+Γö£ ╞Æ /api/lessons                                        0 B                0 B
+Γö£ ╞Æ /api/lessons/[id]                                   0 B                0 B
+Γö£ ╞Æ /api/lessons/[id]/progress                          0 B                0 B
+Γö£ ╞Æ /api/lessons/[id]/share                             0 B                0 B
+Γö£ ╞Æ /api/lessons/by-key/[key]                           0 B                0 B
+Γö£ ╞Æ /api/llm-config                                     0 B                0 B
+Γö£ ╞Æ /api/llm-config/github/poll                         0 B                0 B
+Γö£ ╞Æ /api/llm-config/github/start                        0 B                0 B
+Γö£ ╞Æ /api/llm-config/provider                            0 B                0 B
+Γö£ ╞Æ /api/llm-config/quota                               0 B                0 B
+Γö£ ╞Æ /api/llm-config/test                                0 B                0 B
+Γö£ ╞Æ /api/profile                                        0 B                0 B
+Γö£ ╞Æ /api/profile/account                                0 B                0 B
+Γö£ ╞Æ /api/profile/delete                                 0 B                0 B
+Γö£ ╞Æ /api/profile/password                               0 B                0 B
+Γö£ ╞Æ /api/profile/submissions                            0 B                0 B
+Γö£ ╞Æ /api/progress                                       0 B                0 B
+Γö£ ╞Æ /api/quiz-attempts                                  0 B                0 B
+Γö£ ╞Æ /api/quizzes                                        0 B                0 B
+Γö£ ╞Æ /api/saved-lessons                                  0 B                0 B
+Γö£ ╞Æ /api/saved-lessons/[lessonId]                       0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms                             0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms/[id]                        0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms/[id]/available-students     0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms/[id]/members                0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms/[id]/members/[memberId]     0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms/[id]/members/bulk           0 B                0 B
+Γö£ ╞Æ /api/teacher/classrooms/[id]/members/import         0 B                0 B
+Γö£ ╞Æ /api/teacher/lessons                                0 B                0 B
+Γö£ ╞Æ /api/teacher/lessons/[id]                           0 B                0 B
+Γö£ ╞Æ /api/teacher/quizzes                                0 B                0 B
+Γö£ ╞Æ /api/teacher/quizzes/[id]                           0 B                0 B
+Γö£ ╞Æ /api/teacher/quizzes/generate                       0 B                0 B
+Γö£ Γùï /change-password                                    1.79 kB         109 kB
+Γö£ ╞Æ /classes                                            142 B           101 kB
+Γö£ ╞Æ /classes/[id]                                       5.89 kB         102 kB
+Γö£ ╞Æ /classes/[id]/activity                              142 B           101 kB
+Γö£ ╞Æ /classes/[id]/course-request                        142 B           103 kB
+Γö£ ╞Æ /classes/[id]/learn                                 216 B           113 kB
+Γö£ ╞Æ /classes/[id]/paths                                 142 B           101 kB
+Γö£ ╞Æ /classes/[id]/saved                                 148 B           112 kB
+Γö£ Γùï /consent                                            1.91 kB         109 kB
+Γö£ ╞Æ /course-request                                     142 B           103 kB
+Γö£ ╞Æ /dashboard                                          4.43 kB         106 kB
+Γö£ ╞Æ /learn                                              216 B           113 kB
+Γö£ ╞Æ /lessons/[key]                                      283 B           148 kB
+Γö£ Γùï /login                                              3.12 kB         125 kB
+Γö£ ╞Æ /paths                                              141 B           101 kB
+Γö£ ╞Æ /privacy                                            180 B          96.2 kB
+Γö£ ╞Æ /profile                                            7.94 kB         123 kB
+Γö£ Γùï /register                                           3.08 kB         115 kB
+Γö£ ╞Æ /saved                                              148 B           112 kB
+Γö£ ╞Æ /shared/[token]                                     201 B           123 kB
+Γö£ Γùï /support                                            188 B           101 kB
+Γö£ ╞Æ /teacher/classrooms                                 151 B          87.5 kB
+Γö£ ╞Æ /teacher/classrooms/[id]/students                   5.5 kB          104 kB
+Γö£ ╞Æ /teacher/classrooms/management                      9.08 kB         108 kB
+Γö£ ╞Æ /teacher/lessons                                    151 B          87.5 kB
+Γö£ ╞Æ /terms                                              180 B          96.2 kB
+Γö£ Γùï /trial-expired                                      1.62 kB        97.7 kB
+Γö£ ╞Æ /try                                                216 B           118 kB
+Γöö ╞Æ /try/lesson/[key]                                   196 B           148 kB
++ First Load JS shared by all                           87.3 kB
+  Γö£ chunks/2117-131e6a112e9951eb.js                     31.7 kB
+  Γö£ chunks/fd9d1056-64288c35ac512afb.js                 53.6 kB
+  Γöö other shared chunks (total)                         1.96 kB
+
+
+Γùï  (Static)   prerendered as static content
+╞Æ  (Dynamic)  server-rendered on demand
+
