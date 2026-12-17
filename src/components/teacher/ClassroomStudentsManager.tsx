@@ -1,11 +1,12 @@
 // Change history
+// - 2026-12-17: Added multi-select checkboxes with bulk block and bulk delete actions on the student list.
 // - 2026-12-17: Created dedicated classroom student list management page component with CSV import, add, edit, block, and remove actions.
 
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Ban, CheckCircle2, FileUp, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, FileUp, Trash2, UserPlus, Users, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 type Member = {
@@ -54,6 +55,7 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const [studentModal, setStudentModal] = useState<{ member?: Member } | null>(null);
   const [studentForm, setStudentForm] = useState<StudentForm>(emptyStudentForm);
@@ -66,7 +68,11 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
     try {
       setLoading(true);
       const data = await requestJson(`/api/teacher/classrooms/${classroomId}`);
-      setClassroom(data.classroom || null);
+      const loaded = (data.classroom || null) as Classroom | null;
+      setClassroom(loaded);
+      setSelectedIds((current) => loaded
+        ? current.filter((id) => loaded.members.some((member) => member.id === id && member.role === "STUDENT"))
+        : []);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the student list.");
@@ -81,6 +87,16 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
   }, [classroomId]);
 
   const students = classroom ? classroom.members.filter((member) => member.role === "STUDENT") : [];
+  const allSelected = students.length > 0 && students.every((member) => selectedIds.includes(member.id));
+
+  function toggleSelect(id: string) {
+    setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  }
+
+  function toggleSelectAll() {
+    if (allSelected) setSelectedIds([]);
+    else setSelectedIds(students.map((member) => member.id));
+  }
 
   function openAddStudent() {
     setStudentModal({});
@@ -191,6 +207,49 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
     }
   }
 
+  async function bulkSetStatus(status: "BLOCKED" | "ACTIVE") {
+    if (selectedIds.length === 0) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await requestJson(`/api/teacher/classrooms/${classroomId}/members/bulk`, {
+        method: "POST",
+        body: JSON.stringify({ action: status === "BLOCKED" ? "BLOCK" : "UNBLOCK", memberIds: selectedIds }),
+      });
+      const count = Number(data.updated ?? 0);
+      setNotice(status === "BLOCKED"
+        ? `${count} ${count === 1 ? "student" : "students"} blocked.`
+        : `${count} ${count === 1 ? "student" : "students"} unblocked.`);
+      setSelectedIds([]);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the selected students.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function bulkDelete() {
+    if (!classroom || selectedIds.length === 0) return;
+    if (!window.confirm(`Remove ${selectedIds.length} selected ${selectedIds.length === 1 ? "student" : "students"} from "${classroom.name}"?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await requestJson(`/api/teacher/classrooms/${classroomId}/members/bulk`, {
+        method: "POST",
+        body: JSON.stringify({ action: "DELETE", memberIds: selectedIds }),
+      });
+      const count = Number(data.deleted ?? 0);
+      setNotice(`${count} ${count === 1 ? "student" : "students"} removed from classroom.`);
+      setSelectedIds([]);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete the selected students.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
@@ -240,28 +299,46 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
               {students.length === 0 ? (
                 <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">No students in this classroom yet.</p>
               ) : (
-                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
-                  {students.map((member) => (
-                    <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{member.user.name || "Unnamed student"}</p>
-                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                          {member.user.studentId
-                            ? `Student ID: ${member.user.studentId} · ${member.user.email}`
-                            : member.user.email}
-                        </p>
-                      </div>
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/10">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-white/10 dark:bg-white/5">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                      <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} disabled={busy} className="h-4 w-4 rounded border-slate-300 accent-teal-700" />
+                      Select all ({students.length})
+                    </label>
+                    {selectedIds.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${member.status === "BLOCKED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>{member.status === "BLOCKED" ? "Blocked" : "Active"}</span>
-                        <button type="button" onClick={() => openEditStudent(member)} disabled={busy} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">Edit</button>
-                        <button type="button" onClick={() => toggleBlock(member)} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">
-                          {member.status === "BLOCKED" ? <><CheckCircle2 className="h-3.5 w-3.5" /> Unblock</> : <><Ban className="h-3.5 w-3.5" /> Block</>}
-                        </button>
-                        <button type="button" onClick={() => removeStudent(member)} disabled={busy} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Delete</button>
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{selectedIds.length} selected</span>
+                        <button type="button" onClick={() => bulkSetStatus("BLOCKED")} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-300/30 dark:text-amber-200 dark:hover:bg-amber-300/10"><Ban className="h-3.5 w-3.5" /> Block selected</button>
+                        <button type="button" onClick={bulkDelete} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-200 dark:hover:bg-red-300/10"><Trash2 className="h-3.5 w-3.5" /> Delete selected</button>
                       </div>
-                    </li>
-                  ))}
-                </ul>
+                    )}
+                  </div>
+                  <ul className="divide-y divide-slate-100 dark:divide-white/10">
+                    {students.map((member) => (
+                      <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <input type="checkbox" checked={selectedIds.includes(member.id)} onChange={() => toggleSelect(member.id)} disabled={busy} aria-label={`Select ${member.user.name || member.user.email}`} className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-teal-700" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{member.user.name || "Unnamed student"}</p>
+                            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                              {member.user.studentId
+                                ? `Student ID: ${member.user.studentId} · ${member.user.email}`
+                                : member.user.email}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${member.status === "BLOCKED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>{member.status === "BLOCKED" ? "Blocked" : "Active"}</span>
+                          <button type="button" onClick={() => openEditStudent(member)} disabled={busy} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">Edit</button>
+                          <button type="button" onClick={() => toggleBlock(member)} disabled={busy} className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50">
+                            {member.status === "BLOCKED" ? <><CheckCircle2 className="h-3.5 w-3.5" /> Unblock</> : <><Ban className="h-3.5 w-3.5" /> Block</>}
+                          </button>
+                          <button type="button" onClick={() => removeStudent(member)} disabled={busy} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Delete</button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </section>
           </div>
