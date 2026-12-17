@@ -7,7 +7,7 @@ import { getTeacherSession } from "@/lib/teacher-classrooms";
 
 const classroomInclude = {
   members: {
-    include: { user: { select: { id: true, name: true, email: true, role: true } } },
+    include: { user: { select: { id: true, name: true, email: true, studentId: true, role: true, mustChangePassword: true } } },
     orderBy: { joinedAt: "asc" as const },
   },
   _count: { select: { members: true, lessons: true, quizzes: true } },

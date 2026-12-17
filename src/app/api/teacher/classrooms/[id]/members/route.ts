@@ -10,7 +10,7 @@ import { DEFAULT_STUDENT_PASSWORD, getTeacherSession, isValidEmail } from "@/lib
 type Context = { params: { id: string } };
 
 const memberInclude = {
-  user: { select: { id: true, name: true, email: true, role: true, mustChangePassword: true } },
+  user: { select: { id: true, name: true, email: true, studentId: true, role: true, mustChangePassword: true } },
 };
 
 export async function POST(request: Request, { params }: Context) {

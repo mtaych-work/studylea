@@ -9,7 +9,7 @@ import { getTeacherSession, isValidEmail } from "@/lib/teacher-classrooms";
 type Context = { params: { id: string; memberId: string } };
 
 const memberInclude = {
-  user: { select: { id: true, name: true, email: true, role: true, mustChangePassword: true } },
+  user: { select: { id: true, name: true, email: true, studentId: true, role: true, mustChangePassword: true } },
 };
 
 async function findOwnedMember(classroomId: string, memberId: string, teacherId: string) {

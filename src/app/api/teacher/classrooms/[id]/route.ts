@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: Context) {
     where: { id: params.id, createdById: session.user.id },
     include: {
       members: {
-        include: { user: { select: { id: true, name: true, email: true, role: true } } },
+        include: { user: { select: { id: true, name: true, email: true, studentId: true, role: true, mustChangePassword: true } } },
         orderBy: { joinedAt: "asc" },
       },
       lessons: { include: { lesson: { select: { id: true, title: true, urlKey: true } } } },
