@@ -5,7 +5,8 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { newLearnerTrialEndsAt } from "@/lib/account-access";
-import { DEFAULT_STUDENT_PASSWORD, getTeacherSession, isValidEmail } from "@/lib/teacher-classrooms";
+import { DEFAULT_STUDENT_PASSWORD, getTeacherSession } from "@/lib/teacher-classrooms";
+import { studentPlaceholderEmail } from "@/lib/student-csv";
 
 type Context = { params: { id: string } };
 
@@ -23,18 +24,29 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const studentId = typeof body.studentId === "string" ? body.studentId.trim() : "";
     const suppliedPassword = typeof body.password === "string" ? body.password : "";
-    if (!name || !email || !isValidEmail(email)) {
-      return NextResponse.json({ error: "Enter the student's name and a valid email address." }, { status: 400 });
+    if (!name) {
+      return NextResponse.json({ error: "Enter the student's name." }, { status: 400 });
+    }
+    if (!studentId || studentId.length > 64 || !/^[A-Za-z0-9._@-]+$/.test(studentId)) {
+      return NextResponse.json({ error: "Enter a valid Student ID (up to 64 letters, numbers, dots, underscores, @, or hyphens)." }, { status: 400 });
     }
     if (suppliedPassword && (suppliedPassword.length < 6 || suppliedPassword.length > 128)) {
       return NextResponse.json({ error: "Password must be between 6 and 128 characters." }, { status: 400 });
     }
+    const email = studentPlaceholderEmail(studentId);
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { studentId: { equals: studentId, mode: "insensitive" } },
+          { email },
+        ],
+      },
+    });
     if (existingUser && existingUser.role !== "STUDENT") {
-      return NextResponse.json({ error: "This email belongs to a non-student account." }, { status: 400 });
+      return NextResponse.json({ error: "This student ID belongs to a non-student account." }, { status: 400 });
     }
 
     const existingMember = existingUser
@@ -53,6 +65,7 @@ export async function POST(request: Request, { params }: Context) {
         const user = await tx.user.create({
           data: {
             name: name.slice(0, 120),
+            studentId,
             email,
             password: await bcrypt.hash(plainPassword, 12),
             role: "STUDENT",

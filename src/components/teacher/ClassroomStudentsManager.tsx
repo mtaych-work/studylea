@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-17: Add student form now uses Student ID, Name, auto-generated greyed-out email, and default password.
 // - 2026-12-17: Added multi-select checkboxes with bulk block and bulk delete actions on the student list.
 // - 2026-12-17: Created dedicated classroom student list management page component with CSV import, add, edit, block, and remove actions.
 
@@ -35,9 +36,14 @@ type Classroom = {
   members: Member[];
 };
 
-type StudentForm = { name: string; email: string; password: string };
+type StudentForm = { studentId: string; name: string; email: string; password: string };
 
-const emptyStudentForm: StudentForm = { name: "", email: "", password: "" };
+const emptyStudentForm: StudentForm = { studentId: "", name: "", email: "", password: "" };
+
+function previewStudentEmail(studentId: string) {
+  const slug = studentId.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "-").replace(/^-+|-+$/g, "");
+  return slug ? `${slug}@studylea.com` : "";
+}
 
 async function requestJson(url: string, options?: RequestInit) {
   const response = await fetch(url, {
@@ -105,7 +111,12 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
 
   function openEditStudent(member: Member) {
     setStudentModal({ member });
-    setStudentForm({ name: member.user.name || "", email: member.user.email, password: "" });
+    setStudentForm({
+      studentId: member.user.studentId || "",
+      name: member.user.name || "",
+      email: member.user.email,
+      password: "",
+    });
   }
 
   function openImport() {
@@ -148,7 +159,7 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
     setError("");
     try {
       if (studentModal.member) {
-        const payload: Record<string, string> = { name: studentForm.name, email: studentForm.email };
+        const payload: Record<string, string> = { name: studentForm.name };
         if (studentForm.password) payload.password = studentForm.password;
         await requestJson(`/api/teacher/classrooms/${classroomId}/members/${studentModal.member.id}`, {
           method: "PATCH",
@@ -158,7 +169,7 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
       } else {
         const data = await requestJson(`/api/teacher/classrooms/${classroomId}/members`, {
           method: "POST",
-          body: JSON.stringify(studentForm),
+          body: JSON.stringify({ studentId: studentForm.studentId, name: studentForm.name, password: studentForm.password }),
         });
         setNotice(data.temporaryPassword
           ? `Student added. Temporary password: ${data.temporaryPassword} — share it securely; they will be asked to change it on first sign-in.`
@@ -352,10 +363,60 @@ export default function ClassroomStudentsManager({ classroomId }: { classroomId:
               <h3 className="text-xl font-black text-navy dark:text-white">{studentModal.member ? "Edit student" : "Add student"}</h3>
               <button type="button" onClick={() => setStudentModal(null)} aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
-            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{studentModal.member ? "Update the student's account details or set a new temporary password." : "Add an existing student account by email, or create a new student account with a default password. Students can sign in with their email or student ID."}</p>
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Name<input required maxLength={120} value={studentForm.name} onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
-            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Email<input required type="email" value={studentForm.email} onChange={(e) => setStudentForm({ ...studentForm, email: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
-            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">{studentModal.member ? "Reset temporary password (optional)" : "Default password (optional)"}<input type="text" minLength={6} maxLength={128} value={studentForm.password} onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })} placeholder="Leave blank to use 0123" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
+            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+              {studentModal.member
+                ? "Update the student's name or set a new temporary password."
+                : "New student accounts sign in with their Student ID and the default password 0123, and must change it on first sign-in. Their email is generated automatically as <studentID>@studylea.com."}
+            </p>
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Student ID
+              <input
+                required
+                maxLength={64}
+                disabled={Boolean(studentModal.member)}
+                value={studentForm.studentId}
+                onChange={(e) => {
+                  const studentId = e.target.value;
+                  setStudentForm({ ...studentForm, studentId, email: previewStudentEmail(studentId) });
+                }}
+                placeholder="e.g. S12345"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:border-white/10 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-700/50 dark:disabled:text-slate-400"
+              />
+            </label>
+            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Name
+              <input
+                required
+                maxLength={120}
+                value={studentForm.name}
+                onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+            <label className="mt-4 block text-sm font-bold text-slate-600 dark:text-slate-300">Email (generated)
+              <input
+                type="email"
+                disabled
+                value={studentModal.member ? studentForm.email : previewStudentEmail(studentForm.studentId)}
+                placeholder="Generated from Student ID"
+                className="mt-1 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm text-slate-500 dark:border-white/10 dark:bg-slate-700/50 dark:text-slate-400"
+              />
+            </label>
+            <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">
+              {studentModal.member ? "Reset temporary password (optional)" : "Default password (optional)"}
+              <input
+                type="text"
+                minLength={6}
+                maxLength={128}
+                value={studentForm.password}
+                onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })}
+                placeholder="Leave blank to use 0123"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+              {!studentModal.member && (
+                <span className="mt-1.5 block text-xs font-normal text-slate-500 dark:text-slate-400">
+                  Students sign in with their Student ID and the default password <code className="rounded bg-slate-100 px-1 py-0.5 font-mono dark:bg-white/10">0123</code>, and must change it on first sign-in.
+                </span>
+              )}
+            </label>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setStudentModal(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
               <button type="submit" disabled={busy} className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : studentModal.member ? "Save student" : "Add student"}</button>

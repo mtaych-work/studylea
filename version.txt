@@ -9,3 +9,4 @@ Version 0.1.5 update - Profile page shows the student ID instead of the email ad
 Version 0.1.6 update - Teacher dashboard Classroom Management card displays the number of classes the teacher has created.
 Version 0.1.7 update - Classroom cards now show a Students row with a Student List button linking to a dedicated student management page; imported student default emails use <studentID>@studylea.com.
 Version 0.1.8 update - Student List supports multi-select checkboxes for bulk blocking and bulk deleting selected students.
+Version 0.1.9 update - Add Student form uses Student ID, Name, auto-generated greyed-out email, and default password 0123.
