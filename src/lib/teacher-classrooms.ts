@@ -4,7 +4,7 @@
 import { getActiveSession } from "@/lib/account-access";
 import prisma from "@/lib/prisma";
 
-export const DEFAULT_STUDENT_PASSWORD = "changeMe!";
+export const DEFAULT_STUDENT_PASSWORD = "0123";
 
 export type QuizQuestion = {
   prompt: string;
