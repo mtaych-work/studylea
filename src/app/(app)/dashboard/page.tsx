@@ -12,7 +12,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
-import { Activity, ArrowRight, BookOpen, Bookmark, ClipboardList, Route, School, ShieldCheck, Sparkles, User } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, Bookmark, Bot, ClipboardList, Heart, Palette, Route, School, Share2, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -94,12 +94,25 @@ export default async function DashboardPage() {
     { href: "/activity", title: "My activity", detail: "See completed lessons and pick up where you left off.", count: `${completedLessons} completed · ${progressPercent}%`, icon: Activity, style: "emerald" },
   ];
 
-  const adminSpaces = isTutor ? [
-    { href: "/tutor/classrooms/management", title: "Classroom Management", detail: "Manage your classrooms and student lists.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: School, style: "aqua" },
-    { href: "/tutor/lessons", title: "Lesson Generation", detail: "Generate slides, code examples, and short lessons with AI, review and assign to classrooms.", count: "AI lesson studio", icon: Sparkles, style: "teal" },
-    { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
-    { href: "/tutor/quizzes", title: "Quiz & Question Management", detail: "Manage question banks by module code, generate questions, and assign quizzes.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
-  ] : [];
+  const adminSpaces = isAdmin
+    ? [
+        { href: "/admin/classes", title: "Class Management", detail: "Create classes and manage each class's Student List: import, add, edit, remove, or re-assign students.", count: "Classes & students", icon: Users, style: "aqua" },
+        { href: "/admin/users", title: "User Management", detail: "Create accounts, edit user details, change passwords, and manage roles.", count: "Accounts & roles", icon: Users, style: "emerald" },
+        { href: "/admin/deletion-logs", title: "Deletion Records", detail: "Review account deletion records and remove selected ones.", count: "Audit records", icon: ClipboardList, style: "sky" },
+        { href: "/admin/builtin-designs", title: "Built-in Designs", detail: "Generate, regenerate, and delete the card header designs offered in the lesson editor.", count: "Header designs", icon: Palette, style: "rose" },
+        { href: "/admin/llm-config", title: "LLM Configuration", detail: "Set the provider, endpoint, model, and API key used for content generation.", count: "AI providers", icon: Bot, style: "violet" },
+        { href: "/admin/settings", title: "Settings", detail: "Configure the login page contribution blurb, lesson sharing limits, and landing page URL.", count: "Platform settings", icon: Heart, style: "indigo" },
+        { href: "/admin/shared-links", title: "Shared Links", detail: "See which lessons are shared and by whom, track view counts, and disable or enable links.", count: "Public share links", icon: Share2, style: "teal" },
+        { href: "/admin/trash", title: "Trash", detail: "Restore rejected draft lessons or delete them permanently. Trashed lessons are purged after a set period.", count: "Deleted drafts", icon: Trash2, style: "rose" },
+      ]
+    : isTutor
+      ? [
+          { href: "/tutor/classrooms/management", title: "Classroom Management", detail: "Manage your classrooms and student lists.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: School, style: "aqua" },
+          { href: "/tutor/lessons", title: "Lesson Generation", detail: "Generate slides, code examples, and short lessons with AI, review and assign to classrooms.", count: "AI lesson studio", icon: Sparkles, style: "teal" },
+          { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
+          { href: "/tutor/quizzes", title: "Quiz & Question Management", detail: "Manage question banks by module code, generate questions, and assign quizzes.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
+        ]
+      : [];
 
   function renderAreaCard(area: (typeof mySpaces)[number]) {
     const Icon = area.icon;
@@ -163,7 +176,9 @@ export default async function DashboardPage() {
               <section aria-labelledby="admin-spaces-heading">
                 <div className="mb-4">
                   <h2 id="admin-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">Admin Spaces</h2>
-                  <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Manage your classrooms, lessons, and quizzes.</p>
+                  <p className="mt-1 text-base text-gray-700 dark:text-slate-400">
+                    {isAdmin ? "Manage classes, users, platform settings, and administration." : "Manage your classrooms, lessons, and quizzes."}
+                  </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {adminSpaces.map(renderAreaCard)}
@@ -171,15 +186,17 @@ export default async function DashboardPage() {
               </section>
             )}
 
-            <section aria-labelledby="my-spaces-heading">
-              <div className="mb-4">
-                <h2 id="my-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">My Spaces</h2>
-                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Explore lessons, learning paths, and your activity.</p>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {mySpaces.map(renderAreaCard)}
-              </div>
-            </section>
+            {!isAdmin && (
+              <section aria-labelledby="my-spaces-heading">
+                <div className="mb-4">
+                  <h2 id="my-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">My Spaces</h2>
+                  <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Explore lessons, learning paths, and your activity.</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {mySpaces.map(renderAreaCard)}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </div>

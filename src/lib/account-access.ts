@@ -2,12 +2,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-export const DEFAULT_TRIAL_DAYS = 14;
+export const DEFAULT_TRIAL_DAYS: number | null = null;
 
 export async function newLearnerTrialEndsAt(role: string): Promise<Date | null> {
   if (role === "ADMIN") return null;
   const settings = await prisma.appSettings.findUnique({ where: { id: 1 }, select: { trialDays: true } });
-  const trialDays = settings?.trialDays ?? (settings ? null : DEFAULT_TRIAL_DAYS);
+  const trialDays = settings ? settings.trialDays : DEFAULT_TRIAL_DAYS;
   return trialDays === null ? null : new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000);
 }
 

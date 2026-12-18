@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
+import { recordAccountDeletions } from "@/lib/deletion-logs";
 import { studentPlaceholderEmail } from "@/lib/student-csv";
 
 type Context = { params: { id: string } };
@@ -119,10 +120,8 @@ export async function DELETE(_request: Request, { params }: Context) {
       );
     }
 
-    await prisma.$transaction([
-      prisma.accountDeletionLog.create({ data: { email: student.email, method: "ADMIN" } }),
-      prisma.user.delete({ where: { id: student.id } }),
-    ]);
+    await prisma.user.delete({ where: { id: student.id } });
+    await recordAccountDeletions([{ email: student.email, role: student.role, method: "ADMIN" }]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete student error:", error);

@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const role = body.role === "ADMIN" ? "ADMIN" : "STUDENT";
+    const role = body.role === "ADMIN" ? "ADMIN" : body.role === "TUTOR" ? "TUTOR" : "STUDENT";
     if (!name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 6) {
       return NextResponse.json({ error: "Enter a name, valid email, and password of at least 6 characters" }, { status: 400 });
     }

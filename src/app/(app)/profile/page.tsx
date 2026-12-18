@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import { ArrowLeft, Check, Dice5, LogOut, Sparkles, Type, UserRound } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import IdealeaBrand from "@/components/IdealeaBrand";
 import { colorHex, readableTextColor } from "@/lib/presentation";
 import { sourceDisplayName } from "@/lib/source-display";
 import { SUPPORT_SUMMARY } from "@/lib/support";
@@ -235,6 +236,17 @@ export default function ProfilePage() {
           )}
         </section>
 
+        <section className="mt-6 flex flex-col gap-5 rounded-[2rem] border border-violet-100 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-700 dark:bg-violet-300/15 dark:text-violet-200"><Sparkles className="h-5 w-5" /></span>
+            <div><p className="text-sm font-extrabold uppercase tracking-[.15em] text-violet-900 dark:text-violet-300">Learning extras</p><h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Quick Brain Breaks</h2><p className="mt-1 max-w-xl text-base leading-6 text-gray-600 dark:text-slate-300">Occasional short challenges can appear after you finish a lesson. This preference is saved in this browser.</p></div>
+          </div>
+          <button type="button" role="switch" aria-checked={brainBreaksEnabled} onClick={toggleBrainBreaks} className={`inline-flex shrink-0 items-center gap-3 rounded-full border-2 px-4 py-2.5 text-sm font-bold transition ${brainBreaksEnabled ? "border-violet-700 bg-violet-700 text-white dark:border-violet-300 dark:bg-violet-300 dark:text-slate-950" : "border-gray-300 bg-gray-50 text-gray-700 dark:border-white/20 dark:bg-white/5 dark:text-slate-200"}`}>
+            <span className={`relative h-5 w-9 rounded-full transition ${brainBreaksEnabled ? "bg-white/30 dark:bg-slate-950/20" : "bg-gray-300 dark:bg-white/20"}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all dark:bg-slate-100 ${brainBreaksEnabled ? "left-[18px]" : "left-0.5"}`} /></span>
+            {brainBreaksEnabled ? "On" : "Off"}
+          </button>
+        </section>
+
         <section className="mt-6 rounded-[2rem] border border-sky-200 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -305,23 +317,13 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <section className="mt-6 flex flex-col gap-5 rounded-[2rem] border border-violet-100 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-700 dark:bg-violet-300/15 dark:text-violet-200"><Sparkles className="h-5 w-5" /></span>
-            <div><p className="text-sm font-extrabold uppercase tracking-[.15em] text-violet-900 dark:text-violet-300">Learning extras</p><h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Quick Brain Breaks</h2><p className="mt-1 max-w-xl text-base leading-6 text-gray-600 dark:text-slate-300">Occasional short challenges can appear after you finish a lesson. This preference is saved in this browser.</p></div>
-          </div>
-          <button type="button" role="switch" aria-checked={brainBreaksEnabled} onClick={toggleBrainBreaks} className={`inline-flex shrink-0 items-center gap-3 rounded-full border-2 px-4 py-2.5 text-sm font-bold transition ${brainBreaksEnabled ? "border-violet-700 bg-violet-700 text-white dark:border-violet-300 dark:bg-violet-300 dark:text-slate-950" : "border-gray-300 bg-gray-50 text-gray-700 dark:border-white/20 dark:bg-white/5 dark:text-slate-200"}`}>
-            <span className={`relative h-5 w-9 rounded-full transition ${brainBreaksEnabled ? "bg-white/30 dark:bg-slate-950/20" : "bg-gray-300 dark:bg-white/20"}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all dark:bg-slate-100 ${brainBreaksEnabled ? "left-[18px]" : "left-0.5"}`} /></span>
-            {brainBreaksEnabled ? "On" : "Off"}
-          </button>
-        </section>
-
         <section className="mt-6 rounded-[2rem] border border-amber-400 bg-amber-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-9">
-          <h2 className="text-base font-black tracking-tight text-gray-900 dark:text-white">About        <span className="text-teal-400 dark:text-teal-200">study</span>
-         <span className="text-teal-700 dark:text-teal-600">lea</span> </h2>
-  
-          <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">Lessons prepared by tutors. Learning measured clearly.</p>
-          <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">
+          <h2 className="flex flex-wrap items-center gap-3 text-xl font-black tracking-tight text-gray-900 dark:text-white">
+            <span>About</span>
+            <IdealeaBrand />
+          </h2>
+
+          <p className="mt-3 text-sm leading-6 text-gray-600 dark:text-slate-300">
             {SUPPORT_SUMMARY}{" "}
             <Link href="/support" className="font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-600 dark:text-indigo-300">
               Learn more
@@ -329,7 +331,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.1</dd>
+            <dd>0.1.2</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

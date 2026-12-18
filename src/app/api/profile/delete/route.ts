@@ -1,6 +1,7 @@
 // Change history
 // - 2026-12-17: Blocked student self-service account deletion; students can only be deleted by an administrator after classroom removal.
 import { getActiveSession } from "@/lib/account-access";
+import { recordAccountDeletions } from "@/lib/deletion-logs";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
@@ -29,10 +30,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "At least one admin account must remain, so this admin account cannot be deleted." }, { status: 400 });
     }
 
-    await prisma.$transaction([
-      prisma.accountDeletionLog.create({ data: { email: user.email, method: "SELF_SERVICE" } }),
-      prisma.user.delete({ where: { id: user.id } }),
-    ]);
+    await prisma.user.delete({ where: { id: user.id } });
+    await recordAccountDeletions([{ email: user.email, role: user.role, method: "SELF_SERVICE" }]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete account error:", error);

@@ -222,8 +222,8 @@ export default function AdminQuizzesPage() {
     <div className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <nav className="border-b border-slate-200 bg-white/90 dark:border-white/10 dark:bg-[#172625]/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-3.5 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Admin
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-3.5 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Dashboard
           </Link>
           <ThemeToggle />
         </div>

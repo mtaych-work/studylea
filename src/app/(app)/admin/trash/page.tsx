@@ -144,8 +144,8 @@ export default function TrashPage() {
             <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white">Trash</h1>
             <p className="text-sm text-gray-700 dark:text-slate-400">Rejected draft lessons and empty categories. Restore them or delete them permanently.</p>
           </div>
-          <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-            <ArrowLeft className="h-4 w-4" />Admin
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+            <ArrowLeft className="h-4 w-4" /> Dashboard
           </Link>
         </div>
 

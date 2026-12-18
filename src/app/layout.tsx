@@ -15,8 +15,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Idealea — Keep good ideas close",
-  description: "Explore curious topics and learn in small, satisfying steps with Idealea.",
+  title: "StudyLea",
+  description: "Classroom learning and assessment platform for tutors and students.",
   icons: {
     icon: "/favicon.ico",
   },

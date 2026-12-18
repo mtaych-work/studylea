@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
+import { listAccountDeletionLogs } from "@/lib/deletion-logs";
 
 async function adminSession() {
   const session = await getActiveSession();
@@ -9,10 +10,7 @@ async function adminSession() {
 
 export async function GET() {
   if (!(await adminSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const logs = await prisma.accountDeletionLog.findMany({
-    select: { id: true, email: true, method: true, deletedAt: true },
-    orderBy: { deletedAt: "desc" },
-  });
+  const logs = await listAccountDeletionLogs();
   return NextResponse.json({ logs });
 }
 

@@ -8,7 +8,7 @@ import { signOut } from "next-auth/react";
 import { ArrowLeft, KeyRound, LockKeyhole, LogOut, Trash2, UserRound } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
-type Profile = { name: string | null; email: string; role?: string };
+type Profile = { name: string | null; email: string; studentId?: string | null; role?: string };
 
 export default function AccountPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -112,6 +112,9 @@ export default function AccountPage() {
     }
   }
 
+  const isStudent = profile?.role?.toUpperCase() === "STUDENT";
+  const studentDisplayId = profile?.studentId?.trim() || profile?.email?.replace(/@studylea\.com$/i, "") || "";
+
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
@@ -128,18 +131,36 @@ export default function AccountPage() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 dark:text-slate-300">Manage your login details, password and account. For your learning preferences, go back to your profile.</p>
           {loadError && <p className="mt-4 text-sm text-red-700 dark:text-red-300" role="alert">{loadError}</p>}
           {loading && <p className="mt-4 text-sm text-gray-700 dark:text-gray-500">Loading your account…</p>}
-          {profile && <p className="mt-4 text-sm text-gray-600 dark:text-slate-300">Signed in as <strong className="text-gray-900 dark:text-white">{profile.email}</strong></p>}
+          {profile && (
+            <p className="mt-4 text-sm text-gray-600 dark:text-slate-300">
+              Signed in as{" "}
+              <strong className="text-gray-900 dark:text-white">
+                {isStudent ? studentDisplayId : profile.email}
+              </strong>
+            </p>
+          )}
         </section>
 
         <section className="rounded-[2rem] border border-sky-400 bg-sky-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-9">
           <div className="mb-6 flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-200 text-teal-700 dark:bg-teal-300/15 dark:text-teal-200"><UserRound className="h-5 w-5" /></span>
-            <div><h2 className="text-xl font-black tracking-tight text-gray-900 dark:text-white">Account details</h2><p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Update your name or login email. Changing your email requires your current password.</p></div>
+            <div>
+              <h2 className="text-xl font-black tracking-tight text-gray-900 dark:text-white">Account details</h2>
+              <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
+                {isStudent
+                  ? "Update your display name."
+                  : "Update your name or login email. Changing your email requires your current password."}
+              </p>
+            </div>
           </div>
           <form onSubmit={saveAccount} className="max-w-xl space-y-4">
             <div><label htmlFor="account-name" className="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-slate-200">Name</label><input id="account-name" type="text" autoComplete="name" maxLength={100} value={accountName} onChange={(event) => setAccountName(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white" /></div>
-            <div><label htmlFor="account-email" className="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-slate-200">Email</label><input id="account-email" type="email" autoComplete="email" required value={accountEmail} onChange={(event) => setAccountEmail(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white" /></div>
-            <div><label htmlFor="account-password" className="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-slate-200">Current password <span className="font-normal text-gray-700 dark:text-slate-400">(only needed to change your email)</span></label><input id="account-password" type="password" autoComplete="current-password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white" /></div>
+            {!isStudent && (
+              <>
+                <div><label htmlFor="account-email" className="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-slate-200">Email</label><input id="account-email" type="email" autoComplete="email" required value={accountEmail} onChange={(event) => setAccountEmail(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white" /></div>
+                <div><label htmlFor="account-password" className="mb-1.5 block text-sm font-semibold text-gray-700 dark:text-slate-200">Current password <span className="font-normal text-gray-700 dark:text-slate-400">(only needed to change your email)</span></label><input id="account-password" type="password" autoComplete="current-password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white" /></div>
+              </>
+            )}
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
               <p className={`min-h-5 text-sm ${accountMessage?.error ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`} role="status" aria-live="polite">{accountMessage?.text}</p>
               <button type="submit" disabled={accountSaving || !accountEmail} className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950 dark:hover:bg-teal-200">{accountSaving ? "Saving…" : "Save account details"}</button>

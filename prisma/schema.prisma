@@ -355,8 +355,9 @@ model CourseSubmission {
 // Audit record of account deletions. No foreign key to User so it survives the deletion; holds no personal details beyond the user ID.
 model AccountDeletionLog {
   id        String   @id @default(cuid())
-  method    String // SELF_SERVICE
+  method    String // SELF_SERVICE | ADMIN
   email     String? // Email the account was registered under; null for records made before this field existed
+  role      String? // Role of the deleted user (STUDENT | TUTOR | ADMIN)
   deletedAt DateTime @default(now())
 
   @@index([deletedAt])
@@ -364,7 +365,7 @@ model AccountDeletionLog {
 
 model AppSettings {
   id                            Int      @id @default(1)
-  trialDays                     Int?     @default(14) // null means unlimited access for newly created learner accounts
+  trialDays                     Int? // null means unlimited access for newly created learner accounts
   trashRetentionDays            Int      @default(30) // trashed lessons older than this are purged
   debugGenerationPrompts        Boolean  @default(false) // admin opt-in: prints model prompts and replies to the server console
   // Contribution blurb settings for login page
