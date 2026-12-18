@@ -11,7 +11,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bug, Heart, Save, Share2 } from "lucide-react";
+import { ArrowLeft, Bug, Globe, Heart, Save, Share2 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 type BlurbSettings = { enabled: boolean; intervalDays: number; chance: number };
@@ -299,6 +299,83 @@ function LessonSharingPanel() {
 }
 
 /**
+ * Admin settings panel for configuring the public StudyLea landing page URL used in shared lesson links.
+ */
+function LandingPageUrlPanel() {
+  const [url, setUrl] = useState("/");
+  const [savedUrl, setSavedUrl] = useState("/");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+
+  useEffect(() => {
+    async function load() {
+      const data = await loadSettings<{ landingPageUrl: string }>(
+        "/api/admin/settings/landing-url",
+        { landingPageUrl: "/" },
+        setMessage,
+      );
+      const loaded = data.landingPageUrl || "/";
+      setUrl(loaded);
+      setSavedUrl(loaded);
+      setLoading(false);
+    }
+    void load();
+  }, []);
+
+  async function save() {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/settings/landing-url", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ landingPageUrl: url.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save landing page URL");
+      setUrl(data.landingPageUrl);
+      setSavedUrl(data.landingPageUrl);
+      setMessage({ text: "Landing page URL saved.", error: false });
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "Could not save landing page URL", error: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const trimmed = url.trim();
+  const valid = trimmed.startsWith("/") || /^https?:\/\/.+/i.test(trimmed);
+  const unchanged = trimmed === savedUrl;
+
+  return (
+    <section className="rounded-3xl border border-sky-300 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
+      <div className="mb-2 flex items-center gap-2"><Globe className="h-5 w-5 text-sky-800 dark:text-sky-300" /><h2 className="text-xl font-black text-gray-900 dark:text-white">Landing page URL</h2></div>
+      <p className="mb-5 text-sm text-gray-700 dark:text-slate-300">Destination URL used for StudyLea links on public shared lesson pages and expired-link prompts.</p>
+      <StatusLine message={message} />
+      {loading ? <p className="text-sm text-gray-700 dark:text-slate-400">Loading…</p> : (
+        <>
+          <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+            Landing page URL
+            <input
+              type="text"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://studylea.com/ or /"
+              className={fieldClass}
+            />
+            <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-slate-400">Enter a full URL starting with https:// or http://, or a relative path such as /.</span>
+          </label>
+          <div className="mt-6 flex justify-end">
+            <button type="button" onClick={save} disabled={saving || unchanged || !valid} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save landing URL"}</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
  * Admin settings page: one panel per feature.
  */
 export default function AdminSettingsPage() {
@@ -310,6 +387,7 @@ export default function AdminSettingsPage() {
         <ContributionBlurbPanel />
         <GenerationDebugPanel />
         <LessonSharingPanel />
+        <LandingPageUrlPanel />
       </div>
     </main>
   );

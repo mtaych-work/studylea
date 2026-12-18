@@ -3,6 +3,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BookOpen, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 
@@ -173,7 +174,8 @@ export default function LessonsTab() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <a href={`/lessons/${lesson.urlKey}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"><ExternalLink className="h-4 w-4" /> View</a>
-                  <button type="button" onClick={() => openEdit(lesson)} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"><Pencil className="h-4 w-4" /> Edit</button>
+                  <Link href={`/tutor/lessons/${lesson.id}/edit`} className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200 dark:hover:bg-teal-300/10"><Pencil className="h-4 w-4" /> Edit &amp; AI resources</Link>
+                  <button type="button" onClick={() => openEdit(lesson)} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"><Pencil className="h-4 w-4" /> Quick Edit</button>
                   <button type="button" onClick={() => deleteLesson(lesson)} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /> Delete</button>
                 </div>
               </div>

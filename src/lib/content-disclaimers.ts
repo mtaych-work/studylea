@@ -11,9 +11,7 @@
 
 export const GENERAL_DISCLAIMER = `**Educational Disclaimer**
 
-The information in this lesson is provided for general educational and informational purposes only. It is not a substitute for advice from an appropriately qualified professional, and outcomes can vary with individual circumstances.
-
-Please verify important facts, consider your own situation and applicable laws or requirements, and seek personalised professional guidance before acting on any sensitive or consequential decision described in this lesson.`;
+Lessons are provided for general educational and informational purposes only. Learners should use their own judgement and verify important information against reliable sources where appropriate.`;
 
 /** True when a paragraph is a saved disclaimer heading block (general or topic-specific). */
 export function isDisclaimerParagraph(paragraph: string): boolean {

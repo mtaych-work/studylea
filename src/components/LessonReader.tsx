@@ -25,11 +25,14 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { BookOpen, CheckCircle2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LearnMore from "@/components/LearnMore";
+import LessonRichText from "@/components/LessonRichText";
+import LessonPanelView from "@/components/LessonPanelView";
+import LessonSlideDeck from "@/components/LessonSlideDeck";
+import type { LessonSlideItem } from "@/lib/pptx-export";
 import { DEEP_DIVE_CONTENT_TYPE, type DeepDive, parseDeepDiveContent } from "@/lib/deep-dives";
 import {
   builtinIllustration,
   colorHex,
-  deriveTags,
   isSafeHeaderSvg,
   isSafeSvg,
   lessonSupportingDiagram,
@@ -137,8 +140,22 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]?.content
     ?.trim();
   const savedDisclaimerOffset = /^\*\*(Health|Financial|Legal|Emergency and Safety|Educational) Disclaimer\*\*/i.test(savedDisclaimerFirst ?? "") ? 1 : 0;
+  const slidesContent = contents.find((c) => c.type === "slides")?.content;
+  let deckSlides: LessonSlideItem[] = [];
+  if (slidesContent) {
+    try {
+      const parsed = JSON.parse(slidesContent);
+      if (Array.isArray(parsed)) {
+        deckSlides = parsed.filter(
+          (s): s is LessonSlideItem =>
+            Boolean(s && typeof s === "object" && typeof s.title === "string" && Array.isArray(s.bulletPoints)),
+        );
+      }
+    } catch { /* ignore invalid slides JSON */ }
+  }
+
   const contentItems = contents
-    .filter((c) => c.type !== "quiz" && c.type !== "visual" && c.type !== "source" && c.type !== "takeaways" && c.type !== "application" && c.type !== "header" && c.type !== "course_group" && c.type !== DEEP_DIVE_CONTENT_TYPE)
+    .filter((c) => c.type !== "quiz" && c.type !== "visual" && c.type !== "source" && c.type !== "takeaways" && c.type !== "application" && c.type !== "header" && c.type !== "course_group" && c.type !== "slides" && c.type !== DEEP_DIVE_CONTENT_TYPE)
     .filter((item) => !hideMissingHeader || item.type !== "text" || item.content.trim().length > 0)
     .filter((item) => item.type !== "illustration" || Boolean(lessonSupportingDiagram([item.content], lesson.category?.color)))
     .filter((item) => item.type !== "text" || !/^\*\*(Health|Financial|Legal|Emergency and Safety|Educational) Disclaimer\*\*/i.test(item.content.trim()));
@@ -172,7 +189,6 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
     .filter((item) => item.type === "text")
     .map((item) => ({ itemId: item.id, svg: lessonSupportingDiagram([item.content], lesson.category?.color) }))
     .find((item) => item.svg);
-  const heroTags = deriveTags(categoryName, lesson.title);
 
   return (
     <>
@@ -210,18 +226,6 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
             >
               {categoryName}
             </span>
-            {heroTags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-[var(--tag)] bg-white px-2.5 py-0.5 text-sm font-bold text-slate-900 dark:border-transparent dark:bg-[color-mix(in_srgb,var(--tag)_10%,transparent)] dark:text-[var(--tag)]"
-                style={{ "--tag": heroColor } as CSSProperties}
-              >
-                #{tag}
-              </span>
-            ))}
-            <span className="ml-auto text-sm font-medium text-slate-700 dark:text-slate-400">
-              {lesson.estimatedMinutes} min read
-            </span>
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2 tracking-tight">
             {lesson.title}
@@ -240,7 +244,7 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
                     <span className="mt-0.5 block break-words text-sm font-medium leading-5 text-slate-600 dark:text-slate-300">{sourceName}</span>
                   </>
                 )}
-                <span className="mt-1 block text-xs leading-5 text-amber-700 dark:text-amber-300">Lesson contents are AI-generated from public-domain text, supplied materials such as articles or web pages, and/or general knowledge of the above source(s). Details may be incomplete or inaccurate; check against the original work(s).</span>
+                <span className="mt-1 block text-xs leading-5 text-amber-700 dark:text-amber-300">Learning materials may be uploaded by tutors or generated using AI, based on tutor-provided materials, publicly available sources or the AI model&apos;s knowledge. Materials may contain errors or omissions and are not guaranteed to be accurate or complete. Users should independently verify important information against reliable sources.</span>
               </div>
             </div>
           </div>
@@ -315,13 +319,19 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
               {displayedTopicDisclaimer.replace(/^\*\*Educational Disclaimer\*\*\s*/i, "").replace(/\*\*([^*]+)\*\*/g, "$1")}
             </div>
           </details>
+          {deckSlides.length > 0 && (
+            <LessonSlideDeck lessonTitle={lesson.title} slides={deckSlides} />
+          )}
           {contentItems.map((item) => {
             const inlineDiagram = item.id === inlineDiagramMatch?.itemId ? inlineDiagramMatch.svg : null;
             return (
               <div key={item.id} className="rounded-2xl bg-emerald-200 shadow-sm border border-emerald-400 p-6 md:p-8 dark:bg-slate-800 dark:border-white/10">
+                {item.type === "panel" && (
+                  <LessonPanelView rawContent={item.content} fallbackId={item.id} />
+                )}
                 {item.type === "text" && (
                   <>
-                    <div className="prose prose-indigo max-w-none text-lg font-medium text-slate-900 leading-relaxed whitespace-pre-line dark:font-normal dark:text-slate-200">{hideMissingHeader ? item.content.trim() : item.content}</div>
+                    <LessonRichText content={hideMissingHeader ? item.content.trim() : item.content} />
                     <LearnMore items={deepDivesByParagraph.get(paragraphIndexById.get(item.id) ?? -1) ?? []} />
 
                     {(inlineDiagram || (generatedVisual && item.id === generatedVisualAnchorId)) && (

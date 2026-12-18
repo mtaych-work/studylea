@@ -16,7 +16,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { XCircle, ArrowLeft, ArrowRight, Home, Bookmark, Pencil } from "lucide-react";
+import { XCircle, ArrowLeft, ArrowRight, Home, Bookmark, MoveHorizontal, Pencil } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
 import SaveLessonButton from "@/components/SaveLessonButton";
@@ -87,12 +87,14 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
   const [nextLesson, setNextLesson] = useState<NextLesson | null>(null);
   const [viewerId, setViewerId] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [canTutorEdit, setCanTutorEdit] = useState(false);
   const [viewingLesson, setViewingLesson] = useState(false);
   const [quickChallenges, setQuickChallenges] = useState<QuickChallengeItem[]>([]);
   const [learningPath, setLearningPath] = useState<LearningPathProgress | null>(null);
   const [continuing, setContinuing] = useState(false);
   const [continueError, setContinueError] = useState("");
   const [showBrainBreak, setShowBrainBreak] = useState(false);
+  const [wideWidth, setWideWidth] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -108,6 +110,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
         setNextLesson(data.nextLesson ?? null);
         setViewerId(data.viewerId ?? "");
         setIsAdmin(Boolean(data.isAdmin));
+        setCanTutorEdit(Boolean(data.canTutorEdit));
         setQuickChallenges(data.quickChallenges ?? []);
         setLearningPath(data.learningPath ?? null);
       })
@@ -236,6 +239,19 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
               <Link href={guestMode ? "/try" : "/dashboard"} aria-label="Idealea home" className="rounded transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"><IdealeaBrand /></Link>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setWideWidth((v) => !v)}
+                title={wideWidth ? "Use standard reading width" : "Expand panels to fit screen width"}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold shadow-sm transition ${
+                  wideWidth
+                    ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400/40 dark:bg-teal-400/15 dark:text-teal-200"
+                    : "border-gray-200 bg-white/70 text-gray-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                }`}
+              >
+                <MoveHorizontal className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{wideWidth ? "Standard Width" : "Fit Screen"}</span>
+              </button>
               <ThemeToggle />
               {guestMode && <Link href="/" aria-label="Main page" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><Home className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Main page</span></Link>}
               {!guestMode && <Link href={savedHref} className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-amber-300 hover:bg-amber-100 hover:text-amber-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-amber-300/30 dark:hover:bg-amber-300/10 dark:hover:text-amber-200"><Bookmark className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Saved</span></Link>}
@@ -251,7 +267,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+      <main className={`mx-auto px-4 py-8 sm:px-6 lg:px-8 transition-all ${wideWidth ? "w-full max-w-none" : "max-w-5xl"}`}>
         <LessonReader
           lesson={lesson}
           onQuizSubmit={guestMode ? undefined : saveQuizAttempt}
@@ -273,6 +289,15 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
                 >
                   <Pencil className="h-4 w-4" /> Edit
                 </button>
+              )}
+              {!isAdmin && canTutorEdit && !guestMode && (
+                <Link
+                  href={`/tutor/lessons/${lesson.id}/edit`}
+                  title="Edit this lesson"
+                  className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-teal-400 bg-teal-200 px-4 text-sm font-bold text-teal-800 transition hover:bg-teal-300 sm:w-auto dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100 dark:hover:bg-teal-300/20"
+                >
+                  <Pencil className="h-4 w-4" /> Edit
+                </Link>
               )}
             </>
           }

@@ -7,8 +7,8 @@
  * - 2026-12-12: Shows the author beside the source name, using the book's author field. The source name drops its type prefix.
  */
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Clock3 } from "lucide-react";
-import { builtinIllustration, colorHex, deriveTags, isSafeSvg, svgDataUrl } from "@/lib/presentation";
+import { ArrowUpRight, BookOpen } from "lucide-react";
+import { builtinIllustration, colorHex, isSafeSvg, svgDataUrl } from "@/lib/presentation";
 import SaveLessonButton from "@/components/SaveLessonButton";
 import { sourceDisplayName } from "@/lib/source-display";
 
@@ -18,7 +18,7 @@ export type LessonCardProps = {
   urlKey: string;
   title: string;
   description: string | null;
-  estimatedMinutes: number | null;
+  estimatedMinutes?: number | null;
   categoryName: string;
   categoryColor: string | null;
   visualSvg: string | null;
@@ -37,7 +37,6 @@ export default function LessonCard({
   urlKey,
   title,
   description,
-  estimatedMinutes,
   categoryName,
   categoryColor,
   visualSvg,
@@ -51,7 +50,6 @@ export default function LessonCard({
   const lessonHref = `${hrefPrefix}/${urlKey}${moduleQuery}`;
   const hex = colorHex(categoryColor);
   const art = visualSvg && isSafeSvg(visualSvg) ? visualSvg : builtinIllustration(title, categoryColor);
-  const tags = deriveTags(categoryName, title).slice(1);
   const sourceName = sourceDisplayName(source, sourceAuthor);
 
   return (
@@ -64,11 +62,8 @@ export default function LessonCard({
         <Link href={lessonHref} aria-label={`Open lesson: ${title}`} className="absolute inset-0 z-0">
         <div className="absolute inset-0 opacity-70" style={{ background: `radial-gradient(circle at 78% 18%, ${hex}38, transparent 43%), radial-gradient(circle at 12% 90%, ${hex}22, transparent 48%)` }} />
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
-          <span className="max-w-[65%] truncate rounded-full border border-white/70 bg-white/75 px-3 py-1 text-sm font-extrabold uppercase tracking-[.14em] text-slate-700 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-100">
+          <span className="max-w-[75%] truncate rounded-full border border-white/70 bg-white/75 px-3 py-1 text-sm font-extrabold uppercase tracking-[.14em] text-slate-700 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-100">
             {categoryName}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/75 px-2.5 py-1 text-sm font-bold text-slate-700 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-100">
-            <Clock3 className="h-3 w-3" /> {estimatedMinutes ?? 3} min
           </span>
         </div>
         {/* SVG is shown through an img tag, so its markup never runs as page code. */}
@@ -88,18 +83,7 @@ export default function LessonCard({
         {description && (
           <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{description}</p>
         )}
-        <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-          {tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full border border-[var(--tag)] bg-white px-2.5 py-0.5 text-sm font-bold text-slate-900 dark:border-transparent dark:bg-[color-mix(in_srgb,var(--tag)_10%,transparent)] dark:text-[var(--tag)]"
-              style={{ "--tag": hex } as React.CSSProperties}
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-        {source && <div className="mt-2 flex min-w-0 items-start gap-1.5 text-sm text-slate-700 dark:text-slate-400" title={`Lesson ideas from ${sourceName}`}>
+        {source && <div className="mt-auto flex min-w-0 items-start gap-1.5 pt-3 text-sm text-slate-700 dark:text-slate-400" title={`Lesson ideas from ${sourceName}`}>
           <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700 dark:text-teal-300" />
           <span className="min-w-0"><span className="block text-sm font-bold uppercase tracking-wide">Lesson ideas from</span><span className="mt-0.5 block truncate">{sourceName}</span></span>
         </div>}

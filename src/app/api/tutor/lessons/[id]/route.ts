@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { ensureLessonCategory, getTutorSession, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { buildPlainLessonContentFromPanels, serializeLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
 
 type Context = { params: { id: string } };
 
@@ -69,6 +70,7 @@ export async function PATCH(request: Request, { params }: Context) {
       content?: string;
       difficulty?: string;
       categoryId?: string;
+      isPublished?: boolean;
     } = {};
     const hasClassroomIds = Object.prototype.hasOwnProperty.call(body, "classroomIds");
     const classroomIds = hasClassroomIds ? normalizeClassroomIds(body.classroomIds) : [];
@@ -85,12 +87,44 @@ export async function PATCH(request: Request, { params }: Context) {
       const difficulty = body.difficulty.toLowerCase();
       data.difficulty = ["beginner", "intermediate", "advanced"].includes(difficulty) ? difficulty : "beginner";
     }
+    if (typeof body.isPublished === "boolean") {
+      data.isPublished = body.isPublished;
+    }
     if (typeof body.subject === "string" && body.subject.trim()) {
       const category = await ensureLessonCategory(body.subject);
       data.categoryId = category.id;
     }
+    const hasPanels = Object.prototype.hasOwnProperty.call(body, "panels") && Array.isArray(body.panels);
+    const cleanPanels: LessonPanel[] = hasPanels
+      ? (body.panels as unknown[])
+          .filter((p: unknown): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
+          .map((p, idx) => ({
+            id: typeof p.id === "string" && p.id ? p.id : `panel-${idx}`,
+            panelType: (p.panelType === "markdown" ||
+            p.panelType === "html" ||
+            p.panelType === "attachment" ||
+            p.panelType === "url" ||
+            p.panelType === "richtext"
+              ? p.panelType
+              : "richtext") as LessonPanel["panelType"],
+            caption: typeof p.caption === "string" ? p.caption.slice(0, 300) : "",
+            content: typeof p.content === "string" ? p.content : "",
+            attachment: p.attachment && typeof p.attachment === "object"
+              ? (p.attachment as LessonPanel["attachment"])
+              : undefined,
+          }))
+          .filter((p) => p.panelType === "attachment" ? Boolean(p.attachment) : p.content.trim().length > 0 || p.caption.trim().length > 0)
+      : [];
+
+    if (hasPanels) {
+      if (cleanPanels.length === 0) {
+        return NextResponse.json({ error: "At least one non-empty panel is required." }, { status: 400 });
+      }
+      data.content = buildPlainLessonContentFromPanels(cleanPanels, data.title ?? "");
+    }
+
     let paragraphs: string[] | null = null;
-    if (typeof body.content === "string") {
+    if (!hasPanels && typeof body.content === "string") {
       paragraphs = lessonParagraphs(body.content.trim());
       if (paragraphs.length === 0) return NextResponse.json({ error: "Lesson content cannot be empty." }, { status: 400 });
       data.content = paragraphs.join("\n\n");
@@ -103,15 +137,51 @@ export async function PATCH(request: Request, { params }: Context) {
       }
     }
 
+    const hasSlides = Object.prototype.hasOwnProperty.call(body, "slides");
+    const rawSlides: unknown[] = hasSlides && Array.isArray(body.slides) ? body.slides : [];
+    const cleanSlides = rawSlides
+      .filter((s: unknown): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
+      .map((s) => ({
+        title: typeof s.title === "string" ? s.title.trim().slice(0, 200) : "",
+        bulletPoints: Array.isArray(s.bulletPoints)
+          ? s.bulletPoints.map((b: unknown) => String(b).trim()).filter(Boolean).slice(0, 12)
+          : [],
+        speakerNotes: typeof s.speakerNotes === "string" ? s.speakerNotes.trim().slice(0, 1000) : "",
+      }))
+      .filter((s) => s.title.length > 0 || s.bulletPoints.length > 0);
+
     await prisma.$transaction(async (tx) => {
       if (Object.keys(data).length > 0) {
         await tx.lesson.update({ where: { id: params.id }, data });
       }
-      if (paragraphs) {
+      if (hasPanels) {
+        await tx.lessonContent.deleteMany({ where: { lessonId: params.id, type: { in: ["text", "panel"] } } });
+        await tx.lessonContent.createMany({
+          data: cleanPanels.map((panel, index) => ({
+            lessonId: params.id,
+            type: "panel",
+            content: serializeLessonPanel(panel),
+            order: index,
+          })),
+        });
+      } else if (paragraphs) {
         await tx.lessonContent.deleteMany({ where: { lessonId: params.id, type: "text" } });
         await tx.lessonContent.createMany({
           data: paragraphs.map((paragraph, index) => ({ lessonId: params.id, type: "text", content: paragraph, order: index })),
         });
+      }
+      if (hasSlides) {
+        await tx.lessonContent.deleteMany({ where: { lessonId: params.id, type: "slides" } });
+        if (cleanSlides.length > 0) {
+          await tx.lessonContent.create({
+            data: {
+              lessonId: params.id,
+              type: "slides",
+              content: JSON.stringify(cleanSlides),
+              order: hasPanels ? cleanPanels.length : paragraphs ? paragraphs.length : 999,
+            },
+          });
+        }
       }
       if (hasClassroomIds) {
         await tx.classroomLesson.deleteMany({ where: { lessonId: params.id } });

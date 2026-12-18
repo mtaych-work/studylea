@@ -52,11 +52,32 @@ export function visibleLessonsWhere(userId: string) {
 
 /** Splits a lesson textarea into paragraph rows for LessonReader. */
 export function lessonParagraphs(content: string): string[] {
-  return content
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .slice(0, 50);
+  const blocks: string[] = [];
+  const regex = /```[\s\S]*?```/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      const prose = content.slice(lastIndex, match.index);
+      for (const p of prose.split(/\n\s*\n/)) {
+        const trimmed = p.trim();
+        if (trimmed) blocks.push(trimmed);
+      }
+    }
+    const codeBlock = match[0].trim();
+    if (codeBlock) blocks.push(codeBlock);
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < content.length) {
+    for (const p of content.slice(lastIndex).split(/\n\s*\n/)) {
+      const trimmed = p.trim();
+      if (trimmed) blocks.push(trimmed);
+    }
+  }
+
+  return blocks.slice(0, 50);
 }
 
 /** Finds or creates a category for a tutor lesson's subject. */

@@ -45,7 +45,8 @@ export async function GET(
   });
 
   const isAdmin = session.user.role?.toUpperCase() === "ADMIN";
-  if (!lesson || (!lesson.isPublished && !isAdmin)) {
+  const isTutorOwner = session.user.role?.toUpperCase() === "TUTOR" && lesson?.createdById === session.user.id;
+  if (!lesson || (!lesson.isPublished && !isAdmin && !isTutorOwner)) {
     return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
   }
 
@@ -167,6 +168,7 @@ export async function GET(
     nextLesson: nextLesson ? { id: nextLesson.id, urlKey: nextLesson.urlKey, title: nextLesson.title, categoryName: nextLesson.category.name } : null,
     viewerId: session.user.id,
     isAdmin,
+    canTutorEdit: isTutorOwner,
     quickChallenges: quickChallenges.slice(0, 6),
     learningPath: {
       categoryName: lesson.category.name,

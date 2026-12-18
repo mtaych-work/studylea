@@ -13,3 +13,5 @@ Version 0.0.9 - update - Add Student form uses Student ID, Name, auto-generated 
 Version 0.0.10 - update - Duplicate Student IDs during CSV import or manual add prompt to overwrite existing student or reject the entry; CSV format instructions now show StudentID,Name examples,sync db.
 Version 0.0.11 - update - drop prod neon db, migrate dev schema to prod.
 Version 0.1.0 - update - Tutor role rename, Question & QuestionBank tables, resumable AI question generation, classroom question bank assignments, dedicated student quiz runner with instructions/navigator/timer/marking report & My Activity review, Run Your Own Quiz with topic table/search/filters, and profile font size & type settings.
+
+Version 0.1.1 - update - Tutor lesson editor with modular panels (+Panel: Mark Down, Rich Text, HTML, Attachment, URL), panel & code captions, fullscreen/fit-screen viewer, visual PPTX slide deck rendering, runnable HTML attachments, StudyLea landing/legal/support updates, and admin-configured shared lesson landing URL.

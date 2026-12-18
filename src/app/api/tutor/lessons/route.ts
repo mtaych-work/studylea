@@ -68,6 +68,17 @@ export async function POST(request: Request) {
     const rawDifficulty = typeof body.difficulty === "string" ? body.difficulty.toLowerCase() : "beginner";
     const difficulty = ["beginner", "intermediate", "advanced"].includes(rawDifficulty) ? rawDifficulty : "beginner";
     const classroomIds = normalizeClassroomIds(body.classroomIds);
+    const rawSlides: unknown[] = Array.isArray(body.slides) ? body.slides : [];
+    const cleanSlides = rawSlides
+      .filter((s: unknown): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
+      .map((s) => ({
+        title: typeof s.title === "string" ? s.title.trim().slice(0, 200) : "",
+        bulletPoints: Array.isArray(s.bulletPoints)
+          ? s.bulletPoints.map((b: unknown) => String(b).trim()).filter(Boolean).slice(0, 12)
+          : [],
+        speakerNotes: typeof s.speakerNotes === "string" ? s.speakerNotes.trim().slice(0, 1000) : "",
+      }))
+      .filter((s) => s.title.length > 0 || s.bulletPoints.length > 0);
 
     if (!title || !subject || !content) {
       return NextResponse.json({ error: "Title, subject, and lesson content are required." }, { status: 400 });
@@ -95,7 +106,12 @@ export async function POST(request: Request) {
           isPublished: true,
           createdById: session.user.id,
           contents: {
-            create: paragraphs.map((paragraph, index) => ({ type: "text", content: paragraph, order: index })),
+            create: [
+              ...paragraphs.map((paragraph, index) => ({ type: "text", content: paragraph, order: index })),
+              ...(cleanSlides.length > 0
+                ? [{ type: "slides", content: JSON.stringify(cleanSlides), order: paragraphs.length }]
+                : []),
+            ],
           },
         },
         select: { id: true },

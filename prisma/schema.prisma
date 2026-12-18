@@ -375,6 +375,8 @@ model AppSettings {
   lessonShareEnabled            Boolean  @default(true) // whether learners can create shared lesson links
   lessonShareDays               Int      @default(3) // days until a shared link expires
   lessonShareLimitPerUser       Int      @default(5) // active shared links allowed per learner
+  // Public landing page URL used in shared lesson links
+  landingPageUrl                String   @default("/")
   updatedAt                     DateTime @updatedAt
 }
 
