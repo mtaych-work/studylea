@@ -1,0 +1,549 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
+import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
+import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
+import {
+  QUESTION_FORMATS,
+  QUESTION_FORMAT_LABELS,
+  type QuestionFormat,
+  type QuizQuestion,
+} from "@/lib/quiz-types";
+
+type BankData = {
+  id: string;
+  name: string;
+  moduleCode: string;
+  description: string;
+  questions: QuizQuestion[];
+};
+
+type ClassroomOption = {
+  id: string;
+  name: string;
+  subject: string;
+};
+
+type ClassroomAssignmentItem = {
+  id: string;
+  classroomId: string;
+  isActive: boolean;
+  classroom: ClassroomOption;
+};
+
+type Props = {
+  initialBank: BankData;
+  moduleCodes: string[];
+  allClassrooms?: ClassroomOption[];
+  initialClassroomAssignments?: ClassroomAssignmentItem[];
+};
+
+export default function QuestionBankDetailManager({
+  initialBank,
+  moduleCodes,
+  allClassrooms = [],
+  initialClassroomAssignments = [],
+}: Props) {
+  const router = useRouter();
+  const [name, setName] = useState(initialBank.name);
+  const [moduleCode, setModuleCode] = useState(initialBank.moduleCode);
+  const [description, setDescription] = useState(initialBank.description);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(initialBank.questions);
+
+  const [assignments, setAssignments] = useState<ClassroomAssignmentItem[]>(initialClassroomAssignments);
+  const [assignClassroomId, setAssignClassroomId] = useState("");
+  const [assignBusy, setAssignBusy] = useState(false);
+
+  const [addFormat, setAddFormat] = useState<QuestionFormat>("MCQ_SINGLE");
+  const [addTopic, setAddTopic] = useState("General");
+
+  // Search, filter, and sort state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [topicFilter, setTopicFilter] = useState("ALL");
+  const [formatFilter, setFormatFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [sortBy, setSortBy] = useState<"ORDER" | "TOPIC" | "FORMAT" | "STATUS">("ORDER");
+
+  const [previewQuestions, setPreviewQuestions] = useState<QuizQuestion[] | null>(null);
+  const [previewTitle, setPreviewTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    setName(initialBank.name);
+    setModuleCode(initialBank.moduleCode);
+    setDescription(initialBank.description);
+    setQuestions(initialBank.questions);
+  }, [initialBank]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/tutor/question-banks/${initialBank.id}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.questionBank) return;
+        setName(data.questionBank.name);
+        setModuleCode(data.questionBank.moduleCode);
+        setDescription(data.questionBank.description ?? "");
+        setQuestions(data.questionBank.questions ?? []);
+      })
+      .catch(() => { /* Keep SSR initialBank if background refresh fails */ });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialBank.id]);
+
+  const availableTopics = useMemo(
+    () => Array.from(new Set(questions.map((q) => q.topic.trim() || "General"))).sort((a, b) => a.localeCompare(b)),
+    [questions],
+  );
+
+  const displayedQuestions = useMemo(() => {
+    const qLower = searchQuery.trim().toLowerCase();
+    const list = questions
+      .map((question, originalIndex) => ({ question, originalIndex }))
+      .filter(({ question }) => {
+        if (topicFilter !== "ALL" && (question.topic.trim() || "General").toLowerCase() !== topicFilter.toLowerCase()) return false;
+        if (formatFilter !== "ALL" && question.type !== formatFilter) return false;
+        if (statusFilter === "ACTIVE" && question.isActive === false) return false;
+        if (statusFilter === "INACTIVE" && question.isActive !== false) return false;
+        if (qLower) {
+          const matchesPrompt = question.prompt.toLowerCase().includes(qLower);
+          const matchesTopic = question.topic.toLowerCase().includes(qLower);
+          if (!matchesPrompt && !matchesTopic) return false;
+        }
+        return true;
+      });
+
+    if (sortBy === "TOPIC") {
+      list.sort((a, b) => a.question.topic.localeCompare(b.question.topic) || a.originalIndex - b.originalIndex);
+    } else if (sortBy === "FORMAT") {
+      list.sort((a, b) => a.question.type.localeCompare(b.question.type) || a.originalIndex - b.originalIndex);
+    } else if (sortBy === "STATUS") {
+      list.sort((a, b) => Number(b.question.isActive !== false) - Number(a.question.isActive !== false) || a.originalIndex - b.originalIndex);
+    }
+    return list;
+  }, [questions, searchQuery, topicFilter, formatFilter, statusFilter, sortBy]);
+
+  async function deleteBank() {
+    if (!window.confirm(`Delete question bank "${name}" (${moduleCode}) and all its questions?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/tutor/question-banks/${initialBank.id}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not delete question bank.");
+      router.push("/tutor/quizzes?section=banks");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete question bank.");
+      setBusy(false);
+    }
+  }
+
+  async function saveChanges(nextQuestions = questions) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/tutor/question-banks/${initialBank.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          moduleCode,
+          description,
+          questions: nextQuestions,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save question bank.");
+      if (data.questionBank) {
+        setName(data.questionBank.name);
+        setModuleCode(data.questionBank.moduleCode);
+        setDescription(data.questionBank.description ?? "");
+        setQuestions(data.questionBank.questions ?? []);
+      }
+      setNotice("Question bank saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save question bank.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleAddQuestion() {
+    const created = createEmptyQuestion(addFormat, addTopic.trim() || "General");
+    setQuestions((curr) => [created, ...curr]);
+    setNotice("Added new question at the top. Click Save changes to persist.");
+  }
+
+  function handleDeleteQuestion(index: number) {
+    if (!window.confirm(`Delete Question ${index + 1}?`)) return;
+    setQuestions((curr) => curr.filter((_, idx) => idx !== index));
+  }
+
+  const activeCount = questions.filter((q) => q.isActive !== false).length;
+
+  const unassignedClassrooms = useMemo(() => {
+    const assignedSet = new Set(assignments.map((a) => a.classroomId));
+    return allClassrooms.filter((c) => !assignedSet.has(c.id));
+  }, [allClassrooms, assignments]);
+
+  async function assignToClassroom() {
+    const targetId = assignClassroomId || unassignedClassrooms[0]?.id;
+    if (!targetId) return;
+    setAssignBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/tutor/question-banks/${initialBank.id}/classrooms`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ classroomId: targetId, isActive: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not assign classroom.");
+      setAssignments(data.assignments ?? []);
+      setAssignClassroomId("");
+      setNotice("Question bank assigned to classroom.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not assign classroom.");
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  async function toggleAssignmentActive(classroomId: string, nextActive: boolean) {
+    setAssignBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/tutor/question-banks/${initialBank.id}/classrooms`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ classroomId, isActive: nextActive }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update classroom assignment.");
+      setAssignments(data.assignments ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update classroom assignment.");
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  async function removeAssignment(classroomId: string) {
+    if (!window.confirm("Remove this question bank from the classroom?")) return;
+    setAssignBusy(true);
+    setError("");
+    try {
+      const res = await fetch(
+        `/api/tutor/question-banks/${initialBank.id}/classrooms?classroomId=${encodeURIComponent(classroomId)}`,
+        { method: "DELETE" },
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not remove classroom assignment.");
+      setAssignments(data.assignments ?? []);
+      setNotice("Removed question bank from classroom.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove classroom assignment.");
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/tutor/quizzes?section=banks" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
+            <ArrowLeft className="h-4 w-4" /> Question Banks
+          </Link>
+          <span className="font-bold text-gray-900 dark:text-white">Manage Question Bank</span>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        <section className="rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">
+                {moduleCode || "Module"} · {activeCount}/{questions.length} active
+              </p>
+              <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">{name}</h1>
+              {description && <p className="mt-1 text-sm text-gray-700 dark:text-slate-300">{description}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={questions.length === 0}
+                onClick={() => {
+                  setPreviewTitle(`[${moduleCode}] ${name}`);
+                  setPreviewQuestions(questions);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Eye className="h-4 w-4" /> Preview all
+              </button>
+              <Link
+                href={`/tutor/question-banks/ai?bankId=${initialBank.id}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
+              >
+                <Sparkles className="h-4 w-4" /> Question Management with AI
+              </Link>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void saveChanges()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save changes"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void deleteBank()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:bg-slate-800 dark:text-red-300"
+              >
+                <Trash2 className="h-4 w-4" /> Delete bank
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
+        {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
+
+        {/* Bank Details Section */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <h2 className="mb-4 text-lg font-black text-navy dark:text-white">Question Bank Details</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+              Bank name *
+              <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+            </label>
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+              Module Code *
+              <input required maxLength={100} list="bank-detail-module-codes" value={moduleCode} onChange={(e) => setModuleCode(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              <datalist id="bank-detail-module-codes">
+                {moduleCodes.map((code) => <option key={code} value={code} />)}
+              </datalist>
+            </label>
+          </div>
+          <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">
+            Description
+            <input maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+          </label>
+        </section>
+
+        {/* Classroom Assignments Section */}
+        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-navy dark:text-white">Classroom Assignments ({assignments.length})</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Assign this question bank to classrooms so students can select it in Run Your Own Quiz.
+              </p>
+            </div>
+            {unassignedClassrooms.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={assignClassroomId || unassignedClassrooms[0]?.id || ""}
+                  onChange={(e) => setAssignClassroomId(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                >
+                  {unassignedClassrooms.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.subject})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={assignBusy}
+                  onClick={() => void assignToClassroom()}
+                  className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Assign to classroom
+                </button>
+              </div>
+            )}
+          </div>
+
+          {assignments.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
+              No classrooms directly assigned yet. Select a classroom above to make this question bank available to its students.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+              {assignments.map((a) => (
+                <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-navy dark:text-white">{a.classroom.name}</span>
+                    <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">
+                      {a.classroom.subject}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        a.isActive
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                          : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300"
+                      }`}
+                    >
+                      {a.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={assignBusy}
+                      onClick={() => void toggleAssignmentActive(a.classroomId, !a.isActive)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      {a.isActive ? "Deactivate" : "Activate"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={assignBusy}
+                      onClick={() => void removeAssignment(a.classroomId)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:bg-slate-900 dark:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Question Management Section */}
+        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black text-navy dark:text-white">Questions ({questions.length})</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Add, edit, delete, activate/deactivate, or preview individual questions.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={addFormat} onChange={(e) => setAddFormat(e.target.value as QuestionFormat)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+                {QUESTION_FORMATS.map((fmt) => <option key={fmt} value={fmt}>{QUESTION_FORMAT_LABELS[fmt]}</option>)}
+              </select>
+              <input value={addTopic} onChange={(e) => setAddTopic(e.target.value)} placeholder="Topic" className="w-32 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              <button
+                type="button"
+                onClick={handleAddQuestion}
+                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add question
+              </button>
+            </div>
+          </div>
+
+          {/* Sort & Filter Controls */}
+          <div className="grid gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-5 dark:border-white/10 dark:bg-white/[0.03]">
+            <label className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search prompt or topic…"
+                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+            <select value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+              <option value="ALL">All topics</option>
+              {availableTopics.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+              <option value="ALL">All formats</option>
+              {QUESTION_FORMATS.map((fmt) => <option key={fmt} value={fmt}>{QUESTION_FORMAT_LABELS[fmt]}</option>)}
+            </select>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "INACTIVE")} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+              <option value="ALL">All statuses</option>
+              <option value="ACTIVE">Published</option>
+              <option value="INACTIVE">Draft</option>
+            </select>
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as "ORDER" | "TOPIC" | "FORMAT" | "STATUS")} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+              <option value="ORDER">Sort: Original order</option>
+              <option value="TOPIC">Sort: Topic (A–Z)</option>
+              <option value="FORMAT">Sort: Format</option>
+              <option value="STATUS">Sort: Active first</option>
+            </select>
+          </div>
+
+          {displayedQuestions.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
+              {questions.length === 0
+                ? "No questions in this bank yet. Add one manually above or generate with AI."
+                : "No questions match the current filters."}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {displayedQuestions.map(({ question, originalIndex }) => (
+                <div key={question.id} className="space-y-2">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
+                        setPreviewQuestions([question]);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                    >
+                      <Eye className="h-3.5 w-3.5" /> Preview question
+                    </button>
+                  </div>
+                  <QuizQuestionEditor
+                    question={question}
+                    index={originalIndex}
+                    canDelete
+                    onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
+                    onDelete={() => handleDeleteQuestion(originalIndex)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-white/10">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void saveChanges()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Preview Modal */}
+      {previewQuestions && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-[#f5f7f2] p-6 shadow-xl dark:bg-slate-900">
+            <div className="mb-3 flex justify-end">
+              <button type="button" onClick={() => setPreviewQuestions(null)} aria-label="Close preview">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <ClassroomQuizPlayer
+              quizId={initialBank.id}
+              title={previewTitle}
+              questions={previewQuestions}
+              previewMode
+              initialOpen
+              onClose={() => setPreviewQuestions(null)}
+            />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

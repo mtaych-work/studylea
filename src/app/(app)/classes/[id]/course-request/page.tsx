@@ -16,7 +16,7 @@ import { getActiveStudentModule } from "@/lib/student-modules";
 export default async function ModuleCourseRequestPage({ params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
-  if (session.user.role === "ADMIN") redirect("/dashboard");
+  if (session.user.role?.toUpperCase() === "ADMIN") redirect("/dashboard");
 
   const classroom = await getActiveStudentModule(session.user.id, params.id);
   if (!classroom) notFound();

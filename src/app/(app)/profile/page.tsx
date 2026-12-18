@@ -29,15 +29,36 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
-import { ArrowLeft, Check, Dice5, LogOut, Sparkles, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Dice5, LogOut, Sparkles, Type, UserRound } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import { colorHex, readableTextColor } from "@/lib/presentation";
 import { sourceDisplayName } from "@/lib/source-display";
 import { SUPPORT_SUMMARY } from "@/lib/support";
+import {
+  applyFontSettings,
+  FONT_FAMILY_OPTIONS,
+  FONT_FAMILY_STORAGE_KEY,
+  FONT_SIZE_OPTIONS,
+  FONT_SIZE_STORAGE_KEY,
+  type FontFamilyOption,
+  type FontSizeOption,
+} from "@/lib/theme";
 
 type Category = { id: string; name: string; color: string; _count: { lessons: number } };
-type Profile = { name: string | null; email: string; studentId?: string | null; role: "STUDENT" | "ADMIN"; interests: string[]; recommendationMode: "INTERESTS" | "RANDOM"; trialEndsAt: string | null };
+type Profile = { name: string | null; email: string; studentId?: string | null; role: "STUDENT" | "TUTOR" | "ADMIN" | string; interests: string[]; recommendationMode: "INTERESTS" | "RANDOM"; trialEndsAt: string | null };
 type MySubmission = { id: string; categoryName: string; sourceSummary: string; lessonCount: number; status: "PENDING" | "APPROVED" | "REJECTED"; createdAt: string; reviewedAt: string | null };
+
+const ROLE_LABELS: Record<string, string> = {
+  STUDENT: "Student",
+  TUTOR: "Tutor",
+  ADMIN: "Administrator",
+};
+
+function getRoleLabel(role?: string | null) {
+  const normalized = (role || "").toUpperCase();
+  if (ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
+  return normalized ? normalized.charAt(0) + normalized.slice(1).toLowerCase() : "Member";
+}
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -48,10 +69,20 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [brainBreaksEnabled, setBrainBreaksEnabled] = useState(true);
+  const [fontSize, setFontSize] = useState<FontSizeOption>("md");
+  const [fontFamily, setFontFamily] = useState<FontFamilyOption>("sans");
   const [mySubmissions, setMySubmissions] = useState<MySubmission[]>([]);
 
   useEffect(() => {
     setBrainBreaksEnabled(window.localStorage.getItem("mindvault-brain-breaks") !== "disabled");
+    const savedSize = window.localStorage.getItem(FONT_SIZE_STORAGE_KEY) as FontSizeOption | null;
+    const savedFamily = window.localStorage.getItem(FONT_FAMILY_STORAGE_KEY) as FontFamilyOption | null;
+    if (savedSize === "sm" || savedSize === "md" || savedSize === "lg" || savedSize === "xl") {
+      setFontSize(savedSize);
+    }
+    if (savedFamily === "sans" || savedFamily === "serif" || savedFamily === "mono" || savedFamily === "readable") {
+      setFontFamily(savedFamily);
+    }
     fetch("/api/profile")
       .then(async (response) => {
         const data = await response.json();
@@ -79,6 +110,23 @@ export default function ProfilePage() {
     setBrainBreaksEnabled(enabled);
     if (enabled) window.localStorage.removeItem("mindvault-brain-breaks");
     else window.localStorage.setItem("mindvault-brain-breaks", "disabled");
+  }
+
+  function updateFontSize(nextSize: FontSizeOption) {
+    setFontSize(nextSize);
+    window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, nextSize);
+    applyFontSettings(nextSize, fontFamily);
+  }
+
+  function updateFontFamily(nextFamily: FontFamilyOption) {
+    setFontFamily(nextFamily);
+    window.localStorage.setItem(FONT_FAMILY_STORAGE_KEY, nextFamily);
+    applyFontSettings(fontSize, nextFamily);
+  }
+
+  function resetFontSettings() {
+    updateFontSize("md");
+    updateFontFamily("sans");
   }
 
   function toggleInterest(id: string) {
@@ -127,7 +175,20 @@ export default function ProfilePage() {
           <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border-[35px] border-white/10" />
           <div className="relative flex items-center gap-5">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><UserRound className="h-8 w-8" /></div>
-            <div><p className="text-sm font-bold uppercase tracking-[.18em] text-teal-100">Your learning identity</p><h1 className="mt-1 text-3xl font-black tracking-tight">{profile?.name || "Curious learner"}</h1><p className="mt-1 text-sm text-white/75">{profile?.studentId || profile?.email}</p>{profile && <p className="mt-2 text-sm font-semibold text-teal-100">{profile.trialEndsAt ? `Trial access ends ${new Date(profile.trialEndsAt).toLocaleDateString()}` : "Unlimited access"}</p>}<Link href="/account" className="mt-4 inline-flex items-center rounded-xl bg-white/15 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">Manage account</Link></div>
+            <div>
+              <p className="text-sm font-bold uppercase tracking-[.18em] text-teal-100">Your learning identity</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                <h1 className="text-3xl font-black tracking-tight">{profile?.name || "Curious learner"}</h1>
+                {profile && (
+                  <span className="inline-flex items-center rounded-full bg-white/20 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white ring-1 ring-white/30">
+                    {getRoleLabel(profile.role)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-white/75">{profile?.studentId || profile?.email}</p>
+              {profile && <p className="mt-2 text-sm font-semibold text-teal-100">{profile.trialEndsAt ? `Trial access ends ${new Date(profile.trialEndsAt).toLocaleDateString()}` : "Unlimited access"}</p>}
+              <Link href="/account" className="mt-4 inline-flex items-center rounded-xl bg-white/15 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">Manage account</Link>
+            </div>
           </div>
         </section>
 
@@ -174,6 +235,76 @@ export default function ProfilePage() {
           )}
         </section>
 
+        <section className="mt-6 rounded-[2rem] border border-sky-200 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-200 text-sky-800 dark:bg-sky-300/15 dark:text-sky-200">
+                <Type className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold uppercase tracking-[.15em] text-sky-900 dark:text-sky-300">Display &amp; Accessibility</p>
+                <h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Font Size &amp; Type</h2>
+                <p className="mt-1 max-w-xl text-sm text-gray-600 dark:text-slate-300">
+                  Customize text size and font style across the app. Saved in this browser.
+                </p>
+              </div>
+            </div>
+            {(fontSize !== "md" || fontFamily !== "sans") && (
+              <button
+                type="button"
+                onClick={resetFontSettings}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+              >
+                Reset to default
+              </button>
+            )}
+          </div>
+
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Font Size</p>
+              <div className="grid grid-cols-2 gap-2">
+                {FONT_SIZE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => updateFontSize(opt.value)}
+                    className={`rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition ${
+                      fontSize === opt.value
+                        ? "border-sky-600 bg-white text-sky-900 shadow-sm dark:border-sky-300 dark:bg-sky-300/15 dark:text-sky-100"
+                        : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
+                    }`}
+                  >
+                    <span className="block">{opt.label}</span>
+                    <span className="text-[11px] font-normal opacity-75">{opt.sample}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Font Type</p>
+              <div className="grid grid-cols-2 gap-2">
+                {FONT_FAMILY_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => updateFontFamily(opt.value)}
+                    className={`rounded-xl border-2 px-3 py-2.5 text-left text-xs font-bold transition ${
+                      fontFamily === opt.value
+                        ? "border-sky-600 bg-white text-sky-900 shadow-sm dark:border-sky-300 dark:bg-sky-300/15 dark:text-sky-100"
+                        : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
+                    }`}
+                  >
+                    <span className="block">{opt.label}</span>
+                    <span className="text-[11px] font-normal opacity-75">{opt.description}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="mt-6 flex flex-col gap-5 rounded-[2rem] border border-violet-100 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div className="flex items-start gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-700 dark:bg-violet-300/15 dark:text-violet-200"><Sparkles className="h-5 w-5" /></span>
@@ -189,7 +320,7 @@ export default function ProfilePage() {
           <h2 className="text-base font-black tracking-tight text-gray-900 dark:text-white">About        <span className="text-teal-400 dark:text-teal-200">study</span>
          <span className="text-teal-700 dark:text-teal-600">lea</span> </h2>
   
-          <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">Lessons prepared by teachers. Learning measured clearly.</p>
+          <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">Lessons prepared by tutors. Learning measured clearly.</p>
           <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-slate-300">
             {SUPPORT_SUMMARY}{" "}
             <Link href="/support" className="font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-600 dark:text-indigo-300">
@@ -198,7 +329,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.0.3</dd>
+            <dd>0.1.0</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

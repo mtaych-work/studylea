@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const role = requestedRole === "TEACHER" ? "TEACHER" : "STUDENT";
+    const role = requestedRole === "TUTOR" ? "TUTOR" : "STUDENT";
     const normalizedEmail = String(email).trim().toLowerCase();
 
     if (acceptedTerms !== true) {

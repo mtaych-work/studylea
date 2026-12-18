@@ -16,13 +16,13 @@ export async function GET() {
   // classroomMembers counts all memberships (active or blocked) across every classroom,
   // which mirrors the rule enforced when deleting a student account.
   const users = await prisma.user.findMany({
-    select: { id: true, name: true, email: true, role: true, createdAt: true, trialEndsAt: true, termsAcceptedAt: true, privacyAcceptedAt: true, _count: { select: { classroomMembers: true } } },
+    select: { id: true, name: true, email: true, role: true, createdAt: true, trialEndsAt: true, termsAcceptedAt: true, privacyAcceptedAt: true, _count: { select: { classMembers: true } } },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json({
     users: users.map(({ _count, ...user }) => ({
       ...user,
-      classroomCount: _count.classroomMembers,
+      classroomCount: _count.classMembers,
       isCurrentUser: user.id === session.user.id,
     })),
   });

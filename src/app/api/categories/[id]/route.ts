@@ -14,7 +14,7 @@ export async function DELETE(
 ) {
   const session = await getActiveSession();
 
-  if (!session || session.user.role !== "ADMIN") {
+    if (!session || session.user.role?.toUpperCase() !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -47,7 +47,7 @@ export async function PATCH(
   { params }: { params: { id: string } },
 ) {
   const session = await getActiveSession();
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || session.user.role?.toUpperCase() !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

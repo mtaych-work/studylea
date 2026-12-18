@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { CsvImportError, assignExistingStudentsToClassrooms, importStudentsFromCsv } from "@/lib/student-csv";
+import { CsvImportError, assignExistingStudentsToClassrooms, importStudentsFromCsv, StudentImportDuplicateAction } from "@/lib/student-csv";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -17,8 +17,8 @@ async function adminSession() {
   return session?.user.role === "ADMIN" ? session : null;
 }
 
-/** Reads and normalizes classroom IDs from either form values or a JSON array. */
-function parseClassroomIds(values: unknown[]): string[] {
+/** Reads and normalizes class IDs from either form values or a JSON array. */
+function parseClassIds(values: unknown[]): string[] {
   const flat = values.flatMap((value) => (Array.isArray(value) ? value : [value]));
   return Array.from(
     new Set(
@@ -30,17 +30,21 @@ function parseClassroomIds(values: unknown[]): string[] {
   ).slice(0, 200);
 }
 
-/** Reads and normalizes existing student IDs supplied for the assignment confirmation step. */
-function parseStudentIds(value: unknown): string[] {
+/** Reads and normalizes existing student IDs with actions supplied for the assignment confirmation step. */
+function parseStudentActions(value: unknown): { studentId: string; action: "overwrite" | "reject" }[] {
   if (!Array.isArray(value)) return [];
-  return Array.from(
-    new Set(
-      value
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  ).slice(0, 500);
+  return value
+    .filter((item): item is { studentId: string; action: "overwrite" | "reject" } =>
+      typeof item === "object" && item !== null &&
+      typeof item.studentId === "string" &&
+      (item.action === "overwrite" || item.action === "reject")
+    )
+    .map((item) => ({
+      studentId: item.studentId.trim(),
+      action: item.action,
+    }))
+    .filter((item) => item.studentId.length > 0)
+    .slice(0, 500);
 }
 
 export async function POST(request: Request) {
@@ -50,7 +54,7 @@ export async function POST(request: Request) {
   try {
     const contentType = request.headers.get("content-type") || "";
     let csv = "";
-    let classroomIds: string[] = [];
+    let classId: string = "";
 
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
@@ -62,29 +66,26 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "The CSV file must be 2MB or smaller." }, { status: 400 });
       }
       csv = await file.text();
-      classroomIds = parseClassroomIds(form.getAll("classroomIds"));
+      classId = (form.get("classId") || "").toString().trim();
     } else {
       const body = await request.json().catch(() => null);
-      classroomIds = parseClassroomIds([body?.classroomIds]);
+      const classroomIds = parseClassIds([body?.classroomIds]);
+      classId = (body?.classId || "").toString().trim();
 
       // Follow-up confirmation step: assign existing (flagged) students to the
       // selected classrooms without re-uploading or re-importing the CSV.
-      const existingStudentIds = parseStudentIds(body?.existingStudentIds);
-      if (existingStudentIds.length > 0) {
+      // Supports "overwrite" (assign to classes) or "reject" (skip) per student.
+      const studentActions = parseStudentActions(body?.existingStudentActions);
+      if (studentActions.length > 0) {
         if (classroomIds.length === 0) {
           return NextResponse.json({ error: "Choose a class to assign the existing students to." }, { status: 400 });
         }
-        const foundClassrooms = await prisma.classroom.findMany({ where: { id: { in: classroomIds } }, select: { id: true } });
+        const foundClassrooms = await prisma.class.findMany({ where: { id: { in: classroomIds } }, select: { id: true } });
         if (foundClassrooms.length !== classroomIds.length) {
-          return NextResponse.json({ error: "One or more selected classrooms no longer exist." }, { status: 400 });
+          return NextResponse.json({ error: "One or more selected classes no longer exist." }, { status: 400 });
         }
-        const assigned = await assignExistingStudentsToClassrooms(existingStudentIds, classroomIds);
+        const assigned = await assignExistingStudentsToClassrooms(studentActions, classroomIds);
         return NextResponse.json({ success: true, ...assigned });
-      }
-
-      csv = typeof body?.csv === "string" ? body.csv : "";
-      if (Buffer.byteLength(csv, "utf8") > MAX_FILE_BYTES) {
-        return NextResponse.json({ error: "The CSV file must be 2MB or smaller." }, { status: 400 });
       }
     }
 
@@ -92,18 +93,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Choose a CSV file with StudentID and Name columns." }, { status: 400 });
     }
 
-    // Validate classroom selection before importing so no accounts are created
-    // when the admin's selected classrooms have been deleted in the meantime.
-    if (classroomIds.length > 0) {
-      const found = await prisma.classroom.findMany({ where: { id: { in: classroomIds } }, select: { id: true } });
-      if (found.length !== classroomIds.length) {
-        return NextResponse.json({ error: "One or more selected classrooms no longer exist." }, { status: 400 });
-      }
+    // Validate class selection before importing so no accounts are created
+    // when the admin's selected class has been deleted in the meantime.
+    if (!classId) {
+      return NextResponse.json({ error: "Choose a class to import students into." }, { status: 400 });
+    }
+    const foundClass = await prisma.class.findFirst({ where: { id: classId }, select: { id: true } });
+    if (!foundClass) {
+      return NextResponse.json({ error: "Selected class does not exist." }, { status: 400 });
     }
 
     // New CSV rows are created and assigned now; existing records are returned
     // in `duplicates` so the UI can prompt the admin to assign them afterwards.
-    const result = await importStudentsFromCsv(classroomIds, csv);
+    const result = await importStudentsFromCsv(classId, csv);
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof CsvImportError) {

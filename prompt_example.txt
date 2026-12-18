@@ -1,0 +1,25 @@
+I would like to prepare some revision and exercises for my students to prepare them for their upcoming written examination. 
+
+generate a series of questions to be saved in the assigned question bank using json built of structured questions, fill in the blanks, code tracing, code analysis, questions and answers type, questions with different options to choose. The questions must be designed such that the answers expected from students must not be ambiguous and the application is able to discern what the student's entered and they are not required to write open ended responses. 
+
+The topics would be on the subject of data structures and algorithm for beginner learners focusing on :
+1. Asymptotic analysis in particular Big O, time complexity, running time function, worst case analysis, simplifying running time function to derive Big O.
+
+2. binary search and its usage or applications and time complexity analysis. Questions could include code tracing, code analysis and what are in-progress stages state and content value. 
+
+3. linked list and its applications, node basic, reference type, pass by references.
+
+4. insertion sort and its usage or applications and time complexity analysis. Questions could include code tracing, code analysis and what are in-progress stages state and content value. 
+
+5. Queues and its usage or applications and time complexity analysis. Questions could include code tracing, code analysis and what are in-progress stages state and content value. 
+
+6. Stacks and its usage or applications and time complexity analysis. Questions could include code tracing, code analysis and what are in-progress stages state and content value. 
+
+7. Solving of questions that are using binary searching, insertion sort algorithm or using of queues and stacks. 
+
+8. Greedy algorithm and its useage or applications and time complexity analysis. Questions could include code tracing, code analysis and what are in-progress stages state and content value. 
+
+9. Dynamic Programming and its useage or applications and time complexity analysis. Questions could include code tracing, code analysis and what are in-progress stages state and content value.  
+
+10. Programming language that the students are tested on is JavaScript. 
+

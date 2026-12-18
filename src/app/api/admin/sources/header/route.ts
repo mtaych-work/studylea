@@ -18,7 +18,7 @@ function sourceFrom(value: unknown): string {
 
 async function requireAdmin() {
   const session = await getActiveSession();
-  return session && session.user.role === "ADMIN" ? session : null;
+  return session && session.user.role?.toUpperCase() === "ADMIN" ? session : null;
 }
 
 // Returns the source's current shared header so the admin can compare it with a new one.

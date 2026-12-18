@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 /**
  * Returns the active administrator session, or null when the caller is not an admin.
@@ -19,9 +19,11 @@ export async function POST(request: Request, { params }: Context) {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const { id } = await params;
+
   try {
-    const classroom = await prisma.classroom.findUnique({ where: { id: params.id }, select: { id: true } });
-    if (!classroom) return NextResponse.json({ error: "Class not found." }, { status: 404 });
+    const cls = await prisma.class.findUnique({ where: { id }, select: { id: true } });
+    if (!cls) return NextResponse.json({ error: "Class not found." }, { status: 404 });
 
     const body = await request.json();
     const action = body.action;
@@ -29,7 +31,7 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: "Action must be REMOVE or MOVE." }, { status: 400 });
     }
 
-    // Normalize selected membership IDs (these are classroomMember IDs, not user IDs).
+    // Normalize selected membership IDs (these are classMember IDs, not user IDs).
     const rawIds: unknown[] = Array.isArray(body.memberIds) ? body.memberIds : [];
     const memberIds = Array.from(
       new Set(rawIds.filter((id): id is string => typeof id === "string").map((id) => id.trim()).filter(Boolean)),
@@ -38,8 +40,8 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: "Select at least one student." }, { status: 400 });
     }
 
-    const members = await prisma.classroomMember.findMany({
-      where: { classroomId: classroom.id, role: "STUDENT", id: { in: memberIds } },
+    const members = await prisma.classMember.findMany({
+      where: { classId: id, role: "STUDENT", id: { in: memberIds } },
       select: { id: true, userId: true },
     });
     if (members.length === 0) {
@@ -48,20 +50,20 @@ export async function POST(request: Request, { params }: Context) {
 
     if (action === "REMOVE") {
       // Removing from a class deletes only the membership; the student account remains.
-      const result = await prisma.classroomMember.deleteMany({
-        where: { classroomId: classroom.id, role: "STUDENT", id: { in: members.map((member) => member.id) } },
+      const result = await prisma.classMember.deleteMany({
+        where: { classId: id, role: "STUDENT", id: { in: members.map((member) => member.id) } },
       });
       return NextResponse.json({ success: true, action, deleted: result.count });
     }
 
-    const targetClassroomId = typeof body.targetClassroomId === "string" ? body.targetClassroomId.trim() : "";
-    if (!targetClassroomId) {
+    const targetClassId = typeof body.targetClassId === "string" ? body.targetClassId.trim() : "";
+    if (!targetClassId) {
       return NextResponse.json({ error: "Choose a class to move the selected students to." }, { status: 400 });
     }
-    if (targetClassroomId === classroom.id) {
+    if (targetClassId === id) {
       return NextResponse.json({ error: "Choose a different class to move the selected students to." }, { status: 400 });
     }
-    const target = await prisma.classroom.findUnique({ where: { id: targetClassroomId }, select: { id: true } });
+    const target = await prisma.class.findUnique({ where: { id: targetClassId }, select: { id: true } });
     if (!target) {
       return NextResponse.json({ error: "The selected destination class was not found." }, { status: 400 });
     }
@@ -72,16 +74,16 @@ export async function POST(request: Request, { params }: Context) {
     let moved = 0;
     await prisma.$transaction(async (tx) => {
       for (const member of members) {
-        await tx.classroomMember.delete({ where: { id: member.id } });
-        const existing = await tx.classroomMember.findUnique({
-          where: { userId_classroomId: { userId: member.userId, classroomId: target.id } },
+        await tx.classMember.delete({ where: { id: member.id } });
+        const existing = await tx.classMember.findUnique({
+          where: { userId_classId: { userId: member.userId, classId: target.id } },
           select: { id: true },
         });
         if (existing) {
-          await tx.classroomMember.update({ where: { id: existing.id }, data: { status: "ACTIVE" } });
+          await tx.classMember.update({ where: { id: existing.id }, data: { status: "ACTIVE" } });
         } else {
-          await tx.classroomMember.create({
-            data: { userId: member.userId, classroomId: target.id, role: "STUDENT", status: "ACTIVE" },
+          await tx.classMember.create({
+            data: { userId: member.userId, classId: target.id, role: "STUDENT", status: "ACTIVE" },
           });
         }
         moved++;

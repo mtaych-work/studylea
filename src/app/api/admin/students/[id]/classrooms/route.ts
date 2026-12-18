@@ -42,6 +42,8 @@ export async function POST(request: Request, { params }: Context) {
     ).slice(0, 200);
 
     if (classroomIds.length > 0) {
+      // Validate that each classroomId references a valid Classroom linked to a Class
+      // Since this endpoint assigns students to specific classrooms, we check classrooms exist
       const found = await prisma.classroom.findMany({ where: { id: { in: classroomIds } }, select: { id: true } });
       if (found.length !== classroomIds.length) {
         return NextResponse.json({ error: "One or more selected classrooms no longer exist." }, { status: 400 });

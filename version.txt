@@ -12,3 +12,4 @@ Version 0.0.8 - update - Student List supports multi-select checkboxes for bulk 
 Version 0.0.9 - update - Add Student form uses Student ID, Name, auto-generated greyed-out email, and default password 0123.
 Version 0.0.10 - update - Duplicate Student IDs during CSV import or manual add prompt to overwrite existing student or reject the entry; CSV format instructions now show StudentID,Name examples,sync db.
 Version 0.0.11 - update - drop prod neon db, migrate dev schema to prod.
+Version 0.1.0 - update - Tutor role rename, Question & QuestionBank tables, resumable AI question generation, classroom question bank assignments, dedicated student quiz runner with instructions/navigator/timer/marking report & My Activity review, Run Your Own Quiz with topic table/search/filters, and profile font size & type settings.

@@ -1,12 +1,37 @@
 // Change history
+// - 2026-12-18: Upgraded quiz player to support all 6 question formats, randomized server delivery on start, tutor student-view preview, and student practice mode.
 // - 2026-12-17: Added countdown timer and auto-submit when a quiz has an admin-configured time limit.
 // - 2026-12-17: Added interactive quiz player for classroom-assigned quizzes.
 
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { QUESTION_FORMAT_LABELS, gradeQuizQuestion, isQuestionAnswered, pickAndShuffleQuizQuestions, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 
-export type ClassroomQuizQuestion = { prompt: string; options: string[]; correctAnswer: number };
+export type StudentDeliveredQuestion = {
+  id: string;
+  type: QuestionFormat;
+  topic: string;
+  prompt: string;
+  options?: string[];
+  blankCount?: number;
+  leftItems?: string[];
+  rightOptions?: string[];
+  code?: string;
+  language?: string;
+  // Optional fields present in previewMode / practiceMode:
+  correctAnswer?: number;
+  correctAnswers?: number[];
+  blanks?: string[];
+  pairs?: { left: string; right: string }[];
+  expectedAnswer?: string;
+  acceptedKeywords?: string[];
+  explanation?: string;
+};
+
+// Keep backward-compatible export name
+export type ClassroomQuizQuestion = StudentDeliveredQuestion | QuizQuestion;
 
 type Props = {
   quizId: string;
@@ -14,6 +39,12 @@ type Props = {
   description?: string | null;
   questions: ClassroomQuizQuestion[];
   durationMinutes?: number | null;
+  questionCount?: number | null;
+  previewMode?: boolean;
+  practiceMode?: boolean;
+  initialOpen?: boolean;
+  startHref?: string;
+  onClose?: () => void;
 };
 
 function formatTime(seconds: number) {
@@ -22,25 +53,79 @@ function formatTime(seconds: number) {
   return `${minutes}:${String(remainder).padStart(2, "0")}`;
 }
 
-export default function ClassroomQuizPlayer({ quizId, title, description, questions, durationMinutes }: Props) {
-  const [open, setOpen] = useState(false);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+function normalizeToDelivered(q: ClassroomQuizQuestion, idx: number): StudentDeliveredQuestion {
+  const rec = q as QuizQuestion;
+  return {
+    id: rec.id || `q_${idx}`,
+    type: rec.type || "MCQ_SINGLE",
+    topic: rec.topic || "General",
+    prompt: rec.prompt,
+    options: rec.options,
+    blankCount: rec.blanks?.length ?? (rec as StudentDeliveredQuestion).blankCount,
+    leftItems: rec.pairs?.map((p) => p.left) ?? (rec as StudentDeliveredQuestion).leftItems,
+    rightOptions: rec.rightOptions ?? rec.pairs?.map((p) => p.right) ?? (rec as StudentDeliveredQuestion).rightOptions,
+    code: rec.code,
+    language: rec.language,
+    correctAnswer: rec.correctAnswer,
+    correctAnswers: rec.correctAnswers,
+    blanks: rec.blanks,
+    pairs: rec.pairs,
+    expectedAnswer: rec.expectedAnswer,
+    acceptedKeywords: rec.acceptedKeywords,
+    explanation: rec.explanation,
+  };
+}
+
+export default function ClassroomQuizPlayer({
+  quizId,
+  title,
+  description,
+  questions,
+  durationMinutes,
+  questionCount,
+  previewMode = false,
+  practiceMode = false,
+  initialOpen = false,
+  startHref,
+  onClose,
+}: Props) {
+  const [open, setOpen] = useState(initialOpen);
+  const [loadingQuestions, setLoadingQuestions] = useState(false);
+  const [activeQuestions, setActiveQuestions] = useState<StudentDeliveredQuestion[]>(() =>
+    questions.map(normalizeToDelivered),
+  );
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [selectedLeft, setSelectedLeft] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ score: number; totalQuestions: number } | null>(null);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const answersRef = useRef(answers);
+  const activeQuestionsRef = useRef(activeQuestions);
   const submittingRef = useRef(false);
 
   const hasTimeLimit = typeof durationMinutes === "number" && durationMinutes > 0;
+  const displayCount = typeof questionCount === "number" && questionCount > 0
+    ? Math.min(questionCount, questions.length)
+    : questions.length;
 
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
 
   useEffect(() => {
-    if (!open || deadline === null || result) return;
+    activeQuestionsRef.current = activeQuestions;
+  }, [activeQuestions]);
+
+  useEffect(() => {
+    if (previewMode || practiceMode) {
+      setActiveQuestions(questions.map(normalizeToDelivered));
+    }
+  }, [questions, previewMode, practiceMode]);
+
+  useEffect(() => {
+    if (!open || previewMode || deadline === null || result) return;
     const tick = () => {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setRemainingSeconds(remaining);
@@ -52,10 +137,10 @@ export default function ClassroomQuizPlayer({ quizId, title, description, questi
     const interval = setInterval(tick, 500);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, deadline, result]);
+  }, [open, previewMode, deadline, result]);
 
   function startTimer() {
-    if (hasTimeLimit) {
+    if (hasTimeLimit && !previewMode) {
       const seconds = (durationMinutes as number) * 60;
       setDeadline(Date.now() + seconds * 1000);
       setRemainingSeconds(seconds);
@@ -65,26 +150,76 @@ export default function ClassroomQuizPlayer({ quizId, title, description, questi
     }
   }
 
-  async function submitPayload(answersToSubmit: Record<number, number>, timedOut: boolean) {
+  async function loadRandomizedQuestions() {
+    if (previewMode || practiceMode) {
+      const randomized = pickAndShuffleQuizQuestions(questions as QuizQuestion[], questionCount);
+      setActiveQuestions((randomized.length > 0 ? randomized : questions).map(normalizeToDelivered));
+      return true;
+    }
+    setLoadingQuestions(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/classes/quizzes/${quizId}/attempt`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load quiz questions.");
+      const loaded = Array.isArray(data.quiz?.questions) ? data.quiz.questions : [];
+      if (loaded.length === 0) throw new Error("This quiz has no active questions.");
+      setActiveQuestions(loaded.map(normalizeToDelivered));
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load quiz questions.");
+      return false;
+    } finally {
+      setLoadingQuestions(false);
+    }
+  }
+
+  function allAnswered(currentQuestions: StudentDeliveredQuestion[], answerMap: Record<string, unknown>) {
+    return currentQuestions.every((q) => isQuestionAnswered(q as QuizQuestion, answerMap[q.id]));
+  }
+
+  async function submitPayload(answersToSubmit: Record<string, unknown>, timedOut: boolean) {
+    const currentQuestions = activeQuestionsRef.current;
     if (submittingRef.current) return;
-    if (!timedOut && !questions.every((_, index) => typeof answersToSubmit[index] === "number")) {
+    if (!timedOut && !allAnswered(currentQuestions, answersToSubmit)) {
       setError("Answer every question before submitting.");
       return;
     }
+
+    if (previewMode || practiceMode) {
+      const score = currentQuestions.reduce(
+        (total, q) => total + (gradeQuizQuestion(q as QuizQuestion, answersToSubmit[q.id]) ? 1 : 0),
+        0,
+      );
+      setResult({ score, totalQuestions: currentQuestions.length });
+      setDeadline(null);
+      return;
+    }
+
     submittingRef.current = true;
     setBusy(true);
     setError("");
     try {
+      const optionOrders: Record<string, string[]> = {};
+      for (const q of currentQuestions) {
+        if (q.options) optionOrders[q.id] = q.options;
+      }
+
       const response = await fetch(`/api/classes/quizzes/${quizId}/attempt`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: answersToSubmit, timedOut }),
+        body: JSON.stringify({
+          answers: answersToSubmit,
+          questionIds: currentQuestions.map((q) => q.id),
+          optionOrders,
+          timedOut,
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not submit quiz.");
       setResult(data.attempt);
       setDeadline(null);
-      if (timedOut && !questions.every((_, index) => typeof answersToSubmit[index] === "number")) {
+      if (timedOut && !allAnswered(currentQuestions, answersToSubmit)) {
         setError("Time is up. Unanswered questions were marked as incorrect.");
       }
     } catch (err) {
@@ -100,94 +235,277 @@ export default function ClassroomQuizPlayer({ quizId, title, description, questi
     await submitPayload(answers, false);
   }
 
-  function openQuiz() {
+  async function openQuiz() {
     setOpen(true);
     setError("");
-    startTimer();
+    setAnswers({});
+    setSelectedLeft({});
+    setResult(null);
+    const ok = await loadRandomizedQuestions();
+    if (ok) startTimer();
   }
 
-  function retry() {
+  async function retry() {
     setAnswers({});
+    setSelectedLeft({});
     setResult(null);
     setError("");
     submittingRef.current = false;
-    startTimer();
+    const ok = await loadRandomizedQuestions();
+    if (ok) startTimer();
   }
 
   function closeQuiz() {
     setOpen(false);
     setResult(null);
     setAnswers({});
-    setError("");
+    setSelectedLeft({});
     setDeadline(null);
     setRemainingSeconds(null);
-    submittingRef.current = false;
+    setError("");
+    onClose?.();
+  }
+
+  function toggleMultiOption(questionId: string, optionIndex: number) {
+    const current = Array.isArray(answers[questionId]) ? (answers[questionId] as number[]) : [];
+    const next = current.includes(optionIndex)
+      ? current.filter((idx) => idx !== optionIndex)
+      : [...current, optionIndex].sort((a, b) => a - b);
+    setAnswers({ ...answers, [questionId]: next });
+  }
+
+  function updateBlank(questionId: string, blankIdx: number, blankCount: number, value: string) {
+    const current = Array.isArray(answers[questionId])
+      ? [...(answers[questionId] as string[])]
+      : Array.from({ length: blankCount }, () => "");
+    while (current.length < blankCount) current.push("");
+    current[blankIdx] = value;
+    setAnswers({ ...answers, [questionId]: current });
+  }
+
+  function pairLeftToRight(questionId: string, leftItem: string, rightItem: string) {
+    const current = (answers[questionId] && typeof answers[questionId] === "object" && !Array.isArray(answers[questionId]))
+      ? { ...(answers[questionId] as Record<string, string>) }
+      : {};
+    current[leftItem] = rightItem;
+    setAnswers({ ...answers, [questionId]: current });
+    setSelectedLeft({ ...selectedLeft, [questionId]: null });
   }
 
   return (
-    <article className="rounded-2xl border border-slate-200 p-4 dark:border-white/10">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h4 className="font-bold text-navy dark:text-white">{title}</h4>
+          <h3 className="text-base font-extrabold text-navy dark:text-white">{title}</h3>
           {description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{description}</p>}
-          <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {questions.length} {questions.length === 1 ? "question" : "questions"}
-            {hasTimeLimit ? ` · Time limit: ${durationMinutes} ${durationMinutes === 1 ? "minute" : "minutes"}` : " · No time limit"}
+          <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            {displayCount} {displayCount === 1 ? "question" : "questions"}
+            {hasTimeLimit ? ` · ${durationMinutes} min limit` : ""}
+            {previewMode ? " · Student Preview" : practiceMode ? " · Practice Quiz" : ""}
           </p>
         </div>
-        {!open && <button type="button" onClick={openQuiz} className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">Start quiz</button>}
+        {!open ? (
+          startHref && !previewMode && !practiceMode ? (
+            <Link href={startHref} className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">
+              Start Quiz
+            </Link>
+          ) : (
+            <button type="button" onClick={() => void openQuiz()} className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">
+              {previewMode ? "Preview quiz" : "Start quiz"}
+            </button>
+          )
+        ) : (
+          <button type="button" onClick={closeQuiz} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
+            Close
+          </button>
+        )}
       </div>
 
       {open && (
-        <form onSubmit={submit} className="mt-4 border-t border-slate-100 pt-4 dark:border-white/10">
-          {remainingSeconds !== null && !result && (
-            <p className={`mb-3 inline-flex rounded-lg px-3 py-1.5 text-sm font-bold ${remainingSeconds <= 60 ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>
-              Time remaining: {formatTime(remainingSeconds)}
-            </p>
-          )}
-          {questions.length === 0 ? <p className="text-sm text-slate-500">This quiz has no questions yet.</p> : (
-            <ol className="space-y-4">
-              {questions.map((question, questionIndex) => (
-                <li key={questionIndex}>
-                  <p className="text-sm font-bold text-slate-900 dark:text-white">{questionIndex + 1}. {question.prompt}</p>
-                  <div className="mt-2 space-y-1.5">
-                    {question.options.map((option, optionIndex) => (
-                      <label key={optionIndex} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-white/10 dark:text-slate-200">
-                        <input
-                          type="radio"
-                          name={`${quizId}-q-${questionIndex}`}
-                          checked={answers[questionIndex] === optionIndex}
-                          onChange={() => setAnswers((current) => ({ ...current, [questionIndex]: optionIndex }))}
-                          disabled={Boolean(result) || busy}
-                          className="h-4 w-4 text-teal-700"
-                        />
-                        {option}
-                      </label>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-          {result && (
-            <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4">
-              <p className="font-bold text-teal-900">Your score: {result.score} / {result.totalQuestions}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={retry} className="rounded-lg border border-teal-300 px-3 py-1.5 text-xs font-bold text-teal-900 hover:bg-white">Try again</button>
-                <button type="button" onClick={closeQuiz} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-white">Close</button>
+        <div className="mt-5 border-t border-slate-100 pt-5 dark:border-white/10">
+          {loadingQuestions ? (
+            <p className="py-6 text-center text-sm font-semibold text-slate-500 dark:text-slate-300">Preparing randomized questions…</p>
+          ) : result ? (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-300/20 dark:bg-emerald-300/10">
+              <p className="text-lg font-black text-emerald-900 dark:text-emerald-200">
+                Score: {result.score} / {result.totalQuestions}
+              </p>
+              <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
+                {previewMode
+                  ? "Preview score calculated (not saved to student records)."
+                  : practiceMode
+                    ? "Practice quiz completed!"
+                    : "Your progress has been recorded."}
+              </p>
+              {error && <p className="mt-2 text-sm font-semibold text-amber-800 dark:text-amber-200">{error}</p>}
+              <div className="mt-4 flex gap-3">
+                <button type="button" onClick={() => void retry()} className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">Try again</button>
+                <button type="button" onClick={closeQuiz} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">Done</button>
               </div>
             </div>
+          ) : (
+            <form onSubmit={submit} className="space-y-5">
+              {hasTimeLimit && !previewMode && remainingSeconds !== null && (
+                <div className={`flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-bold ${remainingSeconds <= 60 ? "border border-red-200 bg-red-50 text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200" : "border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-200"}`}>
+                  <span>Time remaining</span>
+                  <span className="font-mono text-base">{formatTime(remainingSeconds)}</span>
+                </div>
+              )}
+
+              {activeQuestions.map((question, qIndex) => {
+                const formatLabel = QUESTION_FORMAT_LABELS[question.type] || question.type;
+                return (
+                  <fieldset key={question.id} className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                        {question.topic} · {formatLabel}
+                      </span>
+                    </div>
+                    <legend className="text-sm font-bold text-slate-900 dark:text-white">
+                      {qIndex + 1}. {question.prompt}
+                    </legend>
+
+                    {question.type === "CODE_REVIEW" && question.code && (
+                      <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 text-xs leading-relaxed text-slate-100">
+                        <code>{question.code}</code>
+                      </pre>
+                    )}
+
+                    {(question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && question.options)) && question.options && (
+                      <div className="space-y-2">
+                        {question.options.map((option, oIndex) => (
+                          <label key={oIndex} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
+                            <input
+                              type="radio"
+                              name={`quiz-${quizId}-${question.id}`}
+                              checked={answers[question.id] === oIndex}
+                              onChange={() => setAnswers({ ...answers, [question.id]: oIndex })}
+                              className="h-4 w-4 accent-teal-700"
+                            />
+                            <span>{option}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
+                    {question.type === "MCQ_MULTI" && question.options && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Select all that apply:</p>
+                        {question.options.map((option, oIndex) => {
+                          const selected = Array.isArray(answers[question.id]) && (answers[question.id] as number[]).includes(oIndex);
+                          return (
+                            <label key={oIndex} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={() => toggleMultiOption(question.id, oIndex)}
+                                className="h-4 w-4 rounded accent-teal-700"
+                              />
+                              <span>{option}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {question.type === "FILL_BLANK" && (
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {Array.from({ length: question.blankCount ?? 1 }).map((_, bIdx) => {
+                          const currentVal = Array.isArray(answers[question.id]) ? ((answers[question.id] as string[])[bIdx] ?? "") : "";
+                          return (
+                            <label key={bIdx} className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                              Blank {bIdx + 1}
+                              <input
+                                type="text"
+                                value={currentVal}
+                                onChange={(e) => updateBlank(question.id, bIdx, question.blankCount ?? 1, e.target.value)}
+                                placeholder={`Answer for blank ${bIdx + 1}`}
+                                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                              />
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {question.type === "MATCHING" && question.leftItems && question.rightOptions && (
+                      <div className="space-y-3">
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          Click an item on the left pane, then click its matching item on the right pane:
+                        </p>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <div className="space-y-2">
+                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Left Pane</p>
+                            {question.leftItems.map((leftItem) => {
+                              const currentPair = (answers[question.id] as Record<string, string> | undefined)?.[leftItem];
+                              const isSelected = selectedLeft[question.id] === leftItem;
+                              return (
+                                <button
+                                  key={leftItem}
+                                  type="button"
+                                  onClick={() => setSelectedLeft({ ...selectedLeft, [question.id]: isSelected ? null : leftItem })}
+                                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
+                                    isSelected
+                                      ? "border-teal-600 bg-teal-50 font-bold text-teal-900 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-100"
+                                      : "border-slate-200 bg-white text-slate-800 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+                                  }`}
+                                >
+                                  <span>{leftItem}</span>
+                                  {currentPair && (
+                                    <span className="rounded-lg bg-teal-100 px-2 py-0.5 text-xs font-bold text-teal-800 dark:bg-teal-300/20 dark:text-teal-200">
+                                      → {currentPair}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Right Pane</p>
+                            {question.rightOptions.map((rightItem) => {
+                              const activeLeft = selectedLeft[question.id];
+                              return (
+                                <button
+                                  key={rightItem}
+                                  type="button"
+                                  disabled={!activeLeft}
+                                  onClick={() => activeLeft && pairLeftToRight(question.id, activeLeft, rightItem)}
+                                  className={`w-full rounded-xl border px-3 py-2 text-left text-sm transition ${
+                                    activeLeft
+                                      ? "border-sky-300 bg-white text-slate-800 hover:border-teal-500 hover:bg-teal-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-teal-400/10"
+                                      : "cursor-default border-slate-200 bg-slate-100/70 text-slate-600 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-400"
+                                  }`}
+                                >
+                                  {rightItem}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {(question.type === "SHORT_ANSWER" || (question.type === "CODE_REVIEW" && !question.options)) && (
+                      <textarea
+                        rows={2}
+                        value={typeof answers[question.id] === "string" ? (answers[question.id] as string) : ""}
+                        onChange={(e) => setAnswers({ ...answers, [question.id]: e.target.value })}
+                        placeholder="Type your answer…"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                      />
+                    )}
+                  </fieldset>
+                );
+              })}
+
+              {error && <p className="text-sm font-semibold text-red-700 dark:text-red-300">{error}</p>}
+              <button type="submit" disabled={busy} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+                {busy ? "Submitting…" : previewMode ? "Check preview answers" : "Submit quiz"}
+              </button>
+            </form>
           )}
-          {!result && questions.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="submit" disabled={busy} className="rounded-xl bg-navy px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "Submitting…" : "Submit answers"}</button>
-              <button type="button" onClick={closeQuiz} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700">Cancel</button>
-            </div>
-          )}
-        </form>
+        </div>
       )}
-    </article>
+    </div>
   );
 }

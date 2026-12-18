@@ -1,8 +1,13 @@
 // Change history
 // - 2026-12-17: Added quiz draft generation helpers that seed from lesson quiz content and top up from lesson text.
 
-import type { QuizQuestion } from "@/lib/teacher-classrooms";
-import { normalizeQuizQuestion } from "@/lib/teacher-classrooms";
+import { callActiveLLM } from "@/lib/llm";
+import {
+  QUESTION_FORMATS,
+  normalizeQuizQuestion,
+  type QuestionFormat,
+  type QuizQuestion,
+} from "@/lib/quiz-types";
 
 export type QuizSourceLesson = {
   id: string;
@@ -17,7 +22,7 @@ const STOP_WORDS = new Set([
   "about", "above", "after", "again", "against", "because", "before", "being", "below", "between", "could", "doing",
   "during", "every", "further", "having", "their", "there", "these", "thing", "think", "those", "through", "under",
   "where", "which", "while", "would", "other", "should", "first", "second", "often", "using", "based", "example",
-  "examples", "important", "different", "simple", "process", "learners", "learner", "students", "student", "teacher",
+  "examples", "important", "different", "simple", "process", "learners", "learner", "students", "student", "tutor",
   "lesson", "lessons", "content", "material", "answer", "question", "questions", "following", "correct", "option",
   "options", "supports", "support", "within", "without", "around", "almost", "always", "never", "still", "also",
   "however", "therefore", "instead", "though", "although", "become", "becomes", "makes", "making", "known", "called",
@@ -46,7 +51,7 @@ function normalizeKey(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-/** Reads quiz-type lesson contents and converts them into teacher quiz question shape. */
+/** Reads quiz-type lesson contents and converts them into tutor quiz question shape. */
 export function extractLessonQuizQuestions(lessons: QuizSourceLesson[]): QuizQuestion[] {
   const questions: QuizQuestion[] = [];
   const seen = new Set<string>();
@@ -59,22 +64,25 @@ export function extractLessonQuizQuestions(lessons: QuizSourceLesson[]): QuizQue
         const parsed = JSON.parse(row.content) as Record<string, unknown> | null;
         if (!parsed || typeof parsed !== "object") continue;
         const candidate = {
+          type: "MCQ_SINGLE",
+          topic: lesson.category?.name?.trim() || "General",
+          isActive: true,
           prompt: typeof parsed.prompt === "string" ? parsed.prompt : typeof parsed.question === "string" ? parsed.question : "",
           options: parsed.options,
           correctAnswer: parsed.correctAnswer ?? parsed.answerIndex,
         };
-        const question = normalizeQuizQuestion(candidate);
+        const question = normalizeQuizQuestion(candidate, questions.length);
         if (!question) continue;
         const key = normalizeKey(question.prompt);
         if (seen.has(key)) continue;
         seen.add(key);
-        questions.push({ ...question, sourceLessonTitle: lesson.title } as QuizQuestion & { sourceLessonTitle?: string });
+        questions.push(question);
       } catch {
         // Ignore malformed lesson quiz content.
       }
     }
   }
-  return questions.map(({ prompt, options, correctAnswer }) => ({ prompt, options, correctAnswer }));
+  return questions;
 }
 
 function lessonTextMaterial(lesson: QuizSourceLesson): string[] {
@@ -159,10 +167,13 @@ function fallbackQuestionsFromLessonText(lessons: QuizSourceLesson[], count: num
     if (decoyPool.length < 3) continue;
     const options = shuffleWithSeed([answer, ...decoyPool.slice(0, 3)], prompt);
     const normalized = normalizeQuizQuestion({
+      type: "MCQ_SINGLE",
+      topic: lesson.category?.name?.trim() || "General",
+      isActive: true,
       prompt,
       options,
       correctAnswer: options.findIndex((option) => option === answer),
-    });
+    }, generated.length);
     if (!normalized) continue;
     existingPrompts.add(promptKey);
     generated.push(normalized);
@@ -205,3 +216,173 @@ export function quizSourceLessonsInclude() {
     select: { type: true, content: true, order: true },
   };
 }
+
+function extractJsonArray(raw: string): unknown[] {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  const start = candidate.indexOf("[");
+  const end = candidate.lastIndexOf("]");
+  if (start === -1 || end === -1 || end <= start) return [];
+  try {
+    const parsed = JSON.parse(candidate.slice(start, end + 1)) as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export type LLMQuizGenerationOptions = {
+  topic: string;
+  count: number;
+  formats?: QuestionFormat[];
+  lessons?: QuizSourceLesson[];
+  materials?: { name: string; text: string }[];
+  instructions?: string;
+  existingQuestions?: QuizQuestion[];
+};
+
+/**
+ * Uses the configured active LLM to generate multi-format quiz questions tagged
+ * with the requested topic, falling back to lesson-text extraction if needed.
+ */
+export async function generateQuizQuestionsWithLLM(
+  options: LLMQuizGenerationOptions,
+): Promise<{ questions: QuizQuestion[]; usedLLM: boolean; warning?: string }> {
+  const topic = options.topic.trim() || "General";
+  const target = Math.max(1, Math.min(30, Math.floor(options.count)));
+  const formats: QuestionFormat[] =
+    options.formats && options.formats.length > 0 ? options.formats : ["MCQ_SINGLE"];
+  const lessons = options.lessons ?? [];
+  const attachments = (options.materials ?? []).filter((doc) => doc.text.trim().length > 0);
+
+  const rawSources: { label: string; text: string }[] = [];
+  for (const lesson of lessons) {
+    const text = lessonTextMaterial(lesson).join("\n\n").trim();
+    if (text) rawSources.push({ label: `Lesson: ${lesson.title}`, text });
+  }
+  for (const doc of attachments) {
+    rawSources.push({ label: `Attachment: ${doc.name}`, text: doc.text.trim() });
+  }
+
+  // Allocate a fair character budget per source so every selected lesson and attached file is included.
+  const perSourceLimit = Math.max(1200, Math.floor(14000 / Math.max(1, rawSources.length)));
+  const materialParts = rawSources.map(
+    (src) => `### ${src.label}\n${src.text.slice(0, perSourceLimit)}`,
+  );
+
+  // Build an explicit per-format quota so the LLM covers all selected formats and hits the exact count.
+  const formatQuota = new Map<QuestionFormat, number>();
+  for (let i = 0; i < target; i++) {
+    const fmt = formats[i % formats.length];
+    formatQuota.set(fmt, (formatQuota.get(fmt) ?? 0) + 1);
+  }
+  const quotaSummary = Array.from(formatQuota.entries())
+    .map(([fmt, n]) => `${n} ${fmt}`)
+    .join(", ");
+
+  const systemPrompt = [
+    "You are an expert educational assessment author.",
+    "Return ONLY a valid JSON array of quiz question objects (no prose outside JSON).",
+    `Allowed question types for this request: ${formats.join(", ")}. Do NOT use any other type.`,
+    "Each object MUST include: type, topic, prompt, and the fields for its type:",
+    '- "MCQ_SINGLE": { "type":"MCQ_SINGLE", "topic": string, "prompt": string, "options": [4 strings], "correctAnswer": number (0-based index) }',
+    '- "MCQ_MULTI": { "type":"MCQ_MULTI", "topic": string, "prompt": string, "options": [4 strings], "correctAnswers": number[] (2+ 0-based indices) }',
+    '- "FILL_BLANK": { "type":"FILL_BLANK", "topic": string, "prompt": string (use ___ for each blank), "blanks": string[] (exact expected answer for each blank in order) }',
+    '- "MATCHING": { "type":"MATCHING", "topic": string, "prompt": string, "pairs": [{ "left": string, "right": string }, ...] (3-5 pairs) }',
+    '- "SHORT_ANSWER": { "type":"SHORT_ANSWER", "topic": string, "prompt": string, "expectedAnswer": string, "acceptedKeywords": string[] }',
+    '- "CODE_REVIEW": { "type":"CODE_REVIEW", "topic": string, "prompt": string, "code": string, "language": string, "options": [4 strings], "correctAnswer": number } (or "expectedAnswer" + "acceptedKeywords" for tracing output)',
+    'Optionally include "explanation": string.',
+  ].join("\n");
+
+  const buildUserPrompt = (needed: number, quotaText: string, avoidPrompts: string[]) =>
+    [
+      `Generate EXACTLY ${needed} distinct, high-quality quiz questions for the topic "${topic}".`,
+      `Required format breakdown: ${quotaText}.`,
+      options.instructions?.trim() ? `Tutor prompt / instructions: ${options.instructions.trim()}` : "",
+      avoidPrompts.length > 0 ? `Do NOT repeat these already generated prompts:\n- ${avoidPrompts.slice(-15).join("\n- ")}` : "",
+      materialParts.length > 0
+        ? `Draw questions from ALL ${materialParts.length} source(s) below (${rawSources.map((s) => s.label).join("; ")}):\n\n${materialParts.join("\n\n")}`
+        : `Create self-contained questions appropriate for studying "${topic}".`,
+    ].filter(Boolean).join("\n\n");
+
+  const existingPrompts = new Set(
+    (options.existingQuestions ?? []).map((q) => normalizeKey(q.prompt)),
+  );
+  const allowedFormats = new Set<QuestionFormat>(formats);
+  const collected: QuizQuestion[] = [];
+
+  const collectFromResponse = (rawResponse: string) => {
+    const items = extractJsonArray(rawResponse);
+    for (const item of items) {
+      if (collected.length >= target) break;
+      if (!item || typeof item !== "object") continue;
+      const normalized = normalizeQuizQuestion(
+        { ...(item as Record<string, unknown>), topic, isActive: true },
+        collected.length,
+      );
+      if (!normalized || !allowedFormats.has(normalized.type)) continue;
+      const key = normalizeKey(normalized.prompt);
+      if (existingPrompts.has(key)) continue;
+      existingPrompts.add(key);
+      collected.push(normalized);
+    }
+  };
+
+  try {
+    const firstResponse = await callActiveLLM(
+      systemPrompt,
+      buildUserPrompt(target, quotaSummary, []),
+      6000,
+    );
+    collectFromResponse(firstResponse);
+
+    // If the LLM returned fewer than `target` valid questions, run one top-up pass for the remaining formats.
+    if (collected.length > 0 && collected.length < target) {
+      const remaining = target - collected.length;
+      const haveCounts = new Map<QuestionFormat, number>();
+      for (const q of collected) haveCounts.set(q.type, (haveCounts.get(q.type) ?? 0) + 1);
+      const missingParts: string[] = [];
+      let allocated = 0;
+      for (const [fmt, want] of Array.from(formatQuota.entries())) {
+        const diff = Math.max(0, want - (haveCounts.get(fmt) ?? 0));
+        if (diff > 0) {
+          missingParts.push(`${diff} ${fmt}`);
+          allocated += diff;
+        }
+      }
+      const topUpQuota = allocated === remaining && missingParts.length > 0
+        ? missingParts.join(", ")
+        : `${remaining} across ${formats.join(", ")}`;
+
+      const secondResponse = await callActiveLLM(
+        systemPrompt,
+        buildUserPrompt(remaining, topUpQuota, collected.map((q) => q.prompt)),
+        6000,
+      );
+      collectFromResponse(secondResponse);
+    }
+
+    if (collected.length > 0) {
+      return { questions: collected.slice(0, target), usedLLM: true };
+    }
+  } catch (err) {
+    const warning = err instanceof Error ? err.message : "LLM generation failed; used lesson fallback.";
+    if (lessons.length > 0) {
+      const fallback = generateQuizQuestionsFromLessons(lessons, target, options.existingQuestions)
+        .map((q) => ({ ...q, topic }));
+      return { questions: fallback, usedLLM: false, warning };
+    }
+    return { questions: [], usedLLM: false, warning };
+  }
+
+  if (lessons.length > 0) {
+    const fallback = generateQuizQuestionsFromLessons(lessons, target, options.existingQuestions)
+      .map((q) => ({ ...q, topic }));
+    return { questions: fallback, usedLLM: false };
+  }
+
+  return { questions: collected, usedLLM: false };
+}
+
+export { QUESTION_FORMATS };

@@ -33,7 +33,7 @@ export async function PATCH(req: Request, { params }: Context) {
       data.email = email;
     }
     if (body.role !== undefined) {
-      if (body.role !== "STUDENT" && body.role !== "ADMIN" && body.role !=="TEACHER") return NextResponse.json({ error: "Role must be TEACHER, STUDENT or ADMIN" }, { status: 400 });
+      if (body.role !== "STUDENT" && body.role !== "ADMIN" && body.role !== "TUTOR") return NextResponse.json({ error: "Role must be TUTOR, STUDENT or ADMIN" }, { status: 400 });
       if (params.id === session.user.id && body.role !== "ADMIN") {
         return NextResponse.json({ error: "You cannot remove your own admin access" }, { status: 400 });
       }
@@ -78,9 +78,9 @@ export async function DELETE(_req: Request, { params }: Context) {
       return NextResponse.json({ error: "At least one admin account must remain" }, { status: 400 });
     }
     // A student account may only be deleted by an admin once the student has no
-    // classroom memberships left (including blocked memberships) in any teacher's classroom.
+    // classroom memberships left (including blocked memberships) in any tutor's classroom.
     if (user.role === "STUDENT") {
-      const classroomCount = await prisma.classroomMember.count({ where: { userId: user.id } });
+      const classroomCount = await prisma.classMember.count({ where: { userId: user.id } });
       if (classroomCount > 0) {
         return NextResponse.json(
           {

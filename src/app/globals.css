@@ -30,14 +30,30 @@
 
 /* Keep browser-owned surfaces (overscroll, form controls and mobile chrome)
    aligned with the active theme as well as the app canvas. */
-html { background: var(--background); }
+html { background: var(--background); scroll-behavior: smooth; }
 
-html { scroll-behavior: smooth; }
+html[data-font-size="sm"] { font-size: 14px; }
+html[data-font-size="md"] { font-size: 16px; }
+html[data-font-size="lg"] { font-size: 18px; }
+html[data-font-size="xl"] { font-size: 20px; }
 
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+html[data-font-family="sans"] body {
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+html[data-font-family="readable"] body {
+  font-family: Verdana, "Segoe UI", Tahoma, sans-serif;
+}
+html[data-font-family="serif"] body {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+}
+html[data-font-family="mono"] body {
+  font-family: var(--font-geist-mono), Consolas, "Courier New", monospace;
 }
 
 ::selection { background: rgb(20 184 166 / 0.28); }

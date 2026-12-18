@@ -17,7 +17,7 @@ model User {
   studentId          String?   @unique // login ID for school-managed student accounts (imported by teachers)
   name               String?
   password           String
-  role               String    @default("STUDENT") // STUDENT | TEACHER | ADMIN
+  role               String    @default("STUDENT") // STUDENT | TUTOR | ADMIN
   mustChangePassword Boolean   @default(false) // true for teacher-created student accounts using a default password
   interests          String    @default("[]") // JSON array of preferred category ids
   recommendationMode String    @default("INTERESTS") // INTERESTS | RANDOM
@@ -39,24 +39,35 @@ model User {
   classroomMembers  ClassroomMember[]  @relation("ClassroomMemberUser")
   createdQuizzes    Quiz[]             @relation("QuizCreated")
   classroomQuizAttempts ClassroomQuizAttempt[]
+  classMembers      ClassMember[]      @relation("ClassMemberUser")
+  createdQuestionBanks  QuestionBank[]            @relation("QuestionBankCreated")
+  questionGenDrafts     QuestionGenerationDraft[] @relation("QuestionGenDraftUser")
+  studentCustomQuizzes  StudentCustomQuiz[]       @relation("StudentCustomQuizUser")
+  customQuizAttempts    StudentCustomQuizAttempt[]
 }
 
 model Classroom {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  subject     String // e.g., "Math", "Science", "History"
-  gradeRange  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+  subject         String // e.g., "Math", "Science", "History"
+  gradeRange      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   createdBy   User   @relation("ClassroomCreated", fields: [createdById], references: [id], onDelete: Cascade)
   createdById String
 
+  // The Class this classroom belongs to (nullable FK)
+  classId         String?   // nullable FK to Class; null for legacy rows
+  Class           Class?    @relation("ClassroomClass", fields: [classId], references: [id], onDelete: SetNull)
+
   members  ClassroomMember[]
   subjects Subject[]
-  lessons  ClassroomLesson[]
-  quizzes  ClassroomQuiz[]
+  lessons              ClassroomLesson[]
+  quizzes              ClassroomQuiz[]
+  questionBanks        ClassroomQuestionBank[]
+  studentCustomQuizzes StudentCustomQuiz[]     @relation("StudentCustomQuizClassroom")
 
   @@index([createdById])
 }
@@ -81,6 +92,8 @@ model Quiz {
   description     String?
   questions       Json
   durationMinutes Int? // time limit in minutes; null means no limit
+  questionCount   Int? // total questions to pick per attempt; null means all active
+  topicCounts     Json? // optional { [topic]: count } per-topic question counts
   status          String   @default("PUBLISHED") // PUBLISHED | GENERATED (awaiting admin review)
   createdBy       User     @relation("QuizCreated", fields: [createdById], references: [id], onDelete: Cascade)
   createdById     String
@@ -90,9 +103,109 @@ model Quiz {
   classrooms     ClassroomQuiz[]
   attempts       ClassroomQuizAttempt[]
   sourceLessons  QuizLesson[]
+  questionBanks  QuizQuestionBank[]
 
   @@index([createdById])
   @@index([status])
+}
+
+// Reusable question bank organized by module code (e.g. Classroom.subject).
+model QuestionBank {
+  id            String     @id @default(cuid())
+  name          String
+  moduleCode    String
+  description   String?
+  questions     Json       @default("[]") // Legacy JSON column kept for migration fallback
+  questionItems Question[]
+  createdBy     User       @relation("QuestionBankCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById   String
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  quizzes     QuizQuestionBank[]
+  classrooms  ClassroomQuestionBank[]
+
+  @@index([createdById])
+  @@index([moduleCode])
+}
+
+// Assigns a QuestionBank directly to a Classroom so students can access it for custom quizzes.
+model ClassroomQuestionBank {
+  id             String       @id @default(cuid())
+  classroom      Classroom    @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId    String
+  questionBank   QuestionBank @relation(fields: [questionBankId], references: [id], onDelete: Cascade)
+  questionBankId String
+  isActive       Boolean      @default(true)
+  assignedAt     DateTime     @default(now())
+
+  @@unique([classroomId, questionBankId])
+  @@index([questionBankId])
+}
+
+// Individual question stored in its own table and associated with a QuestionBank.
+model Question {
+  id               String       @id @default(cuid())
+  questionBank     QuestionBank @relation(fields: [questionBankId], references: [id], onDelete: Cascade)
+  questionBankId   String
+  type             String       // MCQ_SINGLE | MCQ_MULTI | FILL_BLANK | MATCHING | SHORT_ANSWER | CODE_REVIEW
+  topic            String       @default("General")
+  isActive         Boolean      @default(true)
+  status           String       @default("PUBLISHED") // PUBLISHED | DRAFT
+  prompt           String
+  options          Json?
+  correctAnswer    Int?
+  correctAnswers   Json?
+  blanks           Json?
+  pairs            Json?
+  expectedAnswer   String?
+  acceptedKeywords Json?
+  code             String?
+  language         String?
+  explanation      String?
+  sortOrder        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([questionBankId, sortOrder])
+  @@index([questionBankId, topic])
+}
+
+// Associates a Quiz with one or more QuestionBanks it draws questions from.
+model QuizQuestionBank {
+  id             String       @id @default(cuid())
+  quiz           Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId         String
+  questionBank   QuestionBank @relation(fields: [questionBankId], references: [id], onDelete: Cascade)
+  questionBankId String
+  addedAt        DateTime     @default(now())
+
+  @@unique([quizId, questionBankId])
+  @@index([questionBankId])
+}
+
+// Persists in-progress AI question generation and unreviewed questions in the review queue.
+model QuestionGenerationDraft {
+  id             String   @id @default(cuid())
+  createdBy      User     @relation("QuestionGenDraftUser", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById    String
+  questionBankId String?
+  moduleCode     String
+  bankName       String?
+  topic          String
+  prompt         String?
+  formats        Json     @default("[]")
+  targetCount    Int
+  generatedCount Int      @default(0)
+  status         String   @default("IN_PROGRESS") // IN_PROGRESS | READY_FOR_REVIEW | COMPLETED
+  reviewItems    Json     @default("[]")
+  lessonIds      Json     @default("[]")
+  sourceText     String?
+  lastError      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([createdById, status])
 }
 
 // Links a generated quiz draft to the lessons the teacher selected for generation.
@@ -109,12 +222,15 @@ model QuizLesson {
 
 // Makes a quiz available to a classroom.
 model ClassroomQuiz {
-  id          String    @id @default(cuid())
-  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  classroomId String
-  quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  quizId      String
-  assignedAt  DateTime  @default(now())
+  id             String    @id @default(cuid())
+  classroom      Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId    String
+  quiz           Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId         String
+  isActive       Boolean   @default(true)
+  availableFrom  DateTime?
+  availableUntil DateTime?
+  assignedAt     DateTime  @default(now())
 
   @@unique([classroomId, quizId])
   @@index([quizId])
@@ -128,9 +244,44 @@ model ClassroomQuizAttempt {
   userId         String
   score          Int
   totalQuestions Int
+  details        Json?    // Stores { timedOut, questionResults: [...] } for result report & My Activity review
   completedAt    DateTime @default(now())
 
   @@index([userId, quizId])
+}
+
+model StudentCustomQuiz {
+  id              String                     @id @default(cuid())
+  user            User                       @relation("StudentCustomQuizUser", fields: [userId], references: [id], onDelete: Cascade)
+  userId          String
+  classroom       Classroom                  @relation("StudentCustomQuizClassroom", fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId     String
+  questionBankId  String?
+  title           String
+  topics          Json                       @default("[]") // string[]
+  formats         Json                       @default("[]") // QuestionFormat[]
+  questionCount   Int                        @default(10)
+  durationMinutes Int?
+  questions       Json                       @default("[]") // QuizQuestion[]
+  attempts        StudentCustomQuizAttempt[]
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+
+  @@index([userId, classroomId])
+}
+
+model StudentCustomQuizAttempt {
+  id             String            @id @default(cuid())
+  customQuiz     StudentCustomQuiz @relation(fields: [customQuizId], references: [id], onDelete: Cascade)
+  customQuizId   String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  score          Int
+  totalQuestions Int
+  details        Json?
+  completedAt    DateTime          @default(now())
+
+  @@index([userId, customQuizId])
 }
 
 model ClassroomMember {
@@ -139,7 +290,7 @@ model ClassroomMember {
   userId      String
   classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
   classroomId String
-  role        String // TEACHER_ASSISTANT | TEACHER | STUDENT
+  role        String // TUTOR_ASSISTANT | TUTOR | STUDENT
   status      String // ACTIVE | BLOCKED
   joinedAt    DateTime  @default(now())
 
@@ -480,3 +631,28 @@ model ChallengeAttempt {
 
   @@index([userId, answeredAt])
 }
+
+  // A "class" holds the list of students (ClassMember rows) and is the parent of classrooms.
+  model Class {
+    id          String   @id @default(cuid())
+    name        String
+    description String?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    members     ClassMember[] @relation("ClassMemberClass")
+    classrooms Classroom[]     @relation("ClassroomClass")
+  }
+
+  model ClassMember {
+    id       String   @id @default(cuid())
+    user     User    @relation("ClassMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+    userId   String
+    class    Class   @relation("ClassMemberClass", fields: [classId], references: [id], onDelete: Cascade)
+    classId  String
+    role     String // TUTOR_ASSISTANT | TUTOR | STUDENT
+    status   String // ACTIVE | BLOCKED
+    joinedAt DateTime @default(now())
+
+    @@unique([userId, classId])
+  }

@@ -4,7 +4,7 @@
  * - 2026-12-12: Lesson list responses include the book's author field.
  */
 import { getActiveSession } from "@/lib/account-access";
-import { visibleLessonsWhere } from "@/lib/teacher-classrooms";
+import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 export async function GET() {
@@ -13,9 +13,9 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const where = session.user.role === "ADMIN"
+  const where = session.user.role?.toUpperCase() === "ADMIN"
     ? {}
-    : session.user.role === "STUDENT"
+      : session.user.role?.toUpperCase() === "STUDENT"
       ? visibleLessonsWhere(session.user.id)
       : { isPublished: true };
 
@@ -37,7 +37,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const session = await getActiveSession();
 
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || session.user.role?.toUpperCase() !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

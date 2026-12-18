@@ -13,7 +13,7 @@ import { bookReferenceWithAuthors } from "@/lib/book-author";
 export async function POST(req: Request) {
   const session = await getActiveSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (session.user.role === "ADMIN") return NextResponse.json({ error: "Admins cannot submit learner course requests." }, { status: 403 });
+  if (session.user.role?.toUpperCase() === "ADMIN") return NextResponse.json({ error: "Admins cannot submit learner course requests." }, { status: 403 });
 
   try {
     const body = await req.json();

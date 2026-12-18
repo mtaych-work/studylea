@@ -25,9 +25,9 @@ export default function HomePage() {
           <p className="font-black uppercase tracking-widest text-aqua">Learn with purpose</p>
           <h1 className="mt-3 text-5xl font-black dark:text-white leading-tight">
 <span className="text-teal-400 dark:text-teal-200">study</span>
-<span className="text-teal-700 dark:text-teal-600">lea</span> : Lessons prepared by teachers. Learning measured clearly.
+<span className="text-teal-700 dark:text-teal-600">lea</span> : Lessons prepared by tutors. Learning measured clearly.
 </h1>
-          <p className="mt-5 max-w-xl text-lg dark:text-slate-300">A free tool for teachers and students to share short lessons, track learning progress, and build knowledge together.</p>
+          <p className="mt-5 max-w-xl text-lg dark:text-slate-300">A free tool for tutors and students to share short lessons, track learning progress, and build knowledge together.</p>
           <div className="mt-8 flex gap-3">
             <Link href="/register" className="rounded-xl bg-teal-600 px-6 py-3 font-bold text-white">Get started</Link>
                         <Link href="/support" className="rounded-xl border border-teal-300 bg-white px-6 py-3 font-bold text-teal-800 dark:text-teal-200">Support</Link>
@@ -44,7 +44,7 @@ export default function HomePage() {
       </section>
       <footer className="border-t border-slate-200 px-6 py-6 text-center text-sm dark:text-slate-400">
               <span className="font-bold dark:text-white">StudyLea</span>
-              <span className="dark:text-slate-300">Free tool for teachers and students</span>
+              <span className="dark:text-slate-300">Free tool for tutors and students</span>
               <div className="mt-2 inline-flex gap-2">
                 <Link href="/terms" className="underline dark:text-slate-400">Terms of Use</Link>
                 <Link href="/privacy" className="underline dark:text-slate-400">Privacy Policy</Link>

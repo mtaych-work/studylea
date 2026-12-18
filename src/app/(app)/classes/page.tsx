@@ -26,8 +26,18 @@ export default async function ClassesPage() {
       classroom: {
         include: {
           _count: { select: { lessons: true } },
-          // Only published quizzes are visible to students, so count those only.
-          quizzes: { where: { quiz: { status: "PUBLISHED" } }, select: { id: true } },
+          // Only active, available, published quizzes are visible to students, so count those only.
+          quizzes: {
+            where: {
+              isActive: true,
+              AND: [
+                { OR: [{ availableFrom: null }, { availableFrom: { lte: new Date() } }] },
+                { OR: [{ availableUntil: null }, { availableUntil: { gte: new Date() } }] },
+              ],
+              quiz: { status: "PUBLISHED" },
+            },
+            select: { id: true },
+          },
         },
       },
     },
@@ -57,7 +67,7 @@ export default async function ClassesPage() {
 
         {memberships.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
-            You are not registered in any modules yet. Your teacher will add you to a module.
+            You are not registered in any modules yet. Your tutor will add you to a module.
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

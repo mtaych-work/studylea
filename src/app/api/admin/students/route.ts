@@ -5,8 +5,8 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getActiveSession, newLearnerTrialEndsAt } from "@/lib/account-access";
-import { DEFAULT_STUDENT_PASSWORD } from "@/lib/teacher-classrooms";
 import { studentPlaceholderEmail } from "@/lib/student-csv";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/tutor-classrooms";
 
 /**
  * Returns the active administrator session, or null when the request is not
@@ -18,10 +18,10 @@ async function adminSession() {
 }
 
 /**
- * Normalizes a list of classroom IDs supplied by the admin UI.
+ * Normalizes a list of class IDs supplied by the admin UI.
  * Keeps only non-empty strings, removes duplicates, and caps the list size.
  */
-function parseClassroomIds(value: unknown): string[] {
+function parseClassIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return Array.from(
     new Set(
@@ -37,46 +37,29 @@ export async function GET() {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [students, classrooms] = await Promise.all([
-    // Student accounts carry their classroom memberships so the admin UI can
-    // show each student's classes and guard deletion while memberships remain.
-    prisma.user.findMany({
-      where: { role: "STUDENT" },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        studentId: true,
-        mustChangePassword: true,
-        createdAt: true,
-        classroomMembers: {
-          include: {
-            classroom: {
-              select: {
-                id: true,
-                name: true,
-                subject: true,
-                createdBy: { select: { name: true, email: true } },
-              },
+  const students = await prisma.user.findMany({
+    where: { role: "STUDENT" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      studentId: true,
+      mustChangePassword: true,
+      createdAt: true,
+      classMembers: {
+        include: {
+          class: {
+            select: {
+              id: true,
+              name: true,
             },
           },
-          orderBy: { joinedAt: "asc" },
         },
+        orderBy: { joinedAt: "asc" },
       },
-      orderBy: [{ name: "asc" }, { createdAt: "desc" }],
-    }),
-    // Every classroom across all teachers is available for admin assignment.
-    prisma.classroom.findMany({
-      select: {
-        id: true,
-        name: true,
-        subject: true,
-        createdBy: { select: { name: true, email: true } },
-        _count: { select: { members: true } },
-      },
-      orderBy: [{ subject: "asc" }, { name: "asc" }],
-    }),
-  ]);
+    },
+    orderBy: [{ name: "asc" }, { createdAt: "desc" }],
+  });
 
   return NextResponse.json({
     students: students.map((student) => ({
@@ -86,14 +69,13 @@ export async function GET() {
       studentId: student.studentId,
       mustChangePassword: student.mustChangePassword,
       createdAt: student.createdAt,
-      memberships: student.classroomMembers.map((member) => ({
+      memberships: student.classMembers.map((member) => ({
         id: member.id,
-        classroomId: member.classroomId,
+        classId: member.classId,
         status: member.status,
-        classroom: member.classroom,
+        class: member.class,
       })),
     })),
-    classrooms,
   });
 }
 
@@ -105,8 +87,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const studentId = typeof body.studentId === "string" ? body.studentId.trim() : "";
-    const suppliedPassword = typeof body.password === "string" ? body.password : "";
-    const classroomIds = parseClassroomIds(body.classroomIds);
+    const suppliedPassword = typeof body.password === "string" && body.password.trim() ? body.password : "";
+    const classIds = parseClassIds(body.classIds ?? body.classids ?? body.classroomIds);
     const duplicateAction = body.duplicateAction === "overwrite" || body.duplicateAction === "reject"
       ? body.duplicateAction
       : undefined;
@@ -120,15 +102,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Password must be between 6 and 128 characters." }, { status: 400 });
     }
 
-    // Make sure every requested classroom exists before creating the account so
+    // Make sure every requested class exists before creating the account so
     // the transaction cannot fail halfway through assigning memberships.
-    if (classroomIds.length > 0) {
-      const foundClassrooms = await prisma.classroom.findMany({
-        where: { id: { in: classroomIds } },
+    // The classIds refer to Class entities, so we verify each class exists.
+    if (classIds.length > 0) {
+      // Verify each class exists
+      const foundClasses = await prisma.class.findMany({
+        where: { id: { in: classIds } },
         select: { id: true },
       });
-      if (foundClassrooms.length !== classroomIds.length) {
-        return NextResponse.json({ error: "One or more selected classrooms no longer exist." }, { status: 400 });
+      if (foundClasses.length !== classIds.length) {
+        return NextResponse.json({ error: "One or more selected classes do not exist." }, { status: 400 });
       }
     }
 
@@ -214,15 +198,15 @@ export async function POST(request: Request) {
         createdAccount = true;
       }
 
-      // Assign the student to every selected classroom, preserving existing memberships.
-      for (const classroomId of classroomIds) {
-        const membership = await tx.classroomMember.findUnique({
-          where: { userId_classroomId: { userId: userId as string, classroomId } },
+      // Assign the student to every selected class, preserving existing memberships.
+      for (const classId of classIds) {
+        const membership = await tx.classMember.findUnique({
+          where: { userId_classId: { userId: userId as string, classId } },
           select: { id: true },
         });
         if (!membership) {
-          await tx.classroomMember.create({
-            data: { userId: userId as string, classroomId, role: "STUDENT", status: "ACTIVE" },
+          await tx.classMember.create({
+            data: { userId: userId as string, classId, role: "STUDENT", status: "ACTIVE" },
           });
         }
       }

@@ -32,7 +32,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
     ? { OR: [{ lesson: moduleLessonsWhere(params.id) }, { lessonId: null, categoryId: { in: categoryIds } }] }
     : { lesson: moduleLessonsWhere(params.id) };
 
-  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, challengesAnswered, challengesCorrect] = await Promise.all([
+  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, customQuizAttempts, challengesAnswered, challengesCorrect] = await Promise.all([
     prisma.progress.findMany({
       where: { userId: session.user.id, lesson: moduleLessonsWhere(params.id) },
       include: { lesson: { include: { category: { select: { name: true } } } } },
@@ -56,7 +56,29 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
         userId: session.user.id,
         quiz: { status: "PUBLISHED", classrooms: { some: { classroomId: params.id } } },
       },
-      select: { quizId: true, score: true, totalQuestions: true, quiz: { select: { title: true } } },
+      select: {
+        id: true,
+        quizId: true,
+        score: true,
+        totalQuestions: true,
+        completedAt: true,
+        quiz: { select: { title: true } },
+      },
+      orderBy: { completedAt: "desc" },
+    }),
+    prisma.studentCustomQuizAttempt.findMany({
+      where: {
+        userId: session.user.id,
+        customQuiz: { classroomId: params.id },
+      },
+      select: {
+        id: true,
+        customQuizId: true,
+        score: true,
+        totalQuestions: true,
+        completedAt: true,
+        customQuiz: { select: { title: true } },
+      },
       orderBy: { completedAt: "desc" },
     }),
     prisma.challengeAttempt.count({
@@ -85,14 +107,16 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
   }
   const lessonQuizList = Array.from(lessonQuizBests.entries());
 
-  // One best score per module classroom quiz.
-  const classroomQuizBests = new Map<string, { title: string; score: number; totalQuestions: number; attempts: number }>();
+  // One best score per module classroom quiz, keeping the latest attemptId for report review.
+  const classroomQuizBests = new Map<string, { quizId: string; latestAttemptId: string; title: string; score: number; totalQuestions: number; attempts: number }>();
   for (const attempt of classroomQuizAttempts) {
     const previous = classroomQuizBests.get(attempt.quizId);
     const best = previous && previous.score * attempt.totalQuestions >= attempt.score * previous.totalQuestions
       ? previous
       : { score: attempt.score, totalQuestions: attempt.totalQuestions };
     classroomQuizBests.set(attempt.quizId, {
+      quizId: attempt.quizId,
+      latestAttemptId: previous?.latestAttemptId ?? attempt.id,
       title: attempt.quiz.title,
       ...best,
       attempts: (previous?.attempts ?? 0) + 1,
@@ -100,7 +124,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
   }
   const classroomQuizList = Array.from(classroomQuizBests.values());
   const quizCompletedCount = lessonQuizList.length + classroomQuizList.length;
-  const quizAttemptCount = quizAttempts.length + classroomQuizAttempts.length;
+  const quizAttemptCount = quizAttempts.length + classroomQuizAttempts.length + customQuizAttempts.length;
   const accuracy = challengesAnswered ? Math.round((challengesCorrect / challengesAnswered) * 100) : 0;
 
   return (
@@ -150,7 +174,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
           <ClipboardCheck className="h-5 w-5 text-violet-700 dark:text-violet-300" />
           <h2 className="text-xl font-black text-gray-900 dark:text-white">Quiz scores</h2>
         </div>
-        {lessonQuizList.length || classroomQuizList.length ? (
+        {lessonQuizList.length || classroomQuizList.length || customQuizAttempts.length ? (
           <div className="space-y-6">
             {lessonQuizList.length > 0 && (
               <div className="divide-y divide-gray-100 dark:divide-white/10">
@@ -170,16 +194,84 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
             {classroomQuizList.length > 0 && (
               <div className="divide-y divide-gray-100 dark:divide-white/10">
                 {classroomQuizList.map((quiz) => (
-                  <div key={quiz.title} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                  <div key={quiz.quizId} className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-gray-900 dark:text-white">
-                        <Link className="underline underline-offset-2" href={`/classes/${classroom.id}`}>{quiz.title}</Link>
+                        <Link className="underline underline-offset-2" href={`/classes/${classroom.id}/activity/quizzes/${quiz.latestAttemptId}`}>{quiz.title}</Link>
                       </p>
                       <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">Module quiz · best of {quiz.attempts} {quiz.attempts === 1 ? "attempt" : "attempts"}</p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-violet-300 px-3 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{quiz.score}/{quiz.totalQuestions}</span>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/classes/${classroom.id}/activity/quizzes/${quiz.latestAttemptId}`}
+                        className="rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-xs font-bold text-violet-900 hover:bg-violet-50 dark:border-white/15 dark:bg-slate-900 dark:text-violet-200"
+                      >
+                        Review report
+                      </Link>
+                      <span className="shrink-0 rounded-full bg-violet-300 px-3 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{quiz.score}/{quiz.totalQuestions}</span>
+                    </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {classroomQuizAttempts.length > 0 && (
+              <div className="border-t border-violet-300/60 pt-4 dark:border-white/10">
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-violet-900 dark:text-violet-200">
+                  All recent quiz attempts
+                </p>
+                <div className="divide-y divide-gray-100 dark:divide-white/10">
+                  {classroomQuizAttempts.slice(0, 10).map((attempt) => (
+                    <div key={attempt.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-gray-900 dark:text-white">{attempt.quiz.title}</span>
+                        <span className="ml-2 text-xs text-gray-600 dark:text-slate-400">
+                          {new Date(attempt.completedAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-violet-900 dark:text-violet-200">
+                          {attempt.score}/{attempt.totalQuestions}
+                        </span>
+                        <Link
+                          href={`/classes/${classroom.id}/activity/quizzes/${attempt.id}`}
+                          className="rounded-lg bg-violet-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-violet-800"
+                        >
+                          View report
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {customQuizAttempts.length > 0 && (
+              <div className="border-t border-violet-300/60 pt-4 dark:border-white/10">
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-violet-900 dark:text-violet-200">
+                  Custom practice quiz attempts
+                </p>
+                <div className="divide-y divide-gray-100 dark:divide-white/10">
+                  {customQuizAttempts.slice(0, 10).map((attempt) => (
+                    <div key={attempt.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-gray-900 dark:text-white">{attempt.customQuiz.title}</span>
+                        <span className="ml-2 text-xs text-gray-600 dark:text-slate-400">
+                          {new Date(attempt.completedAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-violet-900 dark:text-violet-200">
+                          {attempt.score}/{attempt.totalQuestions}
+                        </span>
+                        <Link
+                          href={`/classes/${classroom.id}/activity/custom-quizzes/${attempt.id}`}
+                          className="rounded-lg bg-violet-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-violet-800"
+                        >
+                          View report
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

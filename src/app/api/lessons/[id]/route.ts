@@ -13,7 +13,7 @@ import prisma from "@/lib/prisma";
 import { moveLessonToTrash } from "@/lib/lesson-trash";
 import { brainBreakInclude, toQuickChallenge } from "@/lib/brain-breaks";
 import { moveChallengesIfCategoryEmptied } from "@/lib/challenge-moves";
-import { visibleLessonsWhere } from "@/lib/teacher-classrooms";
+import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
 
 /** Prompt drafts are admin-only working text, so learners never receive them. */
 function withoutPromptDrafts<T extends { headerPromptDraft?: string | null; visualPromptDraft?: string | null }>(lesson: T): Omit<T, "headerPromptDraft" | "visualPromptDraft"> {
@@ -44,13 +44,13 @@ export async function GET(
     },
   });
 
-  const isAdmin = session.user.role === "ADMIN";
+  const isAdmin = session.user.role?.toUpperCase() === "ADMIN";
   if (!lesson || (!lesson.isPublished && !isAdmin)) {
     return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
   }
 
   // A lesson assigned to classrooms is only readable by students in one of those active classrooms.
-  if (session.user.role === "STUDENT") {
+  if (session.user.role?.toUpperCase() === "STUDENT") {
     const assignment = await prisma.classroomLesson.findFirst({ where: { lessonId: lesson.id }, select: { id: true } });
     if (assignment) {
       const allowed = await prisma.classroomLesson.findFirst({
@@ -69,19 +69,19 @@ export async function GET(
   // lessons then become the pool for next-lesson and learning-path progress.
   let moduleLessonIds: string[] | null = null;
   if (requestedModuleId) {
-    if (session.user.role === "STUDENT") {
-      const moduleMembership = await prisma.classroomMember.findFirst({
-        where: { classroomId: requestedModuleId, userId: session.user.id, status: "ACTIVE" },
+    if (session.user.role?.toUpperCase() === "STUDENT") {
+      const moduleMembership = await prisma.classMember.findFirst({
+        where: { classId: requestedModuleId, userId: session.user.id, status: "ACTIVE" },
         select: { id: true },
       });
       if (!moduleMembership) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
     const moduleLessons = await prisma.classroomLesson.findMany({
-      where: { classroomId: requestedModuleId, lesson: { isPublished: true } },
+      where: { classroom: { classId: requestedModuleId }, lesson: { isPublished: true } },
       select: { lessonId: true },
     });
     moduleLessonIds = moduleLessons.map((row) => row.lessonId);
-    if (session.user.role === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
+        if (session.user.role?.toUpperCase() === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
       return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
   }

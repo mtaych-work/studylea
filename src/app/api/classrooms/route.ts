@@ -1,5 +1,5 @@
 // Change history
-// - 2026-12-15: Added teacher-only classroom creation and management.
+// - 2026-12-15: Added tutor-only classroom creation and management.
 // - 2026-12-17: Added PUT (edit name/description/subject/gradeRange) and DELETE (remove classroom) support.
 // - 2026-12-17: Added Classroom Member CRUD & Block endpoints.
 // - 2026-12-17: Changed subject/member listing to use POST instead of GET to avoid exposing parameters in URLs.
@@ -12,8 +12,8 @@ import prisma from "@/lib/prisma";
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
-  if (session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+    if (session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
   const classrooms = await prisma.classroom.findMany({
     where: { createdById: session.user.id },
@@ -41,8 +41,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
   const body = await request.json();
   const name = String(body.name ?? "").trim();
@@ -64,12 +64,12 @@ export async function POST(request: Request) {
     }
   });
   
-  // Add the teacher as a classroom member with TEACHER_ASSISTANT role
+  // Add the tutor as a classroom member with TUTOR_ASSISTANT role
   await prisma.classroomMember.create({
     data: {
       userId: session.user.id,
       classroomId: classroom.id,
-      role: "TEACHER_ASSISTANT",
+      role: "TUTOR_ASSISTANT",
       status: "ACTIVE"
     }
   });
@@ -80,8 +80,8 @@ export async function POST(request: Request) {
 // PUT: Edit classroom name, description, subject, or gradeRange
 export async function PUT(request: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
   const body = await request.json();
   const { classroomId, name, description, subject, gradeRange } = body;
@@ -106,8 +106,8 @@ export async function PUT(request: Request) {
 // DELETE: Remove a classroom
 export async function DELETE(request: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
   const { classroomId } = await request.json();
 
@@ -140,11 +140,11 @@ async function POST_members(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check classroom exists and teacher has access
+  // Check classroom exists and tutor has access
   const classroom = await prisma.classroom.findUnique({
     where: { id: classroomId },
     include: { createdBy: true }
@@ -172,7 +172,7 @@ async function POST_members(request: Request) {
   return NextResponse.json(members);
 }
 
-// POST: Add a member to classroom (invite student/teacher)
+// POST: Add a member to classroom (invite student/tutor)
 async function POST_member(request: Request) {
   const body = await request.json();
   const { classroomId, userId, role } = body;
@@ -182,11 +182,11 @@ async function POST_member(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+    if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check classroom exists and teacher has access
+  // Check classroom exists and tutor has access
   const classroom = await prisma.classroom.findUnique({
     where: { id: classroomId },
     include: { createdBy: true }
@@ -227,11 +227,11 @@ async function PUT_member(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check if member belongs to teacher's classroom
+  // Check if member belongs to tutor's classroom
   const member = await prisma.classroomMember.findUnique({
     where: { id: memberId },
     include: { classroom: true }
@@ -262,11 +262,11 @@ async function DELETE_member(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check if member belongs to teacher's classroom
+  // Check if member belongs to tutor's classroom
   const member = await prisma.classroomMember.findUnique({
     where: { id: memberId },
     include: { classroom: true }
@@ -276,13 +276,13 @@ async function DELETE_member(request: Request) {
     return NextResponse.json({ error: "Member not found or access denied." }, { status: 403 });
   }
 
-  // Don't allow removing the last teacher
-  if (member.role === "TEACHER" || member.role === "TEACHER_ASSISTANT") {
-    const teacherCount = await prisma.classroomMember.count({
-      where: { classroomId: member.classroomId, role: { in: ["TEACHER", "TEACHER_ASSISTANT"] } }
+  // Don't allow removing the last tutor
+  if (member.role === "TUTOR" || member.role === "TUTOR_ASSISTANT") {
+    const tutorCount = await prisma.classroomMember.count({
+      where: { classroomId: member.classroomId, role: { in: ["TUTOR", "TUTOR_ASSISTANT"] } }
     });
-    if (teacherCount <= 1) {
-      return NextResponse.json({ error: "Cannot remove the last teacher from the classroom." }, { status: 400 });
+    if (tutorCount <= 1) {
+      return NextResponse.json({ error: "Cannot remove the last tutor from the classroom." }, { status: 400 });
     }
   }
 
@@ -303,11 +303,11 @@ async function POST_block(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check if member belongs to teacher's classroom
+  // Check if member belongs to tutor's classroom
   const member = await prisma.classroomMember.findUnique({
     where: { id: memberId },
     include: { classroom: true }
@@ -317,9 +317,9 @@ async function POST_block(request: Request) {
     return NextResponse.json({ error: "Member not found or access denied." }, { status: 403 });
   }
 
-  // Don't allow blocking the teacher
-  if (member.role === "TEACHER" || member.role === "TEACHER_ASSISTANT") {
-    return NextResponse.json({ error: "Cannot block a teacher or teacher assistant." }, { status: 400 });
+  // Don't allow blocking the tutor
+  if (member.role === "TUTOR" || member.role === "TUTOR_ASSISTANT") {
+    return NextResponse.json({ error: "Cannot block a tutor or tutor assistant." }, { status: 400 });
   }
 
   const updatedMember = await prisma.classroomMember.update({
@@ -344,11 +344,11 @@ async function POST_subjects(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check classroom exists and teacher has access
+  // Check classroom exists and tutor has access
   const classroom = await prisma.classroom.findUnique({
     where: { id: classroomId },
     include: { createdBy: true }
@@ -376,11 +376,11 @@ async function PUT_subject(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
-  // Check classroom exists and teacher has access
+  // Check classroom exists and tutor has access
   const classroom = await prisma.classroom.findUnique({
     where: { id: classroomId },
     include: { createdBy: true }
@@ -419,8 +419,8 @@ async function DELETE_subject(request: Request) {
   }
 
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
 
   // Check if subject has associated lessons/content before deleting

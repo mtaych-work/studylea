@@ -15,10 +15,10 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true, email: true, role: true, password: true } });
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     // Student accounts are owned by the school/admin workflow. A student must ask an
-    // administrator to delete their account after a teacher removes them from all classes.
+    // administrator to delete their account after a tutor removes them from all classes.
     if (user.role === "STUDENT") {
       return NextResponse.json(
-        { error: "Student accounts can only be deleted by an administrator. Ask your teacher to remove you from your classrooms, then contact an administrator." },
+        { error: "Student accounts can only be deleted by an administrator. Ask your tutor to remove you from your classrooms, then contact an administrator." },
         { status: 403 },
       );
     }

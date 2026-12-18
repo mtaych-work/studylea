@@ -1,0 +1,440 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Ban, CheckCircle2, Save, Search, Trash2, Users } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
+
+export type ClassroomMemberRow = {
+  id: string;
+  role: string;
+  status: string;
+  joinedAt: string;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    studentId: string | null;
+  };
+};
+
+export type AvailableClassOption = {
+  id: string;
+  name: string;
+  description: string | null;
+  studentCount: number;
+};
+
+export type InitialTutorClassroom = {
+  id: string;
+  name: string;
+  subject: string;
+  description: string;
+  classId: string | null;
+  members: ClassroomMemberRow[];
+};
+
+type Props = {
+  initialClassroom: InitialTutorClassroom;
+  availableClasses: AvailableClassOption[];
+};
+
+async function requestJson(url: string, options?: RequestInit) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Request failed.");
+  return data;
+}
+
+export default function TutorClassroomEditPage({ initialClassroom, availableClasses }: Props) {
+  const [name, setName] = useState(initialClassroom.name);
+  const [subject, setSubject] = useState(initialClassroom.subject);
+  const [description, setDescription] = useState(initialClassroom.description);
+
+  const [classId, setClassId] = useState(initialClassroom.classId ?? "");
+  const [replaceStudents, setReplaceStudents] = useState(false);
+
+  const [members, setMembers] = useState<ClassroomMemberRow[]>(initialClassroom.members);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const students = useMemo(
+    () => members.filter((m) => m.role === "STUDENT"),
+    [members],
+  );
+
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter((m) => {
+      const n = (m.user.name || "").toLowerCase();
+      const sid = (m.user.studentId || "").toLowerCase();
+      const email = m.user.email.toLowerCase();
+      return n.includes(q) || sid.includes(q) || email.includes(q);
+    });
+  }, [students, searchQuery]);
+
+  async function saveDetails(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await requestJson(`/api/tutor/classrooms/${initialClassroom.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name, subject, description }),
+      });
+      if (data.classroom) {
+        setName(data.classroom.name);
+        setSubject(data.classroom.subject);
+        setDescription(data.classroom.description ?? "");
+      }
+      setNotice("Classroom details updated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update classroom details.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveClassAssignment(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await requestJson(`/api/tutor/classrooms/${initialClassroom.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          classId: classId || null,
+          replaceStudents,
+        }),
+      });
+      if (data.classroom?.members) {
+        setMembers(data.classroom.members);
+      }
+      setSelectedIds([]);
+      setNotice(classId ? "Class assigned and active students synced to this classroom." : "Class assignment cleared.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update class assignment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleBlockStudent(member: ClassroomMemberRow) {
+    const nextStatus = member.status === "BLOCKED" ? "ACTIVE" : "BLOCKED";
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await requestJson(`/api/tutor/classrooms/${initialClassroom.id}/members/${member.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (data.member) {
+        setMembers((curr) => curr.map((m) => (m.id === member.id ? data.member : m)));
+      }
+      setNotice(`${member.user.name || member.user.email} is now ${nextStatus.toLowerCase()}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update student status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeStudent(member: ClassroomMemberRow) {
+    if (!window.confirm(`Remove ${member.user.name || member.user.email} from "${name}"?`)) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(`/api/tutor/classrooms/${initialClassroom.id}/members/${member.id}`, {
+        method: "DELETE",
+      });
+      setMembers((curr) => curr.filter((m) => m.id !== member.id));
+      setSelectedIds((curr) => curr.filter((id) => id !== member.id));
+      setNotice(`${member.user.name || member.user.email} removed from classroom.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove student.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function bulkAction(action: "BLOCK" | "UNBLOCK" | "DELETE") {
+    if (selectedIds.length === 0) return;
+    if (action === "DELETE" && !window.confirm(`Remove ${selectedIds.length} selected students from "${name}"?`)) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(`/api/tutor/classrooms/${initialClassroom.id}/members/bulk`, {
+        method: "POST",
+        body: JSON.stringify({ action, memberIds: selectedIds }),
+      });
+      const refreshed = await requestJson(`/api/tutor/classrooms/${initialClassroom.id}`);
+      if (refreshed.classroom?.members) {
+        setMembers(refreshed.classroom.members);
+      }
+      setSelectedIds([]);
+      setNotice(`Updated ${selectedIds.length} selected ${selectedIds.length === 1 ? "student" : "students"}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update selected students.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const allFilteredSelected =
+    filteredStudents.length > 0 && filteredStudents.every((s) => selectedIds.includes(s.id));
+
+  return (
+    <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/tutor/classrooms/management" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
+            <ArrowLeft className="h-4 w-4" /> Classrooms
+          </Link>
+          <span className="font-bold text-gray-900 dark:text-white">Edit Classroom</span>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        <section className="rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
+          <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">
+            Classroom Management
+          </p>
+          <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">
+            Edit &ldquo;{name}&rdquo;
+          </h1>
+          <p className="mt-1 text-sm text-gray-700 dark:text-slate-300">
+            Update classroom details, assign a class roster, and manage associated students.
+          </p>
+        </section>
+
+        {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
+        {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
+
+        {/* 1. Classroom Details */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <h2 className="mb-4 text-lg font-black text-navy dark:text-white">Classroom Details</h2>
+          <form onSubmit={saveDetails} className="space-y-4">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+              Classroom *
+              <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                Module Code *
+                <input required maxLength={100} value={subject} onChange={(e) => setSubject(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              </label>
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                Description
+                <input maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              </label>
+            </div>
+            <div className="flex justify-end">
+              <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+                <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save details"}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* 2. Class Assignment */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <h2 className="mb-1 text-lg font-black text-navy dark:text-white">Class Assignment</h2>
+          <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+            Select a class from the Class list to associate its active students with this classroom.
+          </p>
+          <form onSubmit={saveClassAssignment} className="space-y-4">
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+              Assigned Class
+              <select
+                value={classId}
+                onChange={(e) => setClassId(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              >
+                <option value="">No class assigned</option>
+                {availableClasses.map((cls) => (
+                  <option key={cls.id} value={cls.id}>
+                    {cls.name}{cls.description ? ` (${cls.description})` : ""} · {cls.studentCount} {cls.studentCount === 1 ? "student" : "students"}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {classId && (
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={replaceStudents}
+                  onChange={(e) => setReplaceStudents(e.target.checked)}
+                  className="h-4 w-4 rounded accent-teal-700"
+                />
+                Replace existing classroom students with the selected class&apos;s active students
+              </label>
+            )}
+
+            <div className="flex justify-end">
+              <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+                <Save className="h-4 w-4" /> {busy ? "Syncing…" : "Assign class & sync students"}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* 3. Classroom Students Management */}
+        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-300/15 dark:text-teal-200">
+                <Users className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-lg font-black text-navy dark:text-white">
+                  Associated Students ({students.length})
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Block, unblock, or remove students from this classroom.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/tutor/classrooms/${initialClassroom.id}/students`}
+              className="rounded-xl border border-teal-200 px-3.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200"
+            >
+              Open Full Student List / CSV Import
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+            <label className="relative flex w-full items-center sm:w-72">
+              <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search student name, ID, or email…"
+                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+
+            {selectedIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{selectedIds.length} selected</span>
+                <button type="button" disabled={busy} onClick={() => void bulkAction("BLOCK")} className="rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50 dark:border-amber-300/30 dark:text-amber-200">
+                  Block selected
+                </button>
+                <button type="button" disabled={busy} onClick={() => void bulkAction("UNBLOCK")} className="rounded-lg border border-emerald-300 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-300/30 dark:text-emerald-200">
+                  Unblock selected
+                </button>
+                <button type="button" disabled={busy} onClick={() => void bulkAction("DELETE")} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300">
+                  Remove selected
+                </button>
+              </div>
+            )}
+          </div>
+
+          {filteredStudents.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
+              {students.length === 0
+                ? "No students are associated with this classroom yet. Assign a class above to sync students."
+                : "No students match your search."}
+            </p>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
+              <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={allFilteredSelected}
+                  onChange={() => {
+                    if (allFilteredSelected) {
+                      setSelectedIds((curr) => curr.filter((id) => !filteredStudents.some((s) => s.id === id)));
+                    } else {
+                      setSelectedIds(Array.from(new Set([...selectedIds, ...filteredStudents.map((s) => s.id)])));
+                    }
+                  }}
+                  className="h-4 w-4 rounded accent-teal-700"
+                />
+                <span>Select all ({filteredStudents.length})</span>
+              </div>
+              <ul className="divide-y divide-slate-100 dark:divide-white/10">
+                {filteredStudents.map((member) => {
+                  const isBlocked = member.status === "BLOCKED";
+                  return (
+                    <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(member.id)}
+                          onChange={() =>
+                            setSelectedIds((curr) =>
+                              curr.includes(member.id) ? curr.filter((id) => id !== member.id) : [...curr, member.id],
+                            )
+                          }
+                          className="h-4 w-4 rounded accent-teal-700"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                              {member.user.name || "Unnamed student"}
+                            </p>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                isBlocked
+                                  ? "bg-red-100 text-red-800 dark:bg-red-400/20 dark:text-red-200"
+                                  : "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                              }`}
+                            >
+                              {isBlocked ? "Blocked" : "Active"}
+                            </span>
+                          </div>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {member.user.studentId ? `ID: ${member.user.studentId} · ${member.user.email}` : member.user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void toggleBlockStudent(member)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold disabled:opacity-50 ${
+                            isBlocked
+                              ? "border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-300/30 dark:text-emerald-200"
+                              : "border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-300/30 dark:text-amber-200"
+                          }`}
+                        >
+                          {isBlocked ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+                          {isBlocked ? "Unblock" : "Block"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void removeStudent(member)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Remove
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -8,24 +8,11 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ClipboardList, FolderOpen, School } from "lucide-react";
 import prisma from "@/lib/prisma";
-import ClassroomQuizPlayer, { type ClassroomQuizQuestion } from "@/components/ClassroomQuizPlayer";
+import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
+import StudentQuizGenerator from "@/components/StudentQuizGenerator";
 import { ModuleShell, ModuleSpacesCards } from "@/components/ModuleShell";
 import { moduleLessonsWhere } from "@/lib/student-modules";
-
-/**
- * Converts stored quiz JSON into the question shape expected by ClassroomQuizPlayer.
- * Invalid entries are skipped so one malformed question cannot break the whole module page.
- */
-function parseQuestions(value: unknown): ClassroomQuizQuestion[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const raw = item as Record<string, unknown>;
-    if (typeof raw.prompt !== "string" || !Array.isArray(raw.options) || typeof raw.correctAnswer !== "number") return [];
-    const options = raw.options.filter((option): option is string => typeof option === "string");
-    return [{ prompt: raw.prompt, options, correctAnswer: raw.correctAnswer }];
-  });
-}
+import { resolveQuizQuestionPool } from "@/lib/quiz-serialization";
 
 /**
  * Displays one module (classroom) for a registered student.
@@ -57,8 +44,36 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
             orderBy: { assignedAt: "desc" },
           },
           quizzes: {
-            where: { quiz: { status: "PUBLISHED" } },
-            include: { quiz: { select: { id: true, title: true, description: true, questions: true, durationMinutes: true } } },
+            where: {
+              isActive: true,
+              AND: [
+                { OR: [{ availableFrom: null }, { availableFrom: { lte: new Date() } }] },
+                { OR: [{ availableUntil: null }, { availableUntil: { gte: new Date() } }] },
+              ],
+              quiz: { status: "PUBLISHED" },
+            },
+            include: {
+              quiz: {
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  questions: true,
+                  questionBanks: {
+                    include: {
+                      questionBank: {
+                        select: {
+                          questions: true,
+                          questionItems: { orderBy: { sortOrder: "asc" } },
+                        },
+                      },
+                    },
+                  },
+                  durationMinutes: true,
+                  questionCount: true,
+                },
+              },
+            },
             orderBy: { assignedAt: "desc" },
           },
         },
@@ -81,6 +96,10 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
     }),
   ]);
   const pathCount = new Set(classroom.lessons.map(({ lesson }) => lesson.category.id)).size;
+  const suggestedTopics = Array.from(new Set([
+    ...classroom.lessons.map(({ lesson }) => lesson.category.name),
+    ...classroom.quizzes.flatMap(({ quiz }) => resolveQuizQuestionPool(quiz).map((q) => q.topic)),
+  ].filter(Boolean)));
 
   return (
     <ModuleShell classroom={classroom} active="overview">
@@ -102,6 +121,7 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
         classroomId={classroom.id}
         counts={{
           lessons: lessonCount,
+          quizzes: quizCount,
           paths: pathCount,
           saved: savedCount,
           completed: completedCount,
@@ -142,7 +162,7 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
       </section>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <section aria-labelledby="module-quizzes-heading">
+        <section aria-labelledby="module-quizzes-heading" className="space-y-4">
           <h2 id="module-quizzes-heading" className="mb-3 flex items-center gap-2 text-xl font-black text-navy dark:text-white">
             <ClipboardList className="h-5 w-5" /> Quizzes
           </h2>
@@ -158,12 +178,15 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
                   quizId={quiz.id}
                   title={quiz.title}
                   description={quiz.description}
-                  questions={parseQuestions(quiz.questions)}
+                  questions={resolveQuizQuestionPool(quiz)}
                   durationMinutes={quiz.durationMinutes}
+                  questionCount={quiz.questionCount}
+                  startHref={`/classes/${classroom.id}/quizzes/${quiz.id}`}
                 />
               ))}
             </div>
           )}
+          <StudentQuizGenerator suggestedTopics={suggestedTopics} />
         </section>
 
         <section aria-labelledby="module-resources-heading">

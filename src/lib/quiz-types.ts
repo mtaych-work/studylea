@@ -1,0 +1,471 @@
+/** Shared multi-format quiz question types, normalization, randomization, and grading helpers. */
+
+export type QuestionFormat =
+  | "MCQ_SINGLE"
+  | "MCQ_MULTI"
+  | "FILL_BLANK"
+  | "MATCHING"
+  | "SHORT_ANSWER"
+  | "CODE_REVIEW";
+
+export const QUESTION_FORMATS: QuestionFormat[] = [
+  "MCQ_SINGLE",
+  "MCQ_MULTI",
+  "FILL_BLANK",
+  "MATCHING",
+  "SHORT_ANSWER",
+  "CODE_REVIEW",
+];
+
+export const QUESTION_FORMAT_LABELS: Record<QuestionFormat, string> = {
+  MCQ_SINGLE: "Multiple Choice (Single)",
+  MCQ_MULTI: "Multiple Choice (Multiple)",
+  FILL_BLANK: "Fill in the Blanks",
+  MATCHING: "Matching (Left to Right)",
+  SHORT_ANSWER: "Short Answer",
+  CODE_REVIEW: "Code Review & Tracing",
+};
+
+export type MatchingPair = { left: string; right: string };
+
+export type QuestionStatus = "PUBLISHED" | "DRAFT";
+
+export type QuizQuestion = {
+  id: string;
+  type: QuestionFormat;
+  topic: string;
+  isActive: boolean;
+  status?: QuestionStatus;
+  prompt: string;
+  /** Used by MCQ_SINGLE, MCQ_MULTI, and option-based CODE_REVIEW. */
+  options?: string[];
+  correctAnswer?: number;
+  correctAnswers?: number[];
+  /** Used by FILL_BLANK: ordered expected answers matching each ___ blank. */
+  blanks?: string[];
+  /** Used by MATCHING: ordered left->right pairs. */
+  pairs?: MatchingPair[];
+  /** Shuffled right-hand choices delivered to the student for MATCHING. */
+  rightOptions?: string[];
+  /** Used by SHORT_ANSWER and text-based CODE_REVIEW. */
+  expectedAnswer?: string;
+  acceptedKeywords?: string[];
+  /** Used by CODE_REVIEW. */
+  code?: string;
+  language?: string;
+  explanation?: string;
+};
+
+/** Student answer payload keyed by question id (or numeric index for legacy). */
+export type StudentQuizAnswer =
+  | number
+  | number[]
+  | string
+  | string[]
+  | Record<string, string>;
+
+function makeQuestionId(index?: number): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `q_${index ?? 0}_${rand}`;
+}
+
+export function isQuestionFormat(value: unknown): value is QuestionFormat {
+  return typeof value === "string" && (QUESTION_FORMATS as string[]).includes(value);
+}
+
+/** Validates and normalizes one quiz question across all 6 formats; returns null when invalid. */
+export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | null {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+
+  const type: QuestionFormat = isQuestionFormat(item.type) ? item.type : "MCQ_SINGLE";
+  const id = typeof item.id === "string" && item.id.trim() ? item.id.trim().slice(0, 80) : makeQuestionId(index);
+  const topic = typeof item.topic === "string" && item.topic.trim() ? item.topic.trim().slice(0, 100) : "General";
+  const rawInactive = item.isActive === false || item.status === "DRAFT";
+  const isActive = !rawInactive;
+  const status: QuestionStatus = isActive ? "PUBLISHED" : "DRAFT";
+  const prompt = typeof item.prompt === "string" ? item.prompt.trim() : "";
+  const explanation = typeof item.explanation === "string" && item.explanation.trim()
+    ? item.explanation.trim().slice(0, 1000)
+    : undefined;
+
+  if (!prompt || prompt.length > 2000) return null;
+
+  if (type === "MCQ_SINGLE") {
+    const options = normalizeOptions(item.options);
+    if (!options) return null;
+    const correctAnswer = item.correctAnswer;
+    if (typeof correctAnswer !== "number" || !Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) {
+      return null;
+    }
+    return { id, type, topic, isActive, status, prompt, options, correctAnswer, ...(explanation ? { explanation } : {}) };
+  }
+
+  if (type === "MCQ_MULTI") {
+    const options = normalizeOptions(item.options);
+    if (!options) return null;
+    const rawAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers : [];
+    const correctAnswers = Array.from(
+      new Set(
+        rawAnswers.filter(
+          (idx): idx is number => typeof idx === "number" && Number.isInteger(idx) && idx >= 0 && idx < options.length,
+        ),
+      ),
+    ).sort((a, b) => a - b);
+    if (correctAnswers.length === 0) return null;
+    return { id, type, topic, isActive, status, prompt, options, correctAnswers, ...(explanation ? { explanation } : {}) };
+  }
+
+  if (type === "FILL_BLANK") {
+    const rawBlanks = Array.isArray(item.blanks) ? item.blanks : [];
+    const blanks = rawBlanks
+      .filter((b): b is string => typeof b === "string")
+      .map((b) => b.trim())
+      .filter(Boolean)
+      .slice(0, 10);
+    if (blanks.length === 0) return null;
+    return { id, type, topic, isActive, status, prompt, blanks, ...(explanation ? { explanation } : {}) };
+  }
+
+  if (type === "MATCHING") {
+    const rawPairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const pairs: MatchingPair[] = [];
+    for (const entry of rawPairs) {
+      if (!entry || typeof entry !== "object") continue;
+      const rec = entry as Record<string, unknown>;
+      const left = typeof rec.left === "string" ? rec.left.trim() : "";
+      const right = typeof rec.right === "string" ? rec.right.trim() : "";
+      if (left && right) pairs.push({ left: left.slice(0, 300), right: right.slice(0, 300) });
+    }
+    if (pairs.length < 2 || pairs.length > 10) return null;
+    return { id, type, topic, isActive, status, prompt, pairs, ...(explanation ? { explanation } : {}) };
+  }
+
+  if (type === "SHORT_ANSWER") {
+    const expectedAnswer = typeof item.expectedAnswer === "string" ? item.expectedAnswer.trim().slice(0, 1000) : "";
+    const rawKeywords = Array.isArray(item.acceptedKeywords) ? item.acceptedKeywords : [];
+    const acceptedKeywords = rawKeywords
+      .filter((k): k is string => typeof k === "string")
+      .map((k) => k.trim())
+      .filter(Boolean)
+      .slice(0, 20);
+    if (!expectedAnswer && acceptedKeywords.length === 0) return null;
+    return {
+      id,
+      type,
+      topic,
+      isActive,
+      status,
+      prompt,
+      expectedAnswer: expectedAnswer || acceptedKeywords[0],
+      ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
+      ...(explanation ? { explanation } : {}),
+    };
+  }
+
+  // CODE_REVIEW: supports either MCQ options or short expectedAnswer tracing output
+  const code = typeof item.code === "string" ? item.code.trim().slice(0, 5000) : "";
+  const language = typeof item.language === "string" && item.language.trim() ? item.language.trim().slice(0, 40) : "typescript";
+  const options = normalizeOptions(item.options);
+  if (options && typeof item.correctAnswer === "number" && Number.isInteger(item.correctAnswer) && item.correctAnswer >= 0 && item.correctAnswer < options.length) {
+    return {
+      id,
+      type,
+      topic,
+      isActive,
+      status,
+      prompt,
+      code,
+      language,
+      options,
+      correctAnswer: item.correctAnswer,
+      ...(explanation ? { explanation } : {}),
+    };
+  }
+  const expectedAnswer = typeof item.expectedAnswer === "string" ? item.expectedAnswer.trim().slice(0, 1000) : "";
+  const rawKeywords = Array.isArray(item.acceptedKeywords) ? item.acceptedKeywords : [];
+  const acceptedKeywords = rawKeywords
+    .filter((k): k is string => typeof k === "string")
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  if (!expectedAnswer && acceptedKeywords.length === 0) return null;
+  return {
+    id,
+    type,
+    topic,
+    isActive,
+    status,
+    prompt,
+    code,
+    language,
+    expectedAnswer: expectedAnswer || acceptedKeywords[0],
+    ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
+    ...(explanation ? { explanation } : {}),
+  };
+}
+
+function normalizeOptions(rawOptions: unknown): string[] | null {
+  if (!Array.isArray(rawOptions)) return null;
+  const options = rawOptions
+    .filter((option): option is string => typeof option === "string")
+    .map((option) => option.trim())
+    .filter(Boolean);
+  if (options.length < 2 || options.length > 6 || options.some((option) => option.length > 400)) return null;
+  return options;
+}
+
+/** Validates and cleans an array of quiz questions (question bank). */
+export function normalizeQuizQuestions(value: unknown): QuizQuestion[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 1000) return null;
+  const cleaned: QuizQuestion[] = [];
+  for (let i = 0; i < value.length; i++) {
+    const question = normalizeQuizQuestion(value[i], i);
+    if (!question) return null;
+    cleaned.push(question);
+  }
+  return cleaned;
+}
+
+export function normalizeTopicCounts(value: unknown): Record<string, number> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result: Record<string, number> = {};
+  for (const [key, rawCount] of Object.entries(value as Record<string, unknown>)) {
+    const topic = key.trim();
+    const count = Math.floor(Number(rawCount));
+    if (topic && Number.isFinite(count) && count > 0) {
+      result[topic] = Math.min(100, count);
+    }
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+export function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/** Shuffles options within a question and remaps correctAnswer / correctAnswers accordingly. */
+export function shuffleQuestionOptions(question: QuizQuestion): QuizQuestion {
+  if ((question.type === "MCQ_SINGLE" || question.type === "CODE_REVIEW") && question.options && typeof question.correctAnswer === "number") {
+    const indexed = question.options.map((text, idx) => ({ text, isCorrect: idx === question.correctAnswer }));
+    const shuffled = shuffleArray(indexed);
+    return {
+      ...question,
+      options: shuffled.map((item) => item.text),
+      correctAnswer: shuffled.findIndex((item) => item.isCorrect),
+    };
+  }
+
+  if (question.type === "MCQ_MULTI" && question.options && question.correctAnswers) {
+    const correctSet = new Set(question.correctAnswers);
+    const indexed = question.options.map((text, idx) => ({ text, isCorrect: correctSet.has(idx) }));
+    const shuffled = shuffleArray(indexed);
+    return {
+      ...question,
+      options: shuffled.map((item) => item.text),
+      correctAnswers: shuffled.flatMap((item, idx) => (item.isCorrect ? [idx] : [])),
+    };
+  }
+
+  if (question.type === "MATCHING" && question.pairs) {
+    return {
+      ...question,
+      rightOptions: shuffleArray(question.pairs.map((p) => p.right)),
+    };
+  }
+
+  return question;
+}
+
+/**
+ * Selects active questions from the bank (respecting topicCounts and/or questionCount),
+ * picks randomly per topic, and randomizes question order + option order.
+ */
+export function pickAndShuffleQuizQuestions(
+  bank: QuizQuestion[],
+  questionCount?: number | null,
+  topicCounts?: Record<string, number> | null,
+): QuizQuestion[] {
+  const active = bank.filter((q) => q.isActive !== false && q.status !== "DRAFT");
+  let selected: QuizQuestion[] = [];
+
+  if (topicCounts && Object.keys(topicCounts).length > 0) {
+    const usedIds = new Set<string>();
+    for (const [topic, count] of Object.entries(topicCounts)) {
+      const pool = shuffleArray(
+        active.filter((q) => q.topic.toLowerCase() === topic.toLowerCase() && !usedIds.has(q.id)),
+      );
+      const picked = pool.slice(0, count);
+      for (const q of picked) {
+        usedIds.add(q.id);
+        selected.push(q);
+      }
+    }
+    selected = shuffleArray(selected);
+  } else {
+    selected = shuffleArray(active);
+  }
+
+  if (typeof questionCount === "number" && questionCount > 0) {
+    selected = selected.slice(0, questionCount);
+  }
+
+  return selected.map(shuffleQuestionOptions);
+}
+
+/** Checks whether a student has entered/selected an answer for the given question. */
+export function isQuestionAnswered(question: QuizQuestion, answer: unknown): boolean {
+  if (question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && question.options)) {
+    return typeof answer === "number" && Number.isInteger(answer);
+  }
+  if (question.type === "MCQ_MULTI") {
+    return Array.isArray(answer) && answer.length > 0;
+  }
+  if (question.type === "FILL_BLANK") {
+    const count = question.blanks?.length ?? 0;
+    return Array.isArray(answer) && answer.length === count && answer.every((v) => typeof v === "string" && v.trim().length > 0);
+  }
+  if (question.type === "MATCHING") {
+    const count = question.pairs?.length ?? 0;
+    if (!answer || typeof answer !== "object" || Array.isArray(answer)) return false;
+    const record = answer as Record<string, unknown>;
+    return (question.pairs ?? []).every((pair) => typeof record[pair.left] === "string" && (record[pair.left] as string).trim().length > 0) &&
+      Object.keys(record).length >= count;
+  }
+  return typeof answer === "string" && answer.trim().length > 0;
+}
+
+function normalizeText(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** Grades one student answer against the question's correct answer(s). */
+export function gradeQuizQuestion(question: QuizQuestion, answer: unknown): boolean {
+  if (question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && question.options)) {
+    return typeof answer === "number" && answer === question.correctAnswer;
+  }
+
+  if (question.type === "MCQ_MULTI") {
+    if (!Array.isArray(answer) || !question.correctAnswers) return false;
+    const submitted = Array.from(new Set(answer.filter((n): n is number => typeof n === "number"))).sort((a, b) => a - b);
+    const expected = [...question.correctAnswers].sort((a, b) => a - b);
+    return submitted.length === expected.length && submitted.every((val, idx) => val === expected[idx]);
+  }
+
+  if (question.type === "FILL_BLANK") {
+    if (!Array.isArray(answer) || !question.blanks) return false;
+    if (answer.length !== question.blanks.length) return false;
+    return question.blanks.every((expected, idx) => {
+      const val = typeof answer[idx] === "string" ? normalizeText(answer[idx]) : "";
+      return val === normalizeText(expected);
+    });
+  }
+
+  if (question.type === "MATCHING") {
+    if (!answer || typeof answer !== "object" || Array.isArray(answer) || !question.pairs) return false;
+    const record = answer as Record<string, unknown>;
+    return question.pairs.every((pair) => {
+      const val = typeof record[pair.left] === "string" ? normalizeText(record[pair.left] as string) : "";
+      return val === normalizeText(pair.right);
+    });
+  }
+
+  // SHORT_ANSWER or text-based CODE_REVIEW
+  if (typeof answer !== "string") return false;
+  const normalized = normalizeText(answer);
+  if (!normalized) return false;
+  if (question.expectedAnswer && normalized === normalizeText(question.expectedAnswer)) {
+    return true;
+  }
+  if (question.acceptedKeywords && question.acceptedKeywords.length > 0) {
+    return question.acceptedKeywords.every((kw) => normalized.includes(normalizeText(kw)));
+  }
+  return false;
+}
+
+export type QuizQuestionResult = {
+  questionId: string;
+  type: QuestionFormat;
+  topic: string;
+  prompt: string;
+  code?: string;
+  isCorrect: boolean;
+  answered: boolean;
+  studentAnswer: string;
+  correctAnswer: string;
+  explanation?: string;
+};
+
+export type QuizAttemptDetails = {
+  timedOut: boolean;
+  elapsedSeconds?: number;
+  durationMinutes?: number | null;
+  questionResults: QuizQuestionResult[];
+};
+
+export function formatQuizQuestionResult(question: QuizQuestion, answer: unknown): QuizQuestionResult {
+  const answered = isQuestionAnswered(question, answer);
+  const isCorrect = answered && gradeQuizQuestion(question, answer);
+
+  let studentAnswer = "No answer provided";
+  let correctAnswer = "";
+
+  if ((question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && Array.isArray(question.options))) && question.options) {
+    if (typeof answer === "number" && Number.isInteger(answer) && question.options[answer] !== undefined) {
+      studentAnswer = question.options[answer];
+    }
+    if (typeof question.correctAnswer === "number" && question.options[question.correctAnswer] !== undefined) {
+      correctAnswer = question.options[question.correctAnswer];
+    }
+  } else if (question.type === "MCQ_MULTI" && question.options) {
+    if (Array.isArray(answer) && answer.length > 0) {
+      const picked = answer
+        .filter((idx): idx is number => typeof idx === "number" && question.options![idx] !== undefined)
+        .map((idx) => question.options![idx]);
+      if (picked.length > 0) studentAnswer = picked.join(", ");
+    }
+    if (question.correctAnswers && question.correctAnswers.length > 0) {
+      correctAnswer = question.correctAnswers
+        .map((idx) => question.options![idx])
+        .filter(Boolean)
+        .join(", ");
+    }
+  } else if (question.type === "FILL_BLANK") {
+    if (Array.isArray(answer) && answer.some((v) => typeof v === "string" && v.trim())) {
+      studentAnswer = answer.map((v) => (typeof v === "string" && v.trim() ? v.trim() : "—")).join(" | ");
+    }
+    correctAnswer = (question.blanks ?? []).join(" | ");
+  } else if (question.type === "MATCHING") {
+    if (answer && typeof answer === "object" && !Array.isArray(answer)) {
+      const rec = answer as Record<string, unknown>;
+      const entries = (question.pairs ?? []).map((p) => `${p.left} → ${typeof rec[p.left] === "string" && (rec[p.left] as string).trim() ? rec[p.left] : "—"}`);
+      if (entries.length > 0 && Object.values(rec).some((v) => typeof v === "string" && v.trim())) {
+        studentAnswer = entries.join("; ");
+      }
+    }
+    correctAnswer = (question.pairs ?? []).map((p) => `${p.left} → ${p.right}`).join("; ");
+  } else {
+    if (typeof answer === "string" && answer.trim()) {
+      studentAnswer = answer.trim();
+    }
+    correctAnswer = question.expectedAnswer || (question.acceptedKeywords ?? []).join(", ");
+  }
+
+  return {
+    questionId: question.id,
+    type: question.type,
+    topic: question.topic || "General",
+    prompt: question.prompt,
+    ...(question.code ? { code: question.code } : {}),
+    isCorrect,
+    answered,
+    studentAnswer,
+    correctAnswer,
+    explanation: question.explanation || (correctAnswer ? `Correct answer: ${correctAnswer}` : undefined),
+  };
+}

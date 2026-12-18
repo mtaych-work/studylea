@@ -107,8 +107,8 @@ export async function DELETE(_request: Request, { params }: Context) {
     }
 
     // Mirror the global rule: a student can only be deleted once removed from
-    // every classroom membership (active or blocked) across all teachers.
-    const classroomCount = await prisma.classroomMember.count({ where: { userId: student.id } });
+    // every classroom membership (active or blocked) across all tutors.
+    const classroomCount = await prisma.classMember.count({ where: { userId: student.id } });
     if (classroomCount > 0) {
       return NextResponse.json(
         {

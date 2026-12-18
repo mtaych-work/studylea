@@ -1,6 +1,6 @@
 // Change history
-// - 2026-12-17: Admin class creation no longer captures or requires Module Code; subject is stored as an empty string until a teacher sets it.
-// - 2026-12-17: Created admin Class Management API to list teachers and classrooms, and to create a new classroom owned by a selected teacher.
+// - 2026-12-17: Admin class creation no longer captures or requires Module Code; subject is stored as an empty string until a tutor sets it.
+// - 2026-12-17: Created admin Class Management API to list tutors and classrooms, and to create a new classroom owned by a selected tutor.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -18,35 +18,23 @@ export async function GET() {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [classrooms, teachers] = await Promise.all([
-    // Admins see every classroom across all teachers with a student count for
-    // the Class Management list and Student List controls.
-    prisma.classroom.findMany({
-      select: {
-        id: true,
-        name: true,
-        subject: true,
-        description: true,
-        createdAt: true,
-        createdBy: { select: { id: true, name: true, email: true } },
-        members: { where: { role: "STUDENT" }, select: { id: true } },
-      },
-      orderBy: [{ subject: "asc" }, { name: "asc" }],
-    }),
-    // Teacher accounts are available as class owners when an admin creates a class.
-    prisma.user.findMany({
-      where: { role: "TEACHER" },
-      select: { id: true, name: true, email: true },
-      orderBy: [{ name: "asc" }, { email: "asc" }],
-    }),
-  ]);
+  const classes = await prisma.class.findMany({
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      createdAt: true,
+      members: { where: { role: "STUDENT", status: "ACTIVE" }, select: { id: true } },
+    },
+    orderBy: [{ name: "asc" }],
+  });
 
   return NextResponse.json({
-    classrooms: classrooms.map(({ members, ...classroom }) => ({
-      ...classroom,
+    classes: classes.map(({ members, ...cls }) => ({
+      ...cls,
+      subject: cls.description || "",
       studentCount: members.length,
     })),
-    teachers,
   });
 }
 
@@ -58,40 +46,24 @@ export async function POST(request: Request) {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
-    const teacherId = typeof body.teacherId === "string" ? body.teacherId.trim() : "";
 
-    // Admin class creation only captures the class name and teacher owner.
-    // Module Code is set later by the teacher when managing their classroom.
     if (!name) return NextResponse.json({ error: "Class is required." }, { status: 400 });
-    if (!teacherId) return NextResponse.json({ error: "Choose a teacher for this class." }, { status: 400 });
 
-    const teacher = await prisma.user.findFirst({
-      where: { id: teacherId, role: "TEACHER" },
-      select: { id: true },
-    });
-    if (!teacher) {
-      return NextResponse.json({ error: "The selected teacher account was not found." }, { status: 400 });
-    }
-
-    const classroom = await prisma.classroom.create({
+    const cls = await prisma.class.create({
       data: {
         name: name.slice(0, 120),
-        subject: "",
         description: description ? description.slice(0, 1000) : null,
-        createdById: teacher.id,
       },
       select: {
         id: true,
         name: true,
-        subject: true,
         description: true,
         createdAt: true,
-        createdBy: { select: { id: true, name: true, email: true } },
       },
     });
-    return NextResponse.json({ classroom }, { status: 201 });
+    return NextResponse.json({ class: cls }, { status: 201 });
   } catch (error) {
-    console.error("Create admin classroom error:", error);
+    console.error("Create admin class error:", error);
     return NextResponse.json({ error: "Could not create the class." }, { status: 500 });
   }
 }

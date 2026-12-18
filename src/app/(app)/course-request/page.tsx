@@ -9,7 +9,7 @@ import CourseRequestForm from "../dashboard/CourseRequestForm";
 export default async function CourseRequestPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
-  if (session.user.role === "ADMIN") redirect("/dashboard");
+  if (session.user.role?.toUpperCase() === "ADMIN") redirect("/dashboard");
 
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">

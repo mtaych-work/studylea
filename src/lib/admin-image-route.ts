@@ -7,7 +7,7 @@ import { getActiveSession } from "@/lib/account-access";
  */
 export async function handleAdminImageRequest(label: string, work: () => Promise<NextResponse>): Promise<NextResponse> {
   const session = await getActiveSession();
-  if (!session || session.user.role !== "ADMIN") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session || session.user.role?.toUpperCase() !== "ADMIN") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     return await work();
   } catch (error) {

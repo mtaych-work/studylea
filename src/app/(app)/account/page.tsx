@@ -174,7 +174,7 @@ export default function AccountPage() {
           {profile.role === "STUDENT" ? (
             // Student accounts are controlled by the school admin and cannot be self-deleted.
             <p className="max-w-xl rounded-xl border border-red-200 bg-white/70 p-4 text-sm font-semibold text-red-800 dark:border-red-300/20 dark:bg-white/5 dark:text-red-200">
-              Student accounts can only be deleted by an administrator. Ask your teacher to remove you from all of your classrooms first, then contact an administrator.
+              Student accounts can only be deleted by an administrator. Ask your tutor to remove you from all of your classrooms first, then contact an administrator.
             </p>
           ) : (
           <form onSubmit={deleteAccount} className="max-w-xl space-y-4">

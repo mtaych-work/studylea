@@ -11,7 +11,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"STUDENT" | "TEACHER">("TEACHER");
+  const [role, setRole] = useState<"STUDENT" | "TUTOR">("TUTOR");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -119,9 +119,9 @@ export default function RegisterPage() {
             <fieldset>
               <legend className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Account type</legend>
               <div className="grid grid-cols-2 gap-3">
-                <label className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold", role === "TEACHER" ? "border-indigo-500 bg-indigo-50 text-indigo-800 dark:border-indigo-300 dark:bg-indigo-300/10 dark:text-indigo-200" : "border-gray-200 bg-gray-50 text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200")}>
-                  <input type="radio" name="role" value="TEACHER" checked={role === "TEACHER"} onChange={() => setRole("TEACHER")} className="h-4 w-4 text-indigo-600" />
-                  Teacher
+                <label className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold", role === "TUTOR" ? "border-indigo-500 bg-indigo-50 text-indigo-800 dark:border-indigo-300 dark:bg-indigo-300/10 dark:text-indigo-200" : "border-gray-200 bg-gray-50 text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200")}>
+                  <input type="radio" name="role" value="TUTOR" checked={role === "TUTOR"} onChange={() => setRole("TUTOR")} className="h-4 w-4 text-indigo-600" />
+                  Tutor
                 </label>
                 <label className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold", role === "STUDENT" ? "border-indigo-500 bg-indigo-50 text-indigo-800 dark:border-indigo-300 dark:bg-indigo-300/10 dark:text-indigo-200" : "border-gray-200 bg-gray-50 text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200")}>
                   <input type="radio" name="role" value="STUDENT" checked={role === "STUDENT"} onChange={() => setRole("STUDENT")} className="h-4 w-4 text-indigo-600" />

@@ -2,7 +2,7 @@
  * Change history
  * - 2026-12-17: Hidden the dashboard "Your spaces" cards for students because explore lessons, learning paths, saved lessons, activity, and course requests now live inside each module.
  * - 2026-12-13: Lesson links use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
- * - 2026-12-17: Role-based spaces; teachers reach Classroom Management from the areas card (no navbar shortcut); restored server component for reliable sign-in.
+ * - 2026-12-17: Role-based spaces; tutors reach Classroom Management from the areas card (no navbar shortcut); restored server component for reliable sign-in.
  * - 2026-12-17: Added a student dashboard "My Modules" section listing active registered modules (classrooms) as clickable cards that open the module detail page; removed the separate student classes shortcut card.
  */
 import { getServerSession } from "next-auth";
@@ -12,18 +12,18 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
-import { Activity, ArrowRight, BookOpen, Bookmark, Route, School, ShieldCheck, Sparkles, User } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, Bookmark, ClipboardList, Route, School, ShieldCheck, Sparkles, User } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  const isTeacher = session.user?.role === "TEACHER";
-  const isStudent = session.user?.role === "STUDENT";
+  const isTutor = session.user?.role?.toUpperCase() === "TUTOR";
+    const isStudent = session.user?.role?.toUpperCase() === "STUDENT";
 
   // Load dashboard summary data. For students, also load active module memberships
   // (classrooms) with lesson and published-quiz counts so each module card shows its size.
-  const [user, totalLessons, completedLessons, totalPaths, classroomCount, studentModules] = await Promise.all([
+  const [user, totalLessons, completedLessons, totalPaths, classroomCount, quizCount, questionBankCount, studentModules] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
       include: { progress: { include: { lesson: true }, orderBy: { createdAt: "desc" }, take: 10 } },
@@ -31,7 +31,9 @@ export default async function DashboardPage() {
     prisma.lesson.count({ where: { isPublished: true } }),
     prisma.progress.count({ where: { userId: session.user.id, completed: true } }),
     prisma.category.count({ where: { lessons: { some: { isPublished: true } } } }),
-    isTeacher ? prisma.classroom.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
+    isTutor ? prisma.classroom.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
+    isTutor ? prisma.quiz.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
+    isTutor ? prisma.questionBank.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
     // Only active memberships are returned, so blocked or removed students do not see that module.
     isStudent
       ? prisma.classroomMember.findMany({
@@ -39,9 +41,27 @@ export default async function DashboardPage() {
           include: {
             classroom: {
               include: {
-                _count: { select: { lessons: true } },
-                // Only published quizzes are visible to students, so exclude drafts from the count.
-                quizzes: { where: { quiz: { status: "PUBLISHED" } }, select: { id: true } },
+                quizzes: {
+                  where: {
+                    isActive: true,
+                    AND: [
+                      { OR: [{ availableFrom: null }, { availableFrom: { lte: new Date() } }] },
+                      { OR: [{ availableUntil: null }, { availableUntil: { gte: new Date() } }] },
+                    ],
+                    quiz: { status: "PUBLISHED" },
+                  },
+                  select: { id: true },
+                },
+                _count: {
+                  select: {
+                    // Classroom.lessons is ClassroomLesson[] (join table); filter by the related Lesson's isPublished.
+                    lessons: {
+                      where: {
+                        lesson: { isPublished: true },
+                      },
+                    },
+                  },
+                },
               },
             },
           },
@@ -50,6 +70,7 @@ export default async function DashboardPage() {
       : Promise.resolve([]),
   ]);
   const continueItem = user?.progress.find((item) => !item.completed) ?? user?.progress[0] ?? null;
+  const studentClassrooms = studentModules.map((membership) => membership.classroom);
   const progressPercent = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
   const isAdmin = session.user?.role === "ADMIN";
 
@@ -59,7 +80,10 @@ export default async function DashboardPage() {
     { href: "/saved", title: "Saved lessons", detail: "Return to ideas you bookmarked while reading.", count: "Your personal shelf", icon: Bookmark, style: "rose" },
     { href: "/activity", title: "My activity", detail: "See completed lessons and pick up where you left off.", count: `${completedLessons} completed · ${progressPercent}%`, icon: Activity, style: "emerald" },
     ...(!isAdmin ? [{ href: "/course-request", title: "Suggest a course", detail: "Request a course on a topic you want to learn.", count: "Up to two requests every 24 hours", icon: Sparkles, style: "violet" }] : []),
-    ...(isTeacher ? [{ href: "/teacher/classrooms/management", title: "Classroom Management", detail: "Manage your classes and lessons.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: BookOpen, style: "aqua" }] : []),
+    ...(isTutor ? [
+      { href: "/tutor/classrooms/management", title: "Classroom Management", detail: "Manage your classes and lessons.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: BookOpen, style: "aqua" },
+      { href: "/tutor/quizzes", title: "Quiz & Question Management", detail: "Manage question banks by module code, generate questions, and assign quizzes.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
+    ] : []),
   ];
 
   return (
@@ -89,19 +113,19 @@ export default async function DashboardPage() {
                 <h2 id="my-modules-heading" className="text-xl font-bold text-gray-900 dark:text-white">My modules</h2>
                 <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Open a module to see its lessons, quizzes, and resources.</p>
               </div>
-              {studentModules.length > 0 && (
+              {studentClassrooms.length > 0 && (
                 <Link href="/classes" className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:underline dark:text-teal-300">
                   View all modules <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
             </div>
-            {studentModules.length === 0 ? (
+            {studentClassrooms.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
-                You are not registered in any modules yet. Your teacher will add you to a module.
+                You are not registered in any modules yet. Your tutor will add you to a module.
               </p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                {studentModules.map(({ classroom }) => {
+                {studentClassrooms.map((classroom) => {
                   const quizCount = classroom.quizzes.length;
                   const lessonCount = classroom._count.lessons;
                   return (

@@ -1,5 +1,5 @@
 // Change history
-// - 2026-12-15: Added teacher-only quiz creation.
+// - 2026-12-15: Added tutor-only quiz creation.
 
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
@@ -8,8 +8,8 @@ import prisma from "@/lib/prisma";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "TEACHER") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!session || session.user.role?.toUpperCase() !== "TUTOR") {
+    return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
   }
   const body = await request.json();
   const lesson = await prisma.lesson.findUnique({ where: { id: String(body.lessonId ?? "") } });

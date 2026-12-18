@@ -4,7 +4,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { normalizeQuizQuestions, type QuizQuestion } from "@/lib/teacher-classrooms";
+import { normalizeQuizQuestions, type QuizQuestion } from "@/lib/tutor-classrooms";
 import { serializeQuiz } from "@/lib/quiz-serialization";
 
 type Context = { params: { id: string } };

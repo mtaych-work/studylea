@@ -3,11 +3,11 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Activity, ArrowLeft, Bookmark, BookOpen, Route, School, Sparkles } from "lucide-react";
+import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Route, School, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 /** Identifies which module space is currently open for navigation highlighting. */
-export type ModuleSpaceKey = "overview" | "learn" | "paths" | "saved" | "activity" | "course-request";
+export type ModuleSpaceKey = "overview" | "learn" | "quizzes" | "paths" | "saved" | "activity" | "course-request";
 
 /** Minimal classroom fields needed by the module shell. */
 export type ModuleShellClassroom = {
@@ -19,6 +19,7 @@ export type ModuleShellClassroom = {
 const MODULE_TABS: Array<{ key: ModuleSpaceKey; label: string; segment: string }> = [
   { key: "overview", label: "Overview", segment: "" },
   { key: "learn", label: "Explore lessons", segment: "/learn" },
+  { key: "quizzes", label: "Quizzes", segment: "/quizzes" },
   { key: "paths", label: "Learning path", segment: "/paths" },
   { key: "saved", label: "Saved lessons", segment: "/saved" },
   { key: "activity", label: "My activity", segment: "/activity" },
@@ -102,11 +103,13 @@ export function ModuleSpacesCards({
   classroomId: string;
   counts: {
     lessons: number;
+    quizzes?: number;
     paths: number;
     saved: number;
     completed: number;
   };
 }) {
+  const quizCount = counts.quizzes ?? 0;
   const spaces = [
     {
       href: moduleSpaceHref(classroomId, "learn"),
@@ -115,6 +118,14 @@ export function ModuleSpacesCards({
       count: `${counts.lessons} ${counts.lessons === 1 ? "lesson" : "lessons"}`,
       icon: BookOpen,
       style: "sky",
+    },
+    {
+      href: moduleSpaceHref(classroomId, "quizzes"),
+      title: "Quizzes",
+      detail: "Take assigned classroom quizzes or run your own practice quiz.",
+      count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"}`,
+      icon: ClipboardList,
+      style: "amber",
     },
     {
       href: moduleSpaceHref(classroomId, "paths"),
@@ -162,23 +173,27 @@ export function ModuleSpacesCards({
           const tone =
             space.style === "sky"
               ? "bg-sky-200 text-sky-800 dark:bg-sky-300/15 dark:text-sky-200"
-              : space.style === "indigo"
-                ? "bg-indigo-200 text-indigo-800 dark:bg-indigo-300/15 dark:text-indigo-200"
-                : space.style === "violet"
-                  ? "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200"
-                  : space.style === "rose"
-                    ? "bg-rose-200 text-rose-800 dark:bg-rose-300/15 dark:text-rose-200"
-                    : "bg-emerald-200 text-emerald-800 dark:bg-emerald-300/15 dark:text-emerald-200";
+              : space.style === "amber"
+                ? "bg-amber-200 text-amber-800 dark:bg-amber-300/15 dark:text-amber-200"
+                : space.style === "indigo"
+                  ? "bg-indigo-200 text-indigo-800 dark:bg-indigo-300/15 dark:text-indigo-200"
+                  : space.style === "violet"
+                    ? "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200"
+                    : space.style === "rose"
+                      ? "bg-rose-200 text-rose-800 dark:bg-rose-300/15 dark:text-rose-200"
+                      : "bg-emerald-200 text-emerald-800 dark:bg-emerald-300/15 dark:text-emerald-200";
           const surface =
             space.style === "sky"
               ? "border-sky-400 bg-sky-200"
-              : space.style === "indigo"
-                ? "border-indigo-400 bg-indigo-200"
-                : space.style === "violet"
-                  ? "border-violet-400 bg-violet-200"
-                  : space.style === "rose"
-                    ? "border-rose-400 bg-rose-200"
-                    : "border-emerald-400 bg-emerald-200";
+              : space.style === "amber"
+                ? "border-amber-400 bg-amber-200"
+                : space.style === "indigo"
+                  ? "border-indigo-400 bg-indigo-200"
+                  : space.style === "violet"
+                    ? "border-violet-400 bg-violet-200"
+                    : space.style === "rose"
+                      ? "border-rose-400 bg-rose-200"
+                      : "border-emerald-400 bg-emerald-200";
           return (
             <Link
               key={space.href}

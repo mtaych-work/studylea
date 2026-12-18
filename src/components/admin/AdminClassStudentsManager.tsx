@@ -8,13 +8,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckSquare, FileUp, Pencil, Save, Trash2, UserPlus, Users, X } from "lucide-react";
-import ThemeToggle from "@/components/ThemeToggle";
 
-type ClassroomMembershipRef = {
+type ClassMemberRef = {
   id: string;
   status: string;
-  classroomId: string;
-  classroom: { id: string; name: string; subject: string };
+  classId: string;
+  class: { id: string; name: string; description: string | null };
 };
 
 type StudentMember = {
@@ -27,16 +26,14 @@ type StudentMember = {
     email: string;
     studentId: string | null;
     mustChangePassword: boolean;
-    classroomMembers: ClassroomMembershipRef[];
+    classMembers: ClassMemberRef[];
   };
 };
 
-type ClassroomDetail = {
+type ClassDetail = {
   id: string;
   name: string;
-  subject: string;
   description: string | null;
-  createdBy: { id: string; name: string | null; email: string };
   members: StudentMember[];
 };
 
@@ -44,7 +41,6 @@ type ClassOption = {
   id: string;
   name: string;
   subject: string;
-  createdBy: { id: string; name: string | null; email: string };
   studentCount: number;
 };
 
@@ -110,7 +106,7 @@ async function requestJson(url: string, options?: RequestInit) {
  * and re-assigning selected students to another class.
  */
 export default function AdminClassStudentsManager({ classroomId }: { classroomId: string }) {
-  const [classroom, setClassroom] = useState<ClassroomDetail | null>(null);
+  const [classroom, setClassroom] = useState<ClassDetail | null>(null);
   const [allClasses, setAllClasses] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -153,9 +149,9 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
         requestJson(`/api/admin/classes/${classroomId}/students`),
         requestJson("/api/admin/classes"),
       ]);
-      const loaded = (detail.classroom || null) as ClassroomDetail | null;
+      const loaded = (detail.classroom || null) as ClassDetail | null;
       setClassroom(loaded);
-      setAllClasses((classesData.classrooms || []) as ClassOption[]);
+      setAllClasses((classesData.classes || []) as ClassOption[]);
       setSelectedIds((current) => loaded
         ? current.filter((id) => loaded.members.some((member) => member.id === id))
         : []);
@@ -285,18 +281,22 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
 
   /**
    * Confirms assigning the flagged existing student records to this class.
-   * Sends their existing account IDs to the admin import endpoint.
+   * Sends their existing account IDs with overwrite/reject actions to the admin import endpoint.
    */
   async function assignFlaggedExisting() {
     const flagged = importResult?.duplicates ?? [];
-    const existingStudentIds = flagged.map((item) => item.existingId).filter(Boolean);
-    if (existingStudentIds.length === 0) return;
+    // Send all flagged students with "overwrite" action (assign to class)
+    const studentActions = flagged.map((item) => ({
+      studentId: item.existingId,
+      action: "overwrite" as const,
+    })).filter((item) => item.studentId);
+    if (studentActions.length === 0) return;
     setBusy(true);
     setError("");
     try {
       const data = await requestJson("/api/admin/students/import", {
         method: "POST",
-        body: JSON.stringify({ existingStudentIds, classroomIds: [classroomId] }),
+        body: JSON.stringify({ existingStudentActions: studentActions, classroomIds: [classroomId] }),
       });
       setExistingAssignMessage(
         `Assigned ${Number(data.processed ?? 0)} existing ${Number(data.processed ?? 0) === 1 ? "student" : "students"} to this class (${Number(data.newAssignments ?? 0)} new classroom ${Number(data.newAssignments ?? 0) === 1 ? "assignment" : "assignments"}, ${Number(data.alreadyMember ?? 0)} already in this class).`,
@@ -413,7 +413,6 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
             <ArrowLeft className="h-4 w-4" /> Class Management
           </Link>
           <span className="font-bold text-gray-900 dark:text-white">Student Management</span>
-          <ThemeToggle />
         </div>
       </header>
 
@@ -423,7 +422,7 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
           <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">{classroom ? classroom.name : "Loading…"}</h1>
           {classroom && (
             <p className="mt-1 text-sm font-semibold text-teal-900 dark:text-teal-200">
-              Teacher: {classroom.createdBy.name || classroom.createdBy.email} · {students.length} {students.length === 1 ? "student" : "students"}
+              {students.length} {students.length === 1 ? "student" : "students"}
             </p>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
@@ -449,7 +448,7 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
         <section className="mb-6 rounded-3xl border border-sky-400 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
           <h2 className="flex items-center gap-2 text-xl font-black text-gray-900 dark:text-white"><UserPlus className="h-5 w-5" /> Add student manually</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
-            New accounts sign in with their Student ID and the default password <code className="rounded bg-white/70 px-1 py-0.5 font-mono text-xs dark:bg-white/10">0123</code>, and must change it on first sign-in.
+            New accounts sign in with their Student ID and the default password <code className="rounded bg-white/70 px-1 py-0.5 font-mono text-xs dark:bg-white/10">00000</code>, and must change it on first sign-in.
           </p>
           <form onSubmit={addStudent} className="mt-5 grid gap-4 md:grid-cols-2">
             <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Student ID
@@ -462,7 +461,7 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
               <input type="email" disabled value={previewStudentEmail(studentId)} placeholder="Generated from Student ID" className="mt-1 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm text-slate-500 dark:border-white/10 dark:bg-slate-700/50 dark:text-slate-400" />
             </label>
             <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">Default password (optional)
-              <input type="text" minLength={6} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Leave blank to use 0123" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+              <input type="text" minLength={6} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Leave blank to use 00000" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
             </label>
             {addDuplicate && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 md:col-span-2 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-100">
@@ -521,7 +520,7 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
               </div>
               <ul className="divide-y divide-slate-100 dark:divide-white/10">
                 {students.map((member) => {
-                  const otherMemberships = member.user.classroomMembers.filter((item) => item.classroomId !== classroomId);
+                  const otherMemberships = member.user.classMembers.filter((item) => item.classId !== classroomId);
                   return (
                     <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                       <div className="flex min-w-0 items-start gap-3">
@@ -533,7 +532,7 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
                           </p>
                           {otherMemberships.length > 0 && (
                             <p className="mt-1 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
-                              Also in: {otherMemberships.map((item) => item.classroom.name).join(", ")}
+                              Also in: {otherMemberships.map((item) => item.class.name).join(", ")}
                             </p>
                           )}
                         </div>
@@ -619,7 +618,7 @@ export default function AdminClassStudentsManager({ classroomId }: { classroomId
               <button type="button" onClick={() => setImportOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Upload students to <strong>{classroom?.name}</strong>. Each new student gets an account with email <strong>&lt;studentID&gt;@studylea.com</strong> that signs in with their <strong>studentID</strong> and the default password <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs dark:bg-white/10">0123</code>, and must change it on first sign-in.
+              Upload students to <strong>{classroom?.name}</strong>. Each new student gets an account with email <strong>&lt;studentID&gt;@studylea.com</strong> that signs in with their <strong>studentID</strong> and the default password <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs dark:bg-white/10">00000</code>, and must change it on first sign-in.
             </p>
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
               <p className="font-bold">CSV format</p>

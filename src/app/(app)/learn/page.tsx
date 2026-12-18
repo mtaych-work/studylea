@@ -14,14 +14,14 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LessonCard from "@/components/LessonCard";
 import LessonExplorer from "@/components/LessonExplorer";
 import { lessonCardArt } from "@/lib/presentation";
-import { visibleLessonsWhere } from "@/lib/teacher-classrooms";
+import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
 export default async function LearnPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  const isStudent = session.user.role === "STUDENT";
+  const isStudent = session.user.role?.toUpperCase() === "STUDENT";
   const lessonWhere = isStudent ? visibleLessonsWhere(session.user.id) : { isPublished: true };
 
   const [user, completedProgress, categories] = await Promise.all([

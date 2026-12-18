@@ -15,7 +15,7 @@ import IdealeaBrand from "@/components/IdealeaBrand";
 export default async function AdminPage() {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || session.user.role?.toUpperCase() !== "ADMIN") {
     redirect("/dashboard");
   }
 
@@ -37,7 +37,7 @@ export default async function AdminPage() {
     {
       href: "/admin/quizzes",
       title: "Class Quizzes",
-      description: "Review teacher-generated quizzes, top up question banks, set time limits, and publish or edit quizzes.",
+      description: "Review tutor-generated quizzes, top up question banks, set time limits, and publish or edit quizzes.",
       icon: ClipboardList,
       color: "bg-violet-200 text-violet-800 dark:bg-violet-300/15 dark:text-violet-200",
     },

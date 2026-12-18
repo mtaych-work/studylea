@@ -8,6 +8,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
 
+// The contribution blurb settings are read from the database at request time
+// (the admin can update them via PUT), so this route must not be statically prerendered.
+export const dynamic = "force-dynamic";
+
 /**
  * Returns true when the current session belongs to an admin user.
  */

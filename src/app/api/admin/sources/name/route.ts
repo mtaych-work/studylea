@@ -12,7 +12,7 @@ import { booksForSourceText, bookKeyFields, stripSourceType } from "@/lib/book-h
 
 async function requireAdmin() {
   const session = await getActiveSession();
-  return session && session.user.role === "ADMIN" ? session : null;
+  return session && session.user.role?.toUpperCase() === "ADMIN" ? session : null;
 }
 
 function nameFrom(value: unknown): string {

@@ -1,11 +1,11 @@
 // Change history
-// - 2026-12-17: Created admin endpoint returning one classroom and its enrolled students (with their other classroom memberships) for the class student management screen.
+// - 2026-12-17: Created admin endpoint returning one class and its enrolled students (with their other class memberships) for the class student management screen.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 /**
  * Returns the active administrator session, or null when the caller is not an admin.
@@ -19,16 +19,17 @@ export async function GET(_request: Request, { params }: Context) {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const classroom = await prisma.classroom.findUnique({
-    where: { id: params.id },
+  const { id } = await params;
+
+  const cls = await prisma.class.findUnique({
+    where: { id },
     select: {
       id: true,
       name: true,
-      subject: true,
       description: true,
-      createdBy: { select: { id: true, name: true, email: true } },
+      createdAt: true,
       members: {
-        where: { role: "STUDENT" },
+        where: { role: "STUDENT", status: "ACTIVE" },
         orderBy: { joinedAt: "asc" },
         select: {
           id: true,
@@ -43,12 +44,12 @@ export async function GET(_request: Request, { params }: Context) {
               mustChangePassword: true,
               // Include every membership so the UI can show when a student is
               // also assigned to other classes before re-assignment.
-              classroomMembers: {
+              classMembers: {
                 select: {
                   id: true,
                   status: true,
-                  classroomId: true,
-                  classroom: { select: { id: true, name: true, subject: true } },
+                  classId: true,
+                  class: { select: { id: true, name: true } },
                 },
               },
             },
@@ -58,6 +59,6 @@ export async function GET(_request: Request, { params }: Context) {
     },
   });
 
-  if (!classroom) return NextResponse.json({ error: "Class not found." }, { status: 404 });
-  return NextResponse.json({ classroom });
+  if (!cls) return NextResponse.json({ error: "Class not found." }, { status: 404 });
+  return NextResponse.json({ classroom: cls });
 }

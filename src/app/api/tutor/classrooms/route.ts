@@ -1,0 +1,121 @@
+// Change history
+// - 2026-12-17: Added selectable classes to GET and source class student assignment on POST so a new tutor classroom can inherit active students from an existing class.
+// - 2026-12-17: Added tutor classroom list and create API for the classroom management module.
+
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getTutorSession } from "@/lib/tutor-classrooms";
+
+const classroomInclude = {
+  members: {
+    include: { user: { select: { id: true, name: true, email: true, studentId: true, role: true, mustChangePassword: true } } },
+    orderBy: { joinedAt: "asc" as const },
+  },
+  _count: { select: { members: true, lessons: true, quizzes: true } },
+};
+
+export async function GET() {
+  const session = await getTutorSession();
+  if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
+
+  const classrooms = await prisma.classroom.findMany({
+    where: { createdById: session.user.id },
+    include: classroomInclude,
+    orderBy: { createdAt: "desc" },
+  });
+
+  // Every existing class (from the Class model) is selectable as a source roster
+  // when creating a new tutor classroom. Only the name and active student count
+  // are exposed for the selector.
+  const sourceClasses = await prisma.class.findMany({
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      members: { where: { role: "STUDENT", status: "ACTIVE" }, select: { id: true } },
+    },
+    orderBy: [{ name: "asc" }, { createdAt: "desc" }],
+  });
+
+  return NextResponse.json({
+    classrooms,
+    availableClasses: sourceClasses.map(({ members, ...cls }) => ({
+      id: cls.id,
+      name: cls.name,
+      subject: cls.description || "",
+      studentCount: members.length,
+    })),
+  });
+}
+
+export async function POST(request: Request) {
+  const session = await getTutorSession();
+  if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
+
+  try {
+    const body = await request.json();
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const sourceClassId = typeof body.sourceClassId === "string" ? body.sourceClassId.trim() : "";
+
+    if (!name) return NextResponse.json({ error: "Classroom is required." }, { status: 400 });
+    if (!subject) return NextResponse.json({ error: "Module Code is required." }, { status: 400 });
+        if (!sourceClassId) return NextResponse.json({ error: "Choose an existing class." }, { status: 400 });
+
+    // Validate the source class before starting the transaction so no classroom
+    // is created if the selected class was removed in the meantime.
+        const sourceClass = await prisma.class.findUnique({
+          where: { id: sourceClassId },
+      select: { id: true },
+    });
+        if (!sourceClass) {
+      return NextResponse.json({ error: "The selected class was not found." }, { status: 400 });
+    }
+
+    const classroom = await prisma.$transaction(async (tx) => {
+      const created = await tx.classroom.create({
+        data: {
+          name: name.slice(0, 200),
+          subject: subject.slice(0, 100),
+          description: description ? description.slice(0, 1000) : null,
+          createdById: session.user.id,
+              classId: sourceClassId,
+        },
+      });
+      await tx.classroomMember.create({
+        data: {
+          userId: session.user.id,
+          classroomId: created.id,
+          role: "TUTOR_ASSISTANT",
+          status: "ACTIVE",
+        },
+      });
+
+      // Copy only active student memberships from the source class; blocked or
+      // removed students must not automatically gain access to the new class.
+          const sourceStudents = await tx.classMember.findMany({
+            where: { classId: sourceClassId, role: "STUDENT", status: "ACTIVE" },
+        select: { userId: true },
+      });
+      if (sourceStudents.length > 0) {
+        await tx.classroomMember.createMany({
+          data: sourceStudents.map((member) => ({
+            userId: member.userId,
+            classroomId: created.id,
+            role: "STUDENT",
+            status: "ACTIVE",
+          })),
+          skipDuplicates: true,
+        });
+      }
+
+      return tx.classroom.findUniqueOrThrow({ where: { id: created.id }, include: classroomInclude });
+    });
+
+    return NextResponse.json({ classroom }, { status: 201 });
+  } catch (error) {
+    console.error("Create classroom error:", error);
+    return NextResponse.json({ error: "Could not create classroom." }, { status: 500 });
+  }
+}
