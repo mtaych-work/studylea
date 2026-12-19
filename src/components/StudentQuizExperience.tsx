@@ -12,6 +12,7 @@ import type { StudentDeliveredQuestion } from "@/components/ClassroomQuizPlayer"
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import { getMatchPairStyle } from "@/lib/matching-styles";
 
 type Props = {
   classroomId: string;
@@ -582,8 +583,13 @@ export default function StudentQuizExperience({
                       ? answers[currentQuestion.id]
                       : {}
                   ) as Record<string, string>;
+                  const leftItems = currentQuestion.leftItems ?? [];
+                  const leftIndexByItem = new Map(leftItems.map((item, idx) => [item, idx]));
+                  const pairedLeftForRight = new Map<string, string>();
+                  for (const [leftKey, rightVal] of Object.entries(pairsMap)) {
+                    if (rightVal) pairedLeftForRight.set(rightVal, leftKey);
+                  }
                   const activeLeft = selectedLeft[currentQuestion.id] ?? null;
-                  const usedRights = new Set(Object.values(pairsMap));
                   return (
                     <div className="space-y-3">
                       <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -591,49 +597,68 @@ export default function StudentQuizExperience({
                       </p>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-2">
-                          {(currentQuestion.leftItems ?? []).map((left) => {
+                          {leftItems.map((left, lIdx) => {
                             const matchedRight = pairsMap[left];
                             const isSelected = activeLeft === left;
+                            const pairStyle = matchedRight ? getMatchPairStyle(lIdx) : null;
                             return (
                               <button
                                 key={left}
                                 type="button"
-                                onClick={() => setSelectedLeft((curr) => ({ ...curr, [currentQuestion.id]: left }))}
-                                className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                                onClick={() => setSelectedLeft((curr) => ({ ...curr, [currentQuestion.id]: isSelected ? null : left }))}
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
                                   isSelected
-                                    ? "border-blue-600 bg-blue-50 text-blue-900 dark:border-blue-400 dark:bg-blue-950/30 dark:text-blue-100"
-                                    : matchedRight
-                                      ? "border-emerald-300 bg-emerald-50/70 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-950/20 dark:text-emerald-100"
+                                    ? "border-blue-600 bg-blue-50 text-blue-900 ring-2 ring-blue-500/40 dark:border-blue-400 dark:bg-blue-950/30 dark:text-blue-100"
+                                    : pairStyle
+                                      ? pairStyle.card
                                       : "border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900"
                                 }`}
                               >
-                                <span>{left}</span>
-                                {matchedRight && <span className="ml-2 text-[11px] font-semibold">→ {matchedRight}</span>}
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {pairStyle && (
+                                    <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${pairStyle.badge}`}>
+                                      {lIdx + 1}
+                                    </span>
+                                  )}
+                                  <span className="truncate">{left}</span>
+                                </span>
+                                {matchedRight && pairStyle && (
+                                  <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold ${pairStyle.badge}`}>
+                                    → {matchedRight}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
                         </div>
                         <div className="space-y-2">
                           {(currentQuestion.rightOptions ?? []).map((right) => {
-                            const isUsed = usedRights.has(right);
+                            const matchedLeft = pairedLeftForRight.get(right);
+                            const matchedLeftIdx = matchedLeft !== undefined ? leftIndexByItem.get(matchedLeft) : undefined;
+                            const pairStyle = matchedLeftIdx !== undefined ? getMatchPairStyle(matchedLeftIdx) : null;
                             return (
                               <button
                                 key={right}
                                 type="button"
                                 onClick={() => {
-                                  const targetLeft = activeLeft ?? (currentQuestion.leftItems ?? []).find((l) => !pairsMap[l]);
+                                  const targetLeft = activeLeft ?? leftItems.find((l) => !pairsMap[l]);
                                   if (!targetLeft) return;
                                   const next = { ...pairsMap, [targetLeft]: right };
                                   setAnswers((curr) => ({ ...curr, [currentQuestion.id]: next }));
                                   setSelectedLeft((curr) => ({ ...curr, [currentQuestion.id]: null }));
                                 }}
-                                className={`w-full rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
-                                  isUsed
-                                    ? "border-teal-300 bg-teal-50/60 text-teal-900 dark:border-teal-400/30 dark:bg-teal-950/20 dark:text-teal-100"
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
+                                  pairStyle
+                                    ? pairStyle.card
                                     : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900"
                                 }`}
                               >
-                                {right}
+                                <span className="truncate">{right}</span>
+                                {pairStyle && matchedLeftIdx !== undefined && (
+                                  <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${pairStyle.badge}`}>
+                                    {matchedLeftIdx + 1}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
