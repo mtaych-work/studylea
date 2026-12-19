@@ -5,14 +5,10 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, BookOpen, ClipboardList, FolderOpen, School } from "lucide-react";
+import { School } from "lucide-react";
 import prisma from "@/lib/prisma";
-import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
-import StudentQuizGenerator from "@/components/StudentQuizGenerator";
 import { ModuleShell, ModuleSpacesCards } from "@/components/ModuleShell";
 import { moduleLessonsWhere } from "@/lib/student-modules";
-import { resolveQuizQuestionPool } from "@/lib/quiz-serialization";
 
 /**
  * Displays one module (classroom) for a registered student.
@@ -96,10 +92,6 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
     }),
   ]);
   const pathCount = new Set(classroom.lessons.map(({ lesson }) => lesson.category.id)).size;
-  const suggestedTopics = Array.from(new Set([
-    ...classroom.lessons.map(({ lesson }) => lesson.category.name),
-    ...classroom.quizzes.flatMap(({ quiz }) => resolveQuizQuestionPool(quiz).map((q) => q.topic)),
-  ].filter(Boolean)));
 
   return (
     <ModuleShell classroom={classroom} active="overview">
@@ -127,77 +119,6 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
           completed: completedCount,
         }}
       />
-
-      <section className="mb-8" aria-labelledby="module-lessons-heading">
-        <h2 id="module-lessons-heading" className="mb-3 flex items-center gap-2 text-xl font-black text-navy dark:text-white">
-          <BookOpen className="h-5 w-5" /> Lessons
-        </h2>
-        {classroom.lessons.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
-            No lessons have been assigned to this module yet.
-          </p>
-        ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
-            {classroom.lessons.map(({ lesson }) => (
-              <li key={lesson.id}>
-                <Link
-                  href={`/lessons/${lesson.urlKey}?module=${classroom.id}`}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-400 hover:shadow-md dark:border-white/10 dark:bg-slate-800 dark:hover:border-teal-300/30"
-                >
-                  <span className="block">
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="text-base font-extrabold text-navy dark:text-white">{lesson.title}</span>
-                      <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-400 dark:group-hover:text-teal-300" />
-                    </span>
-                    <span className="mt-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      {lesson.category.name} · {lesson.difficulty}
-                    </span>
-                    {lesson.summary && <span className="mt-2 block line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{lesson.summary}</span>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section aria-labelledby="module-quizzes-heading" className="space-y-4">
-          <h2 id="module-quizzes-heading" className="mb-3 flex items-center gap-2 text-xl font-black text-navy dark:text-white">
-            <ClipboardList className="h-5 w-5" /> Quizzes
-          </h2>
-          {classroom.quizzes.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
-              No quizzes have been assigned to this module yet.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {classroom.quizzes.map(({ quiz }) => (
-                <ClassroomQuizPlayer
-                  key={quiz.id}
-                  quizId={quiz.id}
-                  title={quiz.title}
-                  description={quiz.description}
-                  questions={resolveQuizQuestionPool(quiz)}
-                  durationMinutes={quiz.durationMinutes}
-                  questionCount={quiz.questionCount}
-                  startHref={`/classes/${classroom.id}/quizzes/${quiz.id}`}
-                />
-              ))}
-            </div>
-          )}
-          <StudentQuizGenerator suggestedTopics={suggestedTopics} />
-        </section>
-
-        <section aria-labelledby="module-resources-heading">
-          <h2 id="module-resources-heading" className="mb-3 flex items-center gap-2 text-xl font-black text-navy dark:text-white">
-            <FolderOpen className="h-5 w-5" /> Other resources
-          </h2>
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
-            No additional resources have been shared for this module yet.
-          </p>
-        </section>
-      </div>
     </ModuleShell>
   );
 }

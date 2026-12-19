@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Plus, Sparkles, Trash2 } from "lucide-react";
 import { QUESTION_FORMATS, QUESTION_FORMAT_LABELS, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
+import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 
 export function createEmptyQuestion(type: QuestionFormat = "MCQ_SINGLE", topic = "General"): QuizQuestion {
   const id = `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -253,6 +254,41 @@ export default function QuizQuestionEditor({
   titleOverride,
 }: Props) {
   const isCodeMcq = question.type === "CODE_REVIEW" && Array.isArray(question.options);
+  const [diagramBusy, setDiagramBusy] = useState(false);
+  const [diagramError, setDiagramError] = useState("");
+
+  async function handleGenerateDiagram() {
+    if (!question.prompt.trim()) {
+      setDiagramError("Enter the question text first before generating a diagram.");
+      return;
+    }
+    setDiagramBusy(true);
+    setDiagramError("");
+    try {
+      const response = await fetch("/api/tutor/question-banks/diagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: question.prompt,
+          topic: question.topic,
+          code: question.code,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(typeof data.error === "string" ? data.error : "Could not generate diagram.");
+      }
+      onChange({
+        ...question,
+        diagramSvg: data.diagramSvg,
+        diagramCaption: data.diagramCaption,
+      });
+    } catch (err) {
+      setDiagramError(err instanceof Error ? err.message : "Could not generate diagram.");
+    } finally {
+      setDiagramBusy(false);
+    }
+  }
 
   function switchFormat(nextType: QuestionFormat) {
     const template = createEmptyQuestion(nextType, question.topic || "General");
@@ -612,6 +648,53 @@ export default function QuizQuestionEditor({
           </label>
         </div>
       )}
+
+      {/* Optional Diagram Panel */}
+      <div className="space-y-2 border-t border-slate-200/80 pt-3 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Diagram (optional)</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={diagramBusy}
+              onClick={() => void handleGenerateDiagram()}
+              className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 disabled:opacity-50 dark:border-teal-400/30 dark:bg-slate-900 dark:text-teal-200 dark:hover:bg-teal-400/10"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {diagramBusy ? "Generating…" : question.diagramSvg ? "Regenerate diagram" : "Generate diagram"}
+            </button>
+            {question.diagramSvg && (
+              <button
+                type="button"
+                onClick={() => onChange({ ...question, diagramSvg: undefined, diagramCaption: undefined })}
+                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Remove diagram
+              </button>
+            )}
+          </div>
+        </div>
+        {diagramError && (
+          <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">
+            {diagramError}
+          </p>
+        )}
+        {question.diagramSvg && (
+          <div className="space-y-2">
+            <QuestionDiagramBlock svg={question.diagramSvg} caption={question.diagramCaption} />
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+              Diagram caption
+              <input
+                maxLength={300}
+                value={question.diagramCaption ?? ""}
+                onChange={(e) => onChange({ ...question, diagramCaption: e.target.value })}
+                placeholder="Short description / alt text for the diagram"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

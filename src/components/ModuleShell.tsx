@@ -65,7 +65,7 @@ export function ModuleShell({
           <ThemeToggle />
         </div>
         <nav
-          aria-label="Module spaces"
+          aria-label="My Spaces"
           className="mx-auto flex max-w-6xl gap-2 overflow-x-auto border-t border-gray-100 px-4 py-2 dark:border-white/5 sm:px-6"
         >
           {MODULE_TABS.map((tab) => {
@@ -164,7 +164,7 @@ export function ModuleSpacesCards({
   return (
     <section className="mb-8" aria-labelledby="module-spaces-heading">
       <div className="mb-4">
-        <h2 id="module-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">Module spaces</h2>
+        <h2 id="module-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">My Spaces</h2>
         <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Choose what you&apos;d like to do inside this module.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

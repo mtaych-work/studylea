@@ -10,6 +10,8 @@ import Link from "next/link";
 import { QUESTION_FORMAT_LABELS, gradeQuizQuestion, isQuestionAnswered, pickAndShuffleQuizQuestions, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
+import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import { getMatchPairStyle } from "@/lib/matching-styles";
 
 export type StudentDeliveredQuestion = {
   id: string;
@@ -22,6 +24,8 @@ export type StudentDeliveredQuestion = {
   rightOptions?: string[];
   code?: string;
   language?: string;
+  diagramSvg?: string;
+  diagramCaption?: string;
   // Optional fields present in previewMode / practiceMode:
   correctAnswer?: number;
   correctAnswers?: number[];
@@ -68,6 +72,8 @@ function normalizeToDelivered(q: ClassroomQuizQuestion, idx: number): StudentDel
     rightOptions: rec.rightOptions ?? rec.pairs?.map((p) => p.right) ?? (rec as StudentDeliveredQuestion).rightOptions,
     code: rec.code,
     language: rec.language,
+    diagramSvg: rec.diagramSvg,
+    diagramCaption: rec.diagramCaption,
     correctAnswer: rec.correctAnswer,
     correctAnswers: rec.correctAnswers,
     blanks: rec.blanks,
@@ -373,6 +379,9 @@ export default function ClassroomQuizPlayer({
                           {parts.code && (
                             <QuestionCodeBlock code={parts.code} language={parts.language} />
                           )}
+                          {question.diagramSvg && (
+                            <QuestionDiagramBlock svg={question.diagramSvg} caption={question.diagramCaption} />
+                          )}
                           {parts.after && (
                             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                               {parts.after}
@@ -439,62 +448,94 @@ export default function ClassroomQuizPlayer({
                       </div>
                     )}
 
-                    {question.type === "MATCHING" && question.leftItems && question.rightOptions && (
-                      <div className="space-y-3">
-                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                          Click an item on the left pane, then click its matching item on the right pane:
-                        </p>
-                        <div className="grid gap-3 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Left Pane</p>
-                            {question.leftItems.map((leftItem) => {
-                              const currentPair = (answers[question.id] as Record<string, string> | undefined)?.[leftItem];
-                              const isSelected = selectedLeft[question.id] === leftItem;
-                              return (
-                                <button
-                                  key={leftItem}
-                                  type="button"
-                                  onClick={() => setSelectedLeft({ ...selectedLeft, [question.id]: isSelected ? null : leftItem })}
-                                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
-                                    isSelected
-                                      ? "border-teal-600 bg-teal-50 font-bold text-teal-900 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-100"
-                                      : "border-slate-200 bg-white text-slate-800 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
-                                  }`}
-                                >
-                                  <span>{leftItem}</span>
-                                  {currentPair && (
-                                    <span className="rounded-lg bg-teal-100 px-2 py-0.5 text-xs font-bold text-teal-800 dark:bg-teal-300/20 dark:text-teal-200">
-                                      → {currentPair}
+                    {question.type === "MATCHING" && question.leftItems && question.rightOptions && (() => {
+                      const pairsMap = (
+                        answers[question.id] && typeof answers[question.id] === "object"
+                          ? answers[question.id]
+                          : {}
+                      ) as Record<string, string>;
+                      const leftIndexByItem = new Map(question.leftItems.map((item, idx) => [item, idx]));
+                      const pairedLeftForRight = new Map<string, string>();
+                      for (const [leftKey, rightVal] of Object.entries(pairsMap)) {
+                        if (rightVal) pairedLeftForRight.set(rightVal, leftKey);
+                      }
+                      const activeLeft = selectedLeft[question.id];
+                      return (
+                        <div className="space-y-3">
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            Click an item on the left pane, then click its matching item on the right pane:
+                          </p>
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <div className="space-y-2">
+                              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Left Pane</p>
+                              {question.leftItems.map((leftItem, lIdx) => {
+                                const currentPair = pairsMap[leftItem];
+                                const isSelected = activeLeft === leftItem;
+                                const pairStyle = currentPair ? getMatchPairStyle(lIdx) : null;
+                                return (
+                                  <button
+                                    key={leftItem}
+                                    type="button"
+                                    onClick={() => setSelectedLeft({ ...selectedLeft, [question.id]: isSelected ? null : leftItem })}
+                                    className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
+                                      isSelected
+                                        ? "border-teal-600 bg-teal-50 font-bold text-teal-900 ring-2 ring-teal-500/40 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-100"
+                                        : pairStyle
+                                          ? `${pairStyle.card} font-semibold`
+                                          : "border-slate-200 bg-white text-slate-800 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+                                    }`}
+                                  >
+                                    <span className="flex min-w-0 items-center gap-2">
+                                      {pairStyle && (
+                                        <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${pairStyle.badge}`}>
+                                          {lIdx + 1}
+                                        </span>
+                                      )}
+                                      <span className="truncate">{leftItem}</span>
                                     </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div className="space-y-2">
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Right Pane</p>
-                            {question.rightOptions.map((rightItem) => {
-                              const activeLeft = selectedLeft[question.id];
-                              return (
-                                <button
-                                  key={rightItem}
-                                  type="button"
-                                  disabled={!activeLeft}
-                                  onClick={() => activeLeft && pairLeftToRight(question.id, activeLeft, rightItem)}
-                                  className={`w-full rounded-xl border px-3 py-2 text-left text-sm transition ${
-                                    activeLeft
-                                      ? "border-sky-300 bg-white text-slate-800 hover:border-teal-500 hover:bg-teal-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-teal-400/10"
-                                      : "cursor-default border-slate-200 bg-slate-100/70 text-slate-600 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-400"
-                                  }`}
-                                >
-                                  {rightItem}
-                                </button>
-                              );
-                            })}
+                                    {currentPair && pairStyle && (
+                                      <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${pairStyle.badge}`}>
+                                        → {currentPair}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="space-y-2">
+                              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Right Pane</p>
+                              {question.rightOptions.map((rightItem) => {
+                                const matchedLeft = pairedLeftForRight.get(rightItem);
+                                const matchedLeftIdx = matchedLeft !== undefined ? leftIndexByItem.get(matchedLeft) : undefined;
+                                const pairStyle = matchedLeftIdx !== undefined ? getMatchPairStyle(matchedLeftIdx) : null;
+                                return (
+                                  <button
+                                    key={rightItem}
+                                    type="button"
+                                    disabled={!activeLeft}
+                                    onClick={() => activeLeft && pairLeftToRight(question.id, activeLeft, rightItem)}
+                                    className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
+                                      pairStyle
+                                        ? `${pairStyle.card} font-semibold ${activeLeft ? "hover:brightness-95 dark:hover:brightness-110" : "cursor-default"}`
+                                        : activeLeft
+                                          ? "border-sky-300 bg-white text-slate-800 hover:border-teal-500 hover:bg-teal-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-teal-400/10"
+                                          : "cursor-default border-slate-200 bg-slate-100/70 text-slate-600 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-400"
+                                    }`}
+                                  >
+                                    <span className="truncate">{rightItem}</span>
+                                    {pairStyle && matchedLeftIdx !== undefined && (
+                                      <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${pairStyle.badge}`}>
+                                        {matchedLeftIdx + 1}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {(question.type === "SHORT_ANSWER" || (question.type === "CODE_REVIEW" && !question.options)) && (
                       <textarea

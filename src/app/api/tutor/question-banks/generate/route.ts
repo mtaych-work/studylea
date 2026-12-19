@@ -156,6 +156,7 @@ export async function POST(request: Request) {
     let lessonIds: string[] = [];
     let previewOnly = true;
     let streamProgress = false;
+    let includeDiagrams = false;
     const filesToExtract: File[] = [];
 
     if (contentType.includes("multipart/form-data")) {
@@ -169,6 +170,7 @@ export async function POST(request: Request) {
       questionCount = Math.max(1, Math.min(30, Math.floor(Number(form.get("questionCount")) || 5)));
       previewOnly = String(form.get("previewOnly") ?? "true") !== "false";
       streamProgress = String(form.get("stream") ?? "false") === "true";
+      includeDiagrams = String(form.get("includeDiagrams") ?? "false") === "true";
 
       try {
         const parsedFormats = JSON.parse(String(form.get("formats") ?? "[]")) as unknown[];
@@ -195,6 +197,7 @@ export async function POST(request: Request) {
       questionCount = Math.max(1, Math.min(30, Math.floor(Number(body.questionCount) || 5)));
       previewOnly = body.previewOnly !== false;
       streamProgress = body.stream === true;
+      includeDiagrams = body.includeDiagrams === true;
       const rawFormats: unknown[] = Array.isArray(body.formats) ? body.formats : [];
       formats = rawFormats.filter(isQuestionFormat) as QuestionFormat[];
       const rawLessonIds: unknown[] = Array.isArray(body.lessonIds) ? body.lessonIds : [];
@@ -373,6 +376,7 @@ export async function POST(request: Request) {
             materials,
             instructions,
             existingQuestions: reviewPool,
+            includeDiagrams,
           });
           if (usedLLM) anyUsedLLM = true;
           if (warning) lastWarning = warning;

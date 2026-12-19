@@ -12,7 +12,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
-import { Activity, ArrowRight, BookOpen, Bookmark, Bot, ClipboardList, Heart, Palette, Route, School, Share2, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, Palette, Route, School, Share2, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -111,6 +111,7 @@ export default async function DashboardPage() {
           { href: "/tutor/lessons", title: "Lesson Generation", detail: "Generate slides, code examples, and short lessons with AI, review and assign to classrooms.", count: "AI lesson studio", icon: Sparkles, style: "teal" },
           { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
           { href: "/tutor/quizzes", title: "Quiz & Question Management", detail: "Manage question banks by module code, generate questions, and assign quizzes.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
+          { href: "/tutor/progress", title: "Progress Reports", detail: "View consolidated progress per classroom and drill down into individual student reports.", count: `${classroomCount} ${classroomCount === 1 ? "classroom" : "classrooms"}`, icon: BarChart3, style: "sky" },
         ]
       : [];
 

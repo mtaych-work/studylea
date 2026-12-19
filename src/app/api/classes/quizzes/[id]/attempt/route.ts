@@ -46,6 +46,7 @@ function toStudentQuestion(q: QuizQuestion) {
     ...(q.blanks ? { blankCount: q.blanks.length } : {}),
     ...(q.pairs ? { leftItems: q.pairs.map((p) => p.left), rightOptions: q.rightOptions ?? q.pairs.map((p) => p.right) } : {}),
     ...(q.code !== undefined ? { code: q.code, language: q.language ?? "typescript" } : {}),
+    ...(q.diagramSvg ? { diagramSvg: q.diagramSvg, ...(q.diagramCaption ? { diagramCaption: q.diagramCaption } : {}) } : {}),
   };
 }
 
