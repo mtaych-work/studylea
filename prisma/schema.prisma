@@ -370,7 +370,7 @@ model AppSettings {
   debugGenerationPrompts        Boolean  @default(false) // admin opt-in: prints model prompts and replies to the server console
   // Contribution blurb settings for login page
   contributionBlurbEnabled      Boolean  @default(true) // whether to show the voluntary contribution blurb
-  contributionBlurbIntervalDays Int      @default(7) // days before showing again to same user
+  contributionBlurbIntervalDays Float    @default(7) // days before showing again to same user (0 = no cooldown, decimals allowed)
   contributionBlurbChance       Int      @default(30) // percentage chance (0-100) to show the blurb
   // Lesson sharing settings
   lessonShareEnabled            Boolean  @default(true) // whether learners can create shared lesson links
@@ -378,6 +378,12 @@ model AppSettings {
   lessonShareLimitPerUser       Int      @default(5) // active shared links allowed per learner
   // Public landing page URL used in shared lesson links
   landingPageUrl                String   @default("/")
+  // Public contact email & URLs shown on Terms, Privacy, Support, and shared lesson pages
+  supportEmail                  String   @default("idealea.support@gmail.com")
+  websiteUrl                    String   @default("https://studylea.vercel.app")
+  supportUrl                    String   @default("/support")
+  termsUrl                      String   @default("/terms")
+  privacyUrl                    String   @default("/privacy")
   updatedAt                     DateTime @updatedAt
 }
 

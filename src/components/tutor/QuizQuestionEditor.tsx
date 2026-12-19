@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { QUESTION_FORMATS, QUESTION_FORMAT_LABELS, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 
 export function createEmptyQuestion(type: QuestionFormat = "MCQ_SINGLE", topic = "General"): QuizQuestion {
@@ -49,9 +50,208 @@ type Props = {
   canDelete: boolean;
   onChange: (updated: QuizQuestion) => void;
   onDelete: () => void;
+  onPreview?: () => void;
+  topicSuggestions?: string[];
+  titleOverride?: string;
 };
 
-export default function QuizQuestionEditor({ question, index, canDelete, onChange, onDelete }: Props) {
+function TopicCombobox({
+  value,
+  suggestions = [],
+  onChange,
+}: {
+  value: string;
+  suggestions?: string[];
+  onChange: (next: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleOutsideClick(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+        setFiltering(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [open]);
+
+  const query = value.trim().toLowerCase();
+  const visibleOptions = filtering && query
+    ? suggestions
+        .filter((topic) => topic.toLowerCase().includes(query))
+        .sort((a, b) => {
+          const aStarts = a.toLowerCase().startsWith(query) ? 0 : 1;
+          const bStarts = b.toLowerCase().startsWith(query) ? 0 : 1;
+          return aStarts - bStarts || a.localeCompare(b);
+        })
+    : suggestions;
+  const exactMatch = suggestions.some((topic) => topic.toLowerCase() === query);
+  const canAddNew = value.trim().length > 0 && !exactMatch;
+  const totalItems = visibleOptions.length + (canAddNew ? 1 : 0);
+
+  useEffect(() => {
+    if (open && highlightedIndex >= 0) {
+      optionRefs.current[highlightedIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, highlightedIndex]);
+
+  function selectOption(nextValue: string) {
+    onChange(nextValue);
+    setOpen(false);
+    setFiltering(false);
+  }
+
+  return (
+    <div ref={containerRef} className="relative mt-1">
+      <div className="relative">
+        <input
+          required
+          maxLength={100}
+          value={value}
+          onFocus={() => {
+            setOpen(true);
+            setFiltering(false);
+            const idx = suggestions.findIndex((topic) => topic.toLowerCase() === query);
+            setHighlightedIndex(idx >= 0 ? idx : 0);
+          }}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setOpen(true);
+            setFiltering(true);
+            setHighlightedIndex(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              if (!open) {
+                setOpen(true);
+                setFiltering(false);
+                setHighlightedIndex(0);
+              } else if (totalItems > 0) {
+                setHighlightedIndex((prev) => (prev + 1) % totalItems);
+              }
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              if (!open) {
+                setOpen(true);
+                setFiltering(false);
+                setHighlightedIndex(Math.max(0, totalItems - 1));
+              } else if (totalItems > 0) {
+                setHighlightedIndex((prev) => (prev - 1 + totalItems) % totalItems);
+              }
+            } else if (e.key === "Enter") {
+              if (open && totalItems > 0) {
+                e.preventDefault();
+                if (highlightedIndex < visibleOptions.length) {
+                  selectOption(visibleOptions[highlightedIndex]);
+                } else if (canAddNew) {
+                  selectOption(value.trim());
+                }
+              } else {
+                setOpen(false);
+                setFiltering(false);
+              }
+            } else if (e.key === "Escape") {
+              setOpen(false);
+              setFiltering(false);
+            }
+          }}
+          placeholder="Select or type a topic"
+          className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-9 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+        />
+        {suggestions.length > 0 && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Toggle topic list"
+            onClick={() => {
+              setOpen((curr) => {
+                const next = !curr;
+                if (next) {
+                  const idx = suggestions.findIndex((topic) => topic.toLowerCase() === query);
+                  setHighlightedIndex(idx >= 0 ? idx : 0);
+                }
+                return next;
+              });
+              setFiltering(false);
+            }}
+            className="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        )}
+      </div>
+
+      {open && (visibleOptions.length > 0 || canAddNew) && (
+        <div className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-slate-900">
+          {visibleOptions.map((topicOption, idx) => {
+            const isSelected = topicOption.toLowerCase() === query;
+            const isHighlighted = idx === highlightedIndex;
+            return (
+              <button
+                key={topicOption}
+                ref={(el) => {
+                  optionRefs.current[idx] = el;
+                }}
+                type="button"
+                onMouseEnter={() => setHighlightedIndex(idx)}
+                onClick={() => selectOption(topicOption)}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition ${
+                  isSelected
+                    ? "bg-teal-50 font-semibold text-teal-800 dark:bg-teal-400/15 dark:text-teal-200"
+                    : isHighlighted
+                      ? "bg-slate-100 font-normal text-slate-900 dark:bg-white/10 dark:text-white"
+                      : "font-normal text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"
+                }`}
+              >
+                <span className="truncate">{topicOption}</span>
+                {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+              </button>
+            );
+          })}
+          {canAddNew && (
+            <button
+              ref={(el) => {
+                optionRefs.current[visibleOptions.length] = el;
+              }}
+              type="button"
+              onMouseEnter={() => setHighlightedIndex(visibleOptions.length)}
+              onClick={() => selectOption(value.trim())}
+              className={`flex w-full items-center gap-1.5 px-3 py-2 text-left text-sm font-semibold text-teal-700 dark:text-teal-300 ${
+                highlightedIndex === visibleOptions.length
+                  ? "bg-teal-50 dark:bg-teal-400/15"
+                  : "hover:bg-teal-50 dark:hover:bg-teal-400/10"
+              } ${
+                visibleOptions.length > 0 ? "border-t border-slate-200 dark:border-white/10" : ""
+              }`}
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Use new topic &ldquo;{value.trim()}&rdquo;</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function QuizQuestionEditor({
+  question,
+  index,
+  canDelete,
+  onChange,
+  onDelete,
+  onPreview,
+  topicSuggestions,
+  titleOverride,
+}: Props) {
   const isCodeMcq = question.type === "CODE_REVIEW" && Array.isArray(question.options);
 
   function switchFormat(nextType: QuestionFormat) {
@@ -68,7 +268,7 @@ export default function QuizQuestionEditor({ question, index, canDelete, onChang
     <div className={`space-y-3 rounded-2xl border p-4 ${question.isActive ? "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.03]" : "border-amber-300/60 bg-amber-50/40 opacity-80 dark:border-amber-300/20 dark:bg-amber-300/5"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-black text-navy dark:text-white">Question {index + 1}</span>
+          <span className="text-sm font-black text-navy dark:text-white">{titleOverride ?? `Question ${index + 1}`}</span>
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
             question.isActive && question.status !== "DRAFT"
               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
@@ -77,7 +277,16 @@ export default function QuizQuestionEditor({ question, index, canDelete, onChang
             {question.isActive && question.status !== "DRAFT" ? "Published" : "Draft"}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onPreview && (
+            <button
+              type="button"
+              onClick={onPreview}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-white/5"
+            >
+              <Eye className="h-3.5 w-3.5" /> Preview question
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -110,21 +319,18 @@ export default function QuizQuestionEditor({ question, index, canDelete, onChang
             ))}
           </select>
         </label>
-        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
           Topic
-          <input
-            required
-            maxLength={100}
-            value={question.topic}
-            onChange={(e) => onChange({ ...question, topic: e.target.value })}
-            placeholder="e.g. Functions, Loops, SQL"
-            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+          <TopicCombobox
+            value={question.topic ?? ""}
+            suggestions={topicSuggestions}
+            onChange={(nextTopic) => onChange({ ...question, topic: nextTopic })}
           />
-        </label>
+        </div>
       </div>
 
       <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-        Prompt {question.type === "FILL_BLANK" && <span className="font-normal text-slate-400">(use ___ for each blank)</span>}
+        Question {question.type === "FILL_BLANK" && <span className="font-normal text-slate-400">(use ___ for each blank)</span>}
         <textarea
           required
           rows={2}
@@ -238,45 +444,93 @@ export default function QuizQuestionEditor({ question, index, canDelete, onChang
       )}
 
       {question.type === "FILL_BLANK" && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Expected blank answers (in order)</p>
-            <button
-              type="button"
-              onClick={() => onChange({ ...question, blanks: [...(question.blanks ?? []), ""] })}
-              className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add blank
-            </button>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(question.blanks ?? [""]).map((blank, bIdx) => (
-              <div key={bIdx} className="flex items-center gap-1.5">
-                <input
-                  required
-                  value={blank}
-                  onChange={(e) => {
-                    const next = [...(question.blanks ?? [])];
-                    next[bIdx] = e.target.value;
-                    onChange({ ...question, blanks: next });
-                  }}
-                  placeholder={`Blank ${bIdx + 1} answer`}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                />
-                {(question.blanks?.length ?? 0) > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => onChange({ ...question, blanks: (question.blanks ?? []).filter((_, i) => i !== bIdx) })}
-                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
-                    aria-label="Remove blank"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+        (question.blanks?.length ?? 1) <= 1 ? (
+          <div className="grid items-end gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Expected blank answer</span>
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...question, blanks: [...(question.blanks ?? [""]), ""] })}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add blank
+                </button>
               </div>
-            ))}
+              <input
+                required
+                value={(question.blanks ?? [""])[0] ?? ""}
+                onChange={(e) => onChange({ ...question, blanks: [e.target.value] })}
+                placeholder="Blank 1 answer"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+              Accepted keywords (comma-separated, optional)
+              <input
+                value={(question.acceptedKeywords ?? []).join(", ")}
+                onChange={(e) => onChange({
+                  ...question,
+                  acceptedKeywords: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                })}
+                placeholder="e.g. const, var"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Expected blank answers (in order)</p>
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...question, blanks: [...(question.blanks ?? []), ""] })}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add blank
+                </button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(question.blanks ?? [""]).map((blank, bIdx) => (
+                  <div key={bIdx} className="flex items-center gap-1.5">
+                    <input
+                      required
+                      value={blank}
+                      onChange={(e) => {
+                        const next = [...(question.blanks ?? [])];
+                        next[bIdx] = e.target.value;
+                        onChange({ ...question, blanks: next });
+                      }}
+                      placeholder={`Blank ${bIdx + 1} answer`}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...question, blanks: (question.blanks ?? []).filter((_, i) => i !== bIdx) })}
+                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
+                      aria-label="Remove blank"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+              Accepted keywords (comma-separated, optional)
+              <input
+                value={(question.acceptedKeywords ?? []).join(", ")}
+                onChange={(e) => onChange({
+                  ...question,
+                  acceptedKeywords: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                })}
+                placeholder="e.g. const, var"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+          </div>
+        )
       )}
 
       {question.type === "MATCHING" && (

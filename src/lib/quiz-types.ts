@@ -88,6 +88,15 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
   const explanation = typeof item.explanation === "string" && item.explanation.trim()
     ? item.explanation.trim().slice(0, 1000)
     : undefined;
+  const optionalCode = typeof item.code === "string" && item.code.trim()
+    ? item.code.trim().slice(0, 5000)
+    : undefined;
+  const optionalLanguage = optionalCode && typeof item.language === "string" && item.language.trim()
+    ? item.language.trim().slice(0, 40)
+    : undefined;
+  const codeFields = optionalCode
+    ? { code: optionalCode, ...(optionalLanguage ? { language: optionalLanguage } : {}) }
+    : {};
 
   if (!prompt || prompt.length > 2000) return null;
 
@@ -98,7 +107,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
     if (typeof correctAnswer !== "number" || !Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) {
       return null;
     }
-    return { id, type, topic, isActive, status, prompt, options, correctAnswer, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, options, correctAnswer, ...codeFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "MCQ_MULTI") {
@@ -113,7 +122,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       ),
     ).sort((a, b) => a - b);
     if (correctAnswers.length === 0) return null;
-    return { id, type, topic, isActive, status, prompt, options, correctAnswers, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, options, correctAnswers, ...codeFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "FILL_BLANK") {
@@ -124,7 +133,24 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       .filter(Boolean)
       .slice(0, 10);
     if (blanks.length === 0) return null;
-    return { id, type, topic, isActive, status, prompt, blanks, ...(explanation ? { explanation } : {}) };
+    const rawKeywords = Array.isArray(item.acceptedKeywords) ? item.acceptedKeywords : [];
+    const acceptedKeywords = rawKeywords
+      .filter((k): k is string => typeof k === "string")
+      .map((k) => k.trim())
+      .filter(Boolean)
+      .slice(0, 20);
+    return {
+      id,
+      type,
+      topic,
+      isActive,
+      status,
+      prompt,
+      blanks,
+      ...codeFields,
+      ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
+      ...(explanation ? { explanation } : {}),
+    };
   }
 
   if (type === "MATCHING") {
@@ -138,7 +164,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       if (left && right) pairs.push({ left: left.slice(0, 300), right: right.slice(0, 300) });
     }
     if (pairs.length < 2 || pairs.length > 10) return null;
-    return { id, type, topic, isActive, status, prompt, pairs, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, pairs, ...codeFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "SHORT_ANSWER") {
@@ -158,6 +184,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       status,
       prompt,
       expectedAnswer: expectedAnswer || acceptedKeywords[0],
+      ...codeFields,
       ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
       ...(explanation ? { explanation } : {}),
     };
@@ -341,7 +368,39 @@ export function isQuestionAnswered(question: QuizQuestion, answer: unknown): boo
 }
 
 function normalizeText(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, " ").trim();
+  return value.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Normalizes student and expected text answers for forgiving comparison across
+ * casing, whitespace, Unicode superscripts/subscripts, trailing punctuation,
+ * and common Big-O / math notation variants (e.g. "O(Log N)" == "O(logn)" == "O(log_2 n)",
+ * "O(n²)" == "O(n^2)" == "O(n**2)").
+ */
+function normalizeAnswer(value: string): string {
+  let out = value
+    .replace(/²/g, "^2")
+    .replace(/³/g, "^3")
+    .replace(/¹/g, "^1")
+    .replace(/⁰/g, "^0")
+    .replace(/⁴/g, "^4")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/\*\*/g, "^")
+    .replace(/\s+/g, " ")
+    .replace(/[.;]+$/g, "")
+    .trim();
+
+  // Collapse spaces around parentheses and common math/operator symbols
+  out = out.replace(/\s*([(),^+\-*/=])\s*/g, "$1");
+
+  // Normalize Big-O / logarithm variants such as O(log_2 n), O(log2 n), O(log(n)), O(log n)
+  out = out.replace(/log_?2\s*\(?/g, (m) => (m.endsWith("(") ? "log(" : "log"));
+  if (/^[oθω]\(/.test(out)) {
+    out = out.replace(/log\(([^()]+)\)/g, "log$1").replace(/\s+/g, "");
+  }
+
+  return out;
 }
 
 /** Grades one student answer against the question's correct answer(s). */
@@ -360,9 +419,12 @@ export function gradeQuizQuestion(question: QuizQuestion, answer: unknown): bool
   if (question.type === "FILL_BLANK") {
     if (!Array.isArray(answer) || !question.blanks) return false;
     if (answer.length !== question.blanks.length) return false;
+    const keywords = (question.acceptedKeywords ?? []).map(normalizeAnswer).filter(Boolean);
     return question.blanks.every((expected, idx) => {
-      const val = typeof answer[idx] === "string" ? normalizeText(answer[idx]) : "";
-      return val === normalizeText(expected);
+      const val = typeof answer[idx] === "string" ? normalizeAnswer(answer[idx]) : "";
+      if (!val) return false;
+      if (val === normalizeAnswer(expected)) return true;
+      return keywords.length > 0 && keywords.some((kw) => val === kw || val.includes(kw));
     });
   }
 
@@ -377,13 +439,13 @@ export function gradeQuizQuestion(question: QuizQuestion, answer: unknown): bool
 
   // SHORT_ANSWER or text-based CODE_REVIEW
   if (typeof answer !== "string") return false;
-  const normalized = normalizeText(answer);
+  const normalized = normalizeAnswer(answer);
   if (!normalized) return false;
-  if (question.expectedAnswer && normalized === normalizeText(question.expectedAnswer)) {
+  if (question.expectedAnswer && normalized === normalizeAnswer(question.expectedAnswer)) {
     return true;
   }
   if (question.acceptedKeywords && question.acceptedKeywords.length > 0) {
-    return question.acceptedKeywords.every((kw) => normalized.includes(normalizeText(kw)));
+    return question.acceptedKeywords.every((kw) => normalized.includes(normalizeAnswer(kw)));
   }
   return false;
 }

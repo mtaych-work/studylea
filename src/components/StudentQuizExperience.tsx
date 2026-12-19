@@ -9,6 +9,8 @@ import {
   type QuestionFormat,
 } from "@/lib/quiz-types";
 import type { StudentDeliveredQuestion } from "@/components/ClassroomQuizPlayer";
+import { extractQuestionCodeParts } from "@/lib/code-display";
+import QuestionCodeBlock from "@/components/QuestionCodeBlock";
 
 type Props = {
   classroomId: string;
@@ -462,15 +464,24 @@ export default function StudentQuizExperience({
                   </span>
                 </div>
 
-                <p className="text-base font-bold leading-relaxed text-slate-900 dark:text-white">
-                  {currentQuestion.prompt}
-                </p>
-
-                {currentQuestion.code && (
-                  <pre className="overflow-x-auto rounded-2xl bg-slate-950 p-4 text-xs text-slate-100">
-                    <code>{currentQuestion.code}</code>
-                  </pre>
-                )}
+                {(() => {
+                  const parts = extractQuestionCodeParts(currentQuestion.prompt, currentQuestion.code, currentQuestion.language);
+                  return (
+                    <>
+                      <p className="text-base font-bold leading-relaxed text-slate-900 dark:text-white">
+                        {parts.before}
+                      </p>
+                      {parts.code && (
+                        <QuestionCodeBlock code={parts.code} language={parts.language} />
+                      )}
+                      {parts.after && (
+                        <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">
+                          {parts.after}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {/* MCQ_SINGLE or option-based CODE_REVIEW */}
                 {(currentQuestion.type === "MCQ_SINGLE" || (currentQuestion.type === "CODE_REVIEW" && currentQuestion.options)) && (

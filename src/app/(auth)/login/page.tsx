@@ -156,10 +156,10 @@ export default function LoginPage() {
           </form>
 
           {showBlurb && (
-            <div role="note" aria-label="Support Idealea" className="mt-5 flex items-center justify-between gap-3 text-xs text-gray-600 dark:text-slate-400">
+            <div role="note" aria-label="Support StudyLea" className="mt-5 flex items-center justify-between gap-3 text-xs text-gray-600 dark:text-slate-400">
               <p className="min-w-0">
                 {previewMode && <span className="mr-1 font-bold text-amber-700 dark:text-amber-300">[preview]</span>}
-                Enjoying Idealea? Voluntary contributions help keep it running.{" "}
+                Enjoying StudyLea? Voluntary contributions help keep it running.{" "}
                 <Link href="/support" className="font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-300">
                   Learn more
                 </Link>

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import { generateQuizQuestionsWithLLM, type QuizSourceLesson } from "@/lib/quiz-generation";
-import { isQuestionFormat, normalizeQuizQuestion, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
+import { QUESTION_FORMATS, isQuestionFormat, normalizeQuizQuestion, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { parseBankQuestions, parseStoredQuestions, quizQuestionToRowData, serializeQuestionBank, type StoredQuestionRow } from "@/lib/quiz-serialization";
 import { extractTextFromUploadedFile } from "@/lib/material-extractor";
 
@@ -234,7 +234,9 @@ export async function POST(request: Request) {
         topic = draft.topic;
         instructions = draft.prompt ?? "";
         questionCount = draft.targetCount;
-        formats = Array.isArray(draft.formats) ? (draft.formats.filter(isQuestionFormat) as QuestionFormat[]) : ["MCQ_SINGLE"];
+        formats = Array.isArray(draft.formats) && draft.formats.length > 0
+          ? (draft.formats.filter(isQuestionFormat) as QuestionFormat[])
+          : [...QUESTION_FORMATS];
         lessonIds = Array.isArray(draft.lessonIds) ? draft.lessonIds.filter((id): id is string => typeof id === "string") : [];
         if (draft.sourceText) {
           materials.push({ name: "Cached attachments", text: draft.sourceText });
@@ -319,7 +321,7 @@ export async function POST(request: Request) {
       }
 
       const effectiveTopic = topic || orderedLessons[0]?.category?.name?.trim() || orderedLessons[0]?.title || moduleCode || "General";
-      const activeFormats: QuestionFormat[] = formats.length > 0 ? formats : ["MCQ_SINGLE"];
+      const activeFormats: QuestionFormat[] = formats.length > 0 ? formats : [...QUESTION_FORMATS];
       const existingBankQuestions = existingBank ? parseBankQuestions(existingBank) : [];
 
       if (!draft) {

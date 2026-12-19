@@ -113,7 +113,7 @@ function ContributionBlurbPanel() {
     }
   }
 
-  const valid = typeof draft.intervalDays === "number" && Number.isInteger(draft.intervalDays) && draft.intervalDays >= 1 && draft.intervalDays <= 365 && typeof draft.chance === "number" && Number.isInteger(draft.chance) && draft.chance >= 0 && draft.chance <= 100;
+  const valid = typeof draft.intervalDays === "number" && Number.isFinite(draft.intervalDays) && draft.intervalDays >= 0 && draft.intervalDays <= 365 && typeof draft.chance === "number" && Number.isInteger(draft.chance) && draft.chance >= 0 && draft.chance <= 100;
   const unchanged = draft.enabled === saved.enabled && draft.intervalDays === saved.intervalDays && draft.chance === saved.chance;
 
   return (
@@ -135,8 +135,8 @@ function ContributionBlurbPanel() {
             </label>
             <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
               Hide for (days)
-              <input type="number" min={1} max={365} step={1} value={draft.intervalDays} onChange={(event) => setDraft({ ...draft, intervalDays: toDraftNumber(event.target.value) })} disabled={!draft.enabled} className={fieldClass} />
-              <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-slate-400">After the blurb is shown, it stays hidden on that browser for this many days.</span>
+              <input type="number" min={0} max={365} step="any" value={draft.intervalDays} onChange={(event) => setDraft({ ...draft, intervalDays: toDraftNumber(event.target.value) })} disabled={!draft.enabled} className={fieldClass} />
+              <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-slate-400">After the blurb is shown, it stays hidden on that browser for this many days. Use 0 for no cooldown, or decimals like 0.5 for 12 hours.</span>
             </label>
           </div>
           <div className="mt-6 flex justify-end">
@@ -299,75 +299,159 @@ function LessonSharingPanel() {
 }
 
 /**
- * Admin settings panel for configuring the public StudyLea landing page URL used in shared lesson links.
+ * Admin settings panel for configuring contact email, website/landing URL, and legal page URLs.
  */
-function LandingPageUrlPanel() {
-  const [url, setUrl] = useState("/");
-  const [savedUrl, setSavedUrl] = useState("/");
+function SiteContactPanel() {
+  const defaults = {
+    supportEmail: "idealea.support@gmail.com",
+    websiteUrl: "https://studylea.vercel.app",
+    supportUrl: "/support",
+    termsUrl: "/terms",
+    privacyUrl: "/privacy",
+  };
+  const [supportEmail, setSupportEmail] = useState(defaults.supportEmail);
+  const [websiteUrl, setWebsiteUrl] = useState(defaults.websiteUrl);
+  const [supportUrl, setSupportUrl] = useState(defaults.supportUrl);
+  const [termsUrl, setTermsUrl] = useState(defaults.termsUrl);
+  const [privacyUrl, setPrivacyUrl] = useState(defaults.privacyUrl);
+  const [saved, setSaved] = useState(defaults);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
   useEffect(() => {
     async function load() {
-      const data = await loadSettings<{ landingPageUrl: string }>(
-        "/api/admin/settings/landing-url",
-        { landingPageUrl: "/" },
+      const data = await loadSettings<typeof defaults>(
+        "/api/admin/settings/site-contact",
+        defaults,
         setMessage,
       );
-      const loaded = data.landingPageUrl || "/";
-      setUrl(loaded);
-      setSavedUrl(loaded);
+      setSupportEmail(data.supportEmail);
+      setWebsiteUrl(data.websiteUrl);
+      setSupportUrl(data.supportUrl);
+      setTermsUrl(data.termsUrl);
+      setPrivacyUrl(data.privacyUrl);
+      setSaved(data);
       setLoading(false);
     }
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function save() {
     setSaving(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/settings/landing-url", {
+      const response = await fetch("/api/admin/settings/site-contact", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ landingPageUrl: url.trim() }),
+        body: JSON.stringify({
+          supportEmail: supportEmail.trim(),
+          websiteUrl: websiteUrl.trim(),
+          supportUrl: supportUrl.trim(),
+          termsUrl: termsUrl.trim(),
+          privacyUrl: privacyUrl.trim(),
+        }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save landing page URL");
-      setUrl(data.landingPageUrl);
-      setSavedUrl(data.landingPageUrl);
-      setMessage({ text: "Landing page URL saved.", error: false });
+      if (!response.ok) throw new Error(data.error || "Could not save contact and URL settings");
+      setSupportEmail(data.supportEmail);
+      setWebsiteUrl(data.websiteUrl);
+      setSupportUrl(data.supportUrl);
+      setTermsUrl(data.termsUrl);
+      setPrivacyUrl(data.privacyUrl);
+      setSaved(data);
+      setMessage({ text: "Contact and URL settings saved.", error: false });
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "Could not save landing page URL", error: true });
+      setMessage({ text: error instanceof Error ? error.message : "Could not save contact and URL settings", error: true });
     } finally {
       setSaving(false);
     }
   }
 
-  const trimmed = url.trim();
-  const valid = trimmed.startsWith("/") || /^https?:\/\/.+/i.test(trimmed);
-  const unchanged = trimmed === savedUrl;
+  const isUrlOrPath = (value: string) => value.startsWith("/") || /^https?:\/\/.+/i.test(value);
+  const trimmedEmail = supportEmail.trim();
+  const trimmedWebsite = websiteUrl.trim();
+  const trimmedSupport = supportUrl.trim();
+  const trimmedTerms = termsUrl.trim();
+  const trimmedPrivacy = privacyUrl.trim();
+
+  const valid =
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) &&
+    isUrlOrPath(trimmedWebsite) &&
+    isUrlOrPath(trimmedSupport) &&
+    isUrlOrPath(trimmedTerms) &&
+    isUrlOrPath(trimmedPrivacy);
+
+  const unchanged =
+    trimmedEmail === saved.supportEmail &&
+    trimmedWebsite === saved.websiteUrl &&
+    trimmedSupport === saved.supportUrl &&
+    trimmedTerms === saved.termsUrl &&
+    trimmedPrivacy === saved.privacyUrl;
 
   return (
-    <section className="rounded-3xl border border-sky-300 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
-      <div className="mb-2 flex items-center gap-2"><Globe className="h-5 w-5 text-sky-800 dark:text-sky-300" /><h2 className="text-xl font-black text-gray-900 dark:text-white">Landing page URL</h2></div>
-      <p className="mb-5 text-sm text-gray-700 dark:text-slate-300">Destination URL used for StudyLea links on public shared lesson pages and expired-link prompts.</p>
+    <section className="rounded-3xl border border-teal-300 bg-teal-50 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
+      <div className="mb-2 flex items-center gap-2"><Globe className="h-5 w-5 text-teal-800 dark:text-teal-300" /><h2 className="text-xl font-black text-gray-900 dark:text-white">Contact &amp; Legal Pages</h2></div>
+      <p className="mb-5 text-sm text-gray-700 dark:text-slate-300">Configure the support email, main website/landing URL (used on shared lesson links and legal pages), and URLs for Support, Terms of Use, and Privacy Policy.</p>
       <StatusLine message={message} />
       {loading ? <p className="text-sm text-gray-700 dark:text-slate-400">Loading…</p> : (
         <>
-          <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
-            Landing page URL
-            <input
-              type="text"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://studylea.com/ or /"
-              className={fieldClass}
-            />
-            <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-slate-400">Enter a full URL starting with https:// or http://, or a relative path such as /.</span>
-          </label>
+          <div className="space-y-4">
+            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+              Support email
+              <input
+                type="email"
+                value={supportEmail}
+                onChange={(event) => setSupportEmail(event.target.value)}
+                placeholder="idealea.support@gmail.com"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+              Website URL
+              <input
+                type="text"
+                value={websiteUrl}
+                onChange={(event) => setWebsiteUrl(event.target.value)}
+                placeholder="https://studylea.vercel.app"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+              Support URL
+              <input
+                type="text"
+                value={supportUrl}
+                onChange={(event) => setSupportUrl(event.target.value)}
+                placeholder="/support"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+              Terms of Use URL
+              <input
+                type="text"
+                value={termsUrl}
+                onChange={(event) => setTermsUrl(event.target.value)}
+                placeholder="/terms"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+              Privacy URL
+              <input
+                type="text"
+                value={privacyUrl}
+                onChange={(event) => setPrivacyUrl(event.target.value)}
+                placeholder="/privacy"
+                className={fieldClass}
+              />
+            </label>
+          </div>
+          <p className="mt-3 text-xs text-gray-600 dark:text-slate-400">Each URL must start with https://, http://, or a relative path such as /support.</p>
           <div className="mt-6 flex justify-end">
-            <button type="button" onClick={save} disabled={saving || unchanged || !valid} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save landing URL"}</button>
+            <button type="button" onClick={save} disabled={saving || unchanged || !valid} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save settings"}</button>
           </div>
         </>
       )}
@@ -387,7 +471,7 @@ export default function AdminSettingsPage() {
         <ContributionBlurbPanel />
         <GenerationDebugPanel />
         <LessonSharingPanel />
-        <LandingPageUrlPanel />
+        <SiteContactPanel />
       </div>
     </main>
   );

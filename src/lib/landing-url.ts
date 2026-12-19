@@ -17,13 +17,21 @@ async function ensureLandingPageUrlColumn() {
 export async function getLandingPageUrl(): Promise<string> {
   try {
     await ensureLandingPageUrlColumn();
-    const rows = await prisma.$queryRawUnsafe<Array<{ landingPageUrl: string | null }>>(
-      `SELECT "landingPageUrl" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
-    );
-    const value = rows[0]?.landingPageUrl?.trim();
+    const rows = await prisma.$queryRawUnsafe<
+      Array<{ websiteUrl?: string | null; landingPageUrl: string | null }>
+    >(`SELECT "websiteUrl", "landingPageUrl" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`);
+    const value = rows[0]?.websiteUrl?.trim() || rows[0]?.landingPageUrl?.trim();
     return value || "/";
   } catch {
-    return "/";
+    try {
+      const rows = await prisma.$queryRawUnsafe<Array<{ landingPageUrl: string | null }>>(
+        `SELECT "landingPageUrl" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
+      );
+      const value = rows[0]?.landingPageUrl?.trim();
+      return value || "/";
+    } catch {
+      return "/";
+    }
   }
 }
 

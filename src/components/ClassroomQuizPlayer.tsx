@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUESTION_FORMAT_LABELS, gradeQuizQuestion, isQuestionAnswered, pickAndShuffleQuizQuestions, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
+import { extractQuestionCodeParts } from "@/lib/code-display";
+import QuestionCodeBlock from "@/components/QuestionCodeBlock";
 
 export type StudentDeliveredQuestion = {
   id: string;
@@ -361,15 +363,24 @@ export default function ClassroomQuizPlayer({
                         {question.topic} · {formatLabel}
                       </span>
                     </div>
-                    <legend className="text-sm font-bold text-slate-900 dark:text-white">
-                      {qIndex + 1}. {question.prompt}
-                    </legend>
-
-                    {question.type === "CODE_REVIEW" && question.code && (
-                      <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 text-xs leading-relaxed text-slate-100">
-                        <code>{question.code}</code>
-                      </pre>
-                    )}
+                    {(() => {
+                      const parts = extractQuestionCodeParts(question.prompt, question.code, question.language);
+                      return (
+                        <>
+                          <legend className="text-sm font-bold text-slate-900 dark:text-white">
+                            {qIndex + 1}. {parts.before}
+                          </legend>
+                          {parts.code && (
+                            <QuestionCodeBlock code={parts.code} language={parts.language} />
+                          )}
+                          {parts.after && (
+                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                              {parts.after}
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     {(question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && question.options)) && question.options && (
                       <div className="space-y-2">

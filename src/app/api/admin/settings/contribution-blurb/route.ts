@@ -25,24 +25,49 @@ async function isAdmin() {
  * These values are not sensitive, and the login page needs them before sign-in.
  */
 export async function GET() {
-  const settings = await prisma.appSettings.findUnique({
-    where: { id: 1 },
-    select: {
-      contributionBlurbEnabled: true,
-      contributionBlurbIntervalDays: true,
-      contributionBlurbChance: true,
-    },
-  });
-  return NextResponse.json({
-    enabled: settings?.contributionBlurbEnabled ?? true,
-    intervalDays: settings?.contributionBlurbIntervalDays ?? 7,
-    chance: settings?.contributionBlurbChance ?? 30,
-  });
+  try {
+    await ensureFloatIntervalColumn();
+    const rows = await prisma.$queryRawUnsafe<
+      Array<{
+        contributionBlurbEnabled: boolean | null;
+        contributionBlurbIntervalDays: number | null;
+        contributionBlurbChance: number | null;
+      }>
+    >(
+      `SELECT "contributionBlurbEnabled", "contributionBlurbIntervalDays", "contributionBlurbChance" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
+    );
+    const row = rows[0];
+    return NextResponse.json({
+      enabled: row?.contributionBlurbEnabled ?? true,
+      intervalDays: row?.contributionBlurbIntervalDays ?? 7,
+      chance: row?.contributionBlurbChance ?? 30,
+    });
+  } catch {
+    return NextResponse.json({
+      enabled: true,
+      intervalDays: 7,
+      chance: 30,
+    });
+  }
+}
+
+let intervalColumnEnsured = false;
+
+async function ensureFloatIntervalColumn() {
+  if (intervalColumnEnsured) return;
+  try {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "AppSettings" ALTER COLUMN "contributionBlurbIntervalDays" TYPE DOUBLE PRECISION USING "contributionBlurbIntervalDays"::double precision;`,
+    );
+    intervalColumnEnsured = true;
+  } catch {
+    // Ignore if already DOUBLE PRECISION or table doesn't exist yet
+  }
 }
 
 /**
  * Admin-only update of the contribution blurb settings.
- * Validates interval (1-365 days) and chance (0-100%) before saving.
+ * Validates interval (0-365 days, decimals allowed) and chance (0-100%) before saving.
  */
 export async function PUT(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -52,23 +77,27 @@ export async function PUT(req: Request) {
     const intervalDays = Number(body.intervalDays);
     const chance = Number(body.chance);
 
-    if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > 365) {
-      return NextResponse.json({ error: "Interval must be an integer from 1 to 365 days." }, { status: 400 });
+    if (!Number.isFinite(intervalDays) || intervalDays < 0 || intervalDays > 365) {
+      return NextResponse.json({ error: "Interval must be a number from 0 to 365 days." }, { status: 400 });
     }
     if (!Number.isInteger(chance) || chance < 0 || chance > 100) {
       return NextResponse.json({ error: "Chance must be an integer from 0 to 100." }, { status: 400 });
     }
 
-    const settings = await prisma.appSettings.upsert({
+    await ensureFloatIntervalColumn();
+    await prisma.appSettings.upsert({
       where: { id: 1 },
-      create: { id: 1, contributionBlurbEnabled: enabled, contributionBlurbIntervalDays: intervalDays, contributionBlurbChance: chance },
-      update: { contributionBlurbEnabled: enabled, contributionBlurbIntervalDays: intervalDays, contributionBlurbChance: chance },
-      select: { contributionBlurbEnabled: true, contributionBlurbIntervalDays: true, contributionBlurbChance: true },
+      create: { id: 1, contributionBlurbEnabled: enabled, contributionBlurbIntervalDays: Math.round(intervalDays), contributionBlurbChance: chance },
+      update: { contributionBlurbEnabled: enabled, contributionBlurbChance: chance },
     });
+    await prisma.$executeRawUnsafe(
+      `UPDATE "AppSettings" SET "contributionBlurbIntervalDays" = $1, "updatedAt" = NOW() WHERE "id" = 1`,
+      intervalDays,
+    );
     return NextResponse.json({
-      enabled: settings.contributionBlurbEnabled,
-      intervalDays: settings.contributionBlurbIntervalDays,
-      chance: settings.contributionBlurbChance,
+      enabled,
+      intervalDays,
+      chance,
     });
   } catch (error) {
     console.error("Save contribution blurb settings error:", error);

@@ -252,7 +252,7 @@ export async function generateQuizQuestionsWithLLM(
   const topic = options.topic.trim() || "General";
   const target = Math.max(1, Math.min(30, Math.floor(options.count)));
   const formats: QuestionFormat[] =
-    options.formats && options.formats.length > 0 ? options.formats : ["MCQ_SINGLE"];
+    options.formats && options.formats.length > 0 ? options.formats : [...QUESTION_FORMATS];
   const lessons = options.lessons ?? [];
   const attachments = (options.materials ?? []).filter((doc) => doc.text.trim().length > 0);
 
@@ -288,10 +288,12 @@ export async function generateQuizQuestionsWithLLM(
     "Each object MUST include: type, topic, prompt, and the fields for its type:",
     '- "MCQ_SINGLE": { "type":"MCQ_SINGLE", "topic": string, "prompt": string, "options": [4 strings], "correctAnswer": number (0-based index) }',
     '- "MCQ_MULTI": { "type":"MCQ_MULTI", "topic": string, "prompt": string, "options": [4 strings], "correctAnswers": number[] (2+ 0-based indices) }',
-    '- "FILL_BLANK": { "type":"FILL_BLANK", "topic": string, "prompt": string (use ___ for each blank), "blanks": string[] (exact expected answer for each blank in order) }',
+    '- "FILL_BLANK": { "type":"FILL_BLANK", "topic": string, "prompt": string (use ___ for each blank), "blanks": string[] (exact expected answer for each blank in order), "acceptedKeywords": string[] (synonyms, alternate valid spellings, or equivalent answers accepted for grading; use [] only if no alternatives apply) }',
     '- "MATCHING": { "type":"MATCHING", "topic": string, "prompt": string, "pairs": [{ "left": string, "right": string }, ...] (3-5 pairs) }',
     '- "SHORT_ANSWER": { "type":"SHORT_ANSWER", "topic": string, "prompt": string, "expectedAnswer": string, "acceptedKeywords": string[] }',
     '- "CODE_REVIEW": { "type":"CODE_REVIEW", "topic": string, "prompt": string, "code": string, "language": string, "options": [4 strings], "correctAnswer": number } (or "expectedAnswer" + "acceptedKeywords" for tracing output)',
+    'IMPORTANT: For ANY code-tracing or code-snippet question (regardless of type, including FILL_BLANK, MCQ_SINGLE, SHORT_ANSWER, or CODE_REVIEW), ALWAYS place the formatted multi-line code inside the "code" field and its language in "language" — NEVER embed raw code inline inside "prompt".',
+    'IMPORTANT: For FILL_BLANK, SHORT_ANSWER, and text-based CODE_REVIEW answers, keep expected answers/blanks concise and canonical (e.g., "O(log n)" instead of "O(log n) time complexity"), and populate "acceptedKeywords" with common equivalent spellings, synonyms, and notation variants (e.g., ["O(logn)", "O(log_2 n)", "logarithmic"] for Big-O).',
     'Optionally include "explanation": string.',
   ].join("\n");
 

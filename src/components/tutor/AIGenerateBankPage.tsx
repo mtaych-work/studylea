@@ -76,7 +76,8 @@ export default function AIGenerateBankPage({
   const [topic, setTopic] = useState("");
   const [prompt, setPrompt] = useState("");
   const [questionCount, setQuestionCount] = useState(5);
-  const [formats, setFormats] = useState<QuestionFormat[]>(["MCQ_SINGLE", "MCQ_MULTI", "FILL_BLANK"]);
+  const [allFormats, setAllFormats] = useState(true);
+  const [formats, setFormats] = useState<QuestionFormat[]>([]);
   const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
@@ -140,7 +141,15 @@ export default function AIGenerateBankPage({
         if (d.topic) setTopic(d.topic);
         if (d.prompt) setPrompt(d.prompt);
         if (typeof d.targetCount === "number" && d.targetCount > 0) setQuestionCount(d.targetCount);
-        if (Array.isArray(d.formats) && d.formats.length > 0) setFormats(d.formats);
+        if (Array.isArray(d.formats) && d.formats.length > 0) {
+          if (d.formats.length >= QUESTION_FORMATS.length) {
+            setAllFormats(true);
+            setFormats([]);
+          } else {
+            setAllFormats(false);
+            setFormats(d.formats);
+          }
+        }
 
         const dupMap = d.duplicateMatches || {};
         const restored: ReviewItem[] = (d.reviewQuestions || []).map((q) => {
@@ -189,10 +198,25 @@ export default function AIGenerateBankPage({
     if (matched) setModuleCode(matched.moduleCode);
   }
 
+  function selectAllFormats() {
+    setAllFormats(true);
+    setFormats([]);
+  }
+
   function toggleFormat(fmt: QuestionFormat) {
-    setFormats((curr) =>
-      curr.includes(fmt) ? (curr.length > 1 ? curr.filter((item) => item !== fmt) : curr) : [...curr, fmt],
-    );
+    if (allFormats) {
+      setAllFormats(false);
+      setFormats([fmt]);
+      return;
+    }
+    setFormats((curr) => {
+      const next = curr.includes(fmt) ? curr.filter((item) => item !== fmt) : [...curr, fmt];
+      if (next.length === 0 || next.length === QUESTION_FORMATS.length) {
+        setAllFormats(true);
+        return [];
+      }
+      return next;
+    });
   }
 
   async function handleProviderChange(nextProvider: string) {
@@ -389,7 +413,8 @@ export default function AIGenerateBankPage({
       formData.append("topic", topic);
       formData.append("instructions", prompt);
       formData.append("questionCount", String(questionCount));
-      formData.append("formats", JSON.stringify(formats));
+      const effectiveFormats = allFormats || formats.length === 0 ? QUESTION_FORMATS : formats;
+      formData.append("formats", JSON.stringify(effectiveFormats));
       formData.append("lessonIds", JSON.stringify(selectedLessonIds));
       formData.append("previewOnly", "true");
       formData.append("stream", "true");
@@ -751,8 +776,15 @@ export default function AIGenerateBankPage({
             <div>
               <p className="mb-2 text-sm font-bold text-slate-700 dark:text-slate-200">Question formats</p>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={selectAllFormats}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${allFormats ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-300/50 dark:bg-teal-300/15 dark:text-teal-200" : "border-slate-200 text-slate-600 dark:border-white/10 dark:text-slate-300"}`}
+                >
+                  All
+                </button>
                 {QUESTION_FORMATS.map((fmt) => {
-                  const selected = formats.includes(fmt);
+                  const selected = !allFormats && formats.includes(fmt);
                   return (
                     <button
                       key={fmt}

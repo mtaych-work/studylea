@@ -42,6 +42,26 @@ type Props = {
   initialClassroomAssignments?: ClassroomAssignmentItem[];
 };
 
+type QuestionFilterMeta = {
+  topic: string;
+  type: QuestionFormat;
+  isActive: boolean;
+  prompt: string;
+};
+
+function buildFilterSnapshot(list: QuizQuestion[]): Record<string, QuestionFilterMeta> {
+  const snapshot: Record<string, QuestionFilterMeta> = {};
+  for (const q of list) {
+    snapshot[q.id] = {
+      topic: q.topic,
+      type: q.type,
+      isActive: q.isActive !== false,
+      prompt: q.prompt,
+    };
+  }
+  return snapshot;
+}
+
 export default function QuestionBankDetailManager({
   initialBank,
   moduleCodes,
@@ -58,8 +78,14 @@ export default function QuestionBankDetailManager({
   const [assignClassroomId, setAssignClassroomId] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
 
-  const [addFormat, setAddFormat] = useState<QuestionFormat>("MCQ_SINGLE");
-  const [addTopic, setAddTopic] = useState("General");
+  const [showAddPanel, setShowAddPanel] = useState(false);
+  const [newQuestionDraft, setNewQuestionDraft] = useState<QuizQuestion>(() => createEmptyQuestion("MCQ_SINGLE", "General"));
+
+  // Snapshot used for filtering & sorting so editing a question's Topic/Format/Status/Prompt
+  // in place does not cause the card to vanish or jump mid-edit.
+  const [filterSnapshot, setFilterSnapshot] = useState<Record<string, QuestionFilterMeta>>(() =>
+    buildFilterSnapshot(initialBank.questions),
+  );
 
   // Search, filter, and sort state
   const [searchQuery, setSearchQuery] = useState("");
@@ -79,6 +105,7 @@ export default function QuestionBankDetailManager({
     setModuleCode(initialBank.moduleCode);
     setDescription(initialBank.description);
     setQuestions(initialBank.questions);
+    setFilterSnapshot(buildFilterSnapshot(initialBank.questions));
   }, [initialBank]);
 
   useEffect(() => {
@@ -87,10 +114,12 @@ export default function QuestionBankDetailManager({
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data?.questionBank) return;
+        const loadedQuestions: QuizQuestion[] = data.questionBank.questions ?? [];
         setName(data.questionBank.name);
         setModuleCode(data.questionBank.moduleCode);
         setDescription(data.questionBank.description ?? "");
-        setQuestions(data.questionBank.questions ?? []);
+        setQuestions(loadedQuestions);
+        setFilterSnapshot(buildFilterSnapshot(loadedQuestions));
       })
       .catch(() => { /* Keep SSR initialBank if background refresh fails */ });
     return () => {
@@ -98,37 +127,46 @@ export default function QuestionBankDetailManager({
     };
   }, [initialBank.id]);
 
-  const availableTopics = useMemo(
-    () => Array.from(new Set(questions.map((q) => q.topic.trim() || "General"))).sort((a, b) => a.localeCompare(b)),
-    [questions],
-  );
+  const availableTopics = useMemo(() => {
+    const topics = new Set(questions.map((q) => q.topic.trim() || "General"));
+    if (topicFilter !== "ALL") topics.add(topicFilter);
+    return Array.from(topics).sort((a, b) => a.localeCompare(b));
+  }, [questions, topicFilter]);
 
   const displayedQuestions = useMemo(() => {
     const qLower = searchQuery.trim().toLowerCase();
+    const getMeta = (q: QuizQuestion): QuestionFilterMeta =>
+      filterSnapshot[q.id] ?? {
+        topic: q.topic,
+        type: q.type,
+        isActive: q.isActive !== false,
+        prompt: q.prompt,
+      };
+
     const list = questions
-      .map((question, originalIndex) => ({ question, originalIndex }))
-      .filter(({ question }) => {
-        if (topicFilter !== "ALL" && (question.topic.trim() || "General").toLowerCase() !== topicFilter.toLowerCase()) return false;
-        if (formatFilter !== "ALL" && question.type !== formatFilter) return false;
-        if (statusFilter === "ACTIVE" && question.isActive === false) return false;
-        if (statusFilter === "INACTIVE" && question.isActive !== false) return false;
+      .map((question, originalIndex) => ({ question, originalIndex, meta: getMeta(question) }))
+      .filter(({ meta }) => {
+        if (topicFilter !== "ALL" && (meta.topic.trim() || "General").toLowerCase() !== topicFilter.toLowerCase()) return false;
+        if (formatFilter !== "ALL" && meta.type !== formatFilter) return false;
+        if (statusFilter === "ACTIVE" && !meta.isActive) return false;
+        if (statusFilter === "INACTIVE" && meta.isActive) return false;
         if (qLower) {
-          const matchesPrompt = question.prompt.toLowerCase().includes(qLower);
-          const matchesTopic = question.topic.toLowerCase().includes(qLower);
+          const matchesPrompt = meta.prompt.toLowerCase().includes(qLower);
+          const matchesTopic = meta.topic.toLowerCase().includes(qLower);
           if (!matchesPrompt && !matchesTopic) return false;
         }
         return true;
       });
 
     if (sortBy === "TOPIC") {
-      list.sort((a, b) => a.question.topic.localeCompare(b.question.topic) || a.originalIndex - b.originalIndex);
+      list.sort((a, b) => a.meta.topic.localeCompare(b.meta.topic) || a.originalIndex - b.originalIndex);
     } else if (sortBy === "FORMAT") {
-      list.sort((a, b) => a.question.type.localeCompare(b.question.type) || a.originalIndex - b.originalIndex);
+      list.sort((a, b) => a.meta.type.localeCompare(b.meta.type) || a.originalIndex - b.originalIndex);
     } else if (sortBy === "STATUS") {
-      list.sort((a, b) => Number(b.question.isActive !== false) - Number(a.question.isActive !== false) || a.originalIndex - b.originalIndex);
+      list.sort((a, b) => Number(b.meta.isActive) - Number(a.meta.isActive) || a.originalIndex - b.originalIndex);
     }
     return list;
-  }, [questions, searchQuery, topicFilter, formatFilter, statusFilter, sortBy]);
+  }, [questions, filterSnapshot, searchQuery, topicFilter, formatFilter, statusFilter, sortBy]);
 
   async function deleteBank() {
     if (!window.confirm(`Delete question bank "${name}" (${moduleCode}) and all its questions?`)) return;
@@ -164,10 +202,12 @@ export default function QuestionBankDetailManager({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save question bank.");
       if (data.questionBank) {
+        const savedQuestions: QuizQuestion[] = data.questionBank.questions ?? [];
         setName(data.questionBank.name);
         setModuleCode(data.questionBank.moduleCode);
         setDescription(data.questionBank.description ?? "");
-        setQuestions(data.questionBank.questions ?? []);
+        setQuestions(savedQuestions);
+        setFilterSnapshot(buildFilterSnapshot(savedQuestions));
       }
       setNotice("Question bank saved.");
     } catch (err) {
@@ -177,9 +217,30 @@ export default function QuestionBankDetailManager({
     }
   }
 
-  function handleAddQuestion() {
-    const created = createEmptyQuestion(addFormat, addTopic.trim() || "General");
-    setQuestions((curr) => [created, ...curr]);
+  function refreshFilterSnapshot() {
+    setFilterSnapshot(buildFilterSnapshot(questions));
+  }
+
+  function handleAddQuestionFromPanel() {
+    if (!newQuestionDraft.prompt.trim()) {
+      setError("Please enter a question prompt before adding it to the bank.");
+      return;
+    }
+    setError("");
+    const created: QuizQuestion = {
+      ...newQuestionDraft,
+      id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      topic: newQuestionDraft.topic.trim() || "General",
+    };
+    const nextQuestions = [created, ...questions];
+    setQuestions(nextQuestions);
+    setFilterSnapshot(buildFilterSnapshot(nextQuestions));
+    setSearchQuery("");
+    setTopicFilter("ALL");
+    setFormatFilter("ALL");
+    setStatusFilter("ALL");
+    setNewQuestionDraft(createEmptyQuestion(created.type, created.topic));
+    setShowAddPanel(false);
     setNotice("Added new question at the top. Click Save changes to persist.");
   }
 
@@ -425,25 +486,81 @@ export default function QuestionBankDetailManager({
 
         {/* Question Management Section */}
         <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-navy dark:text-white">Questions ({questions.length})</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">Add, edit, delete, activate/deactivate, or preview individual questions.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select value={addFormat} onChange={(e) => setAddFormat(e.target.value as QuestionFormat)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold dark:border-white/10 dark:bg-slate-900 dark:text-white">
-                {QUESTION_FORMATS.map((fmt) => <option key={fmt} value={fmt}>{QUESTION_FORMAT_LABELS[fmt]}</option>)}
-              </select>
-              <input value={addTopic} onChange={(e) => setAddTopic(e.target.value)} placeholder="Topic" className="w-32 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white" />
-              <button
-                type="button"
-                onClick={handleAddQuestion}
-                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add question
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setShowAddPanel((open) => !open);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+            >
+              {showAddPanel ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              {showAddPanel ? "Close add panel" : "Add question"}
+            </button>
           </div>
+
+          {/* Dedicated Add New Question Panel */}
+          {showAddPanel && (
+            <div className="space-y-4 rounded-2xl border-2 border-teal-300/70 bg-teal-50/40 p-5 dark:border-teal-400/30 dark:bg-teal-950/20">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-black text-navy dark:text-white">Add New Question</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Choose the format, topic, prompt, and answers below, preview it, then add it to this bank.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddPanel(false)}
+                  aria-label="Close add new question panel"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <QuizQuestionEditor
+                question={newQuestionDraft}
+                index={0}
+                titleOverride="New Question"
+                canDelete={false}
+                topicSuggestions={availableTopics}
+                onChange={setNewQuestionDraft}
+                onDelete={() => undefined}
+                onPreview={() => {
+                  setPreviewTitle("Preview: New Question");
+                  setPreviewQuestions([newQuestionDraft]);
+                }}
+              />
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-teal-200/70 pt-3 dark:border-teal-400/20">
+                <button
+                  type="button"
+                  onClick={() => setNewQuestionDraft(createEmptyQuestion(newQuestionDraft.type, newQuestionDraft.topic.trim() || "General"))}
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddPanel(false)}
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddQuestionFromPanel}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add to bank
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Sort & Filter Controls */}
           <div className="grid gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-5 dark:border-white/10 dark:bg-white/[0.03]">
@@ -451,25 +568,56 @@ export default function QuestionBankDetailManager({
               <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
               <input
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  refreshFilterSnapshot();
+                  setSearchQuery(e.target.value);
+                }}
                 placeholder="Search prompt or topic…"
                 className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
               />
             </label>
-            <select value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+            <select
+              value={topicFilter}
+              onChange={(e) => {
+                refreshFilterSnapshot();
+                setTopicFilter(e.target.value);
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
               <option value="ALL">All topics</option>
               {availableTopics.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-            <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+            <select
+              value={formatFilter}
+              onChange={(e) => {
+                refreshFilterSnapshot();
+                setFormatFilter(e.target.value);
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
               <option value="ALL">All formats</option>
               {QUESTION_FORMATS.map((fmt) => <option key={fmt} value={fmt}>{QUESTION_FORMAT_LABELS[fmt]}</option>)}
             </select>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "INACTIVE")} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                refreshFilterSnapshot();
+                setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "INACTIVE");
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
               <option value="ALL">All statuses</option>
               <option value="ACTIVE">Published</option>
               <option value="INACTIVE">Draft</option>
             </select>
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as "ORDER" | "TOPIC" | "FORMAT" | "STATUS")} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white">
+            <select
+              value={sortBy}
+              onChange={(e) => {
+                refreshFilterSnapshot();
+                setSortBy(e.target.value as "ORDER" | "TOPIC" | "FORMAT" | "STATUS");
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
               <option value="ORDER">Sort: Original order</option>
               <option value="TOPIC">Sort: Topic (A–Z)</option>
               <option value="FORMAT">Sort: Format</option>
@@ -480,33 +628,25 @@ export default function QuestionBankDetailManager({
           {displayedQuestions.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
               {questions.length === 0
-                ? "No questions in this bank yet. Add one manually above or generate with AI."
+                ? "No questions in this bank yet. Click Add question above or generate with AI."
                 : "No questions match the current filters."}
             </p>
           ) : (
             <div className="space-y-4">
               {displayedQuestions.map(({ question, originalIndex }) => (
-                <div key={question.id} className="space-y-2">
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
-                        setPreviewQuestions([question]);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
-                    >
-                      <Eye className="h-3.5 w-3.5" /> Preview question
-                    </button>
-                  </div>
-                  <QuizQuestionEditor
-                    question={question}
-                    index={originalIndex}
-                    canDelete
-                    onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
-                    onDelete={() => handleDeleteQuestion(originalIndex)}
-                  />
-                </div>
+                <QuizQuestionEditor
+                  key={question.id}
+                  question={question}
+                  index={originalIndex}
+                  canDelete
+                  topicSuggestions={availableTopics}
+                  onPreview={() => {
+                    setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
+                    setPreviewQuestions([question]);
+                  }}
+                  onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
+                  onDelete={() => handleDeleteQuestion(originalIndex)}
+                />
               ))}
             </div>
           )}
