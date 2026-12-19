@@ -1,7 +1,8 @@
 // Change history
 // - 2026-12-17: Added quiz draft generation helpers that seed from lesson quiz content and top up from lesson text.
 
-import { callActiveLLM } from "@/lib/llm";
+import { callActiveLLM, callImageLLM } from "@/lib/llm";
+import { extractAndSanitizeSvg } from "@/lib/svg-sanitize";
 import {
   QUESTION_FORMATS,
   normalizeQuizQuestion,
@@ -240,7 +241,54 @@ export type LLMQuizGenerationOptions = {
   materials?: { name: string; text: string }[];
   instructions?: string;
   existingQuestions?: QuizQuestion[];
+  includeDiagrams?: boolean;
 };
+
+const MAX_DIAGRAMS_PER_BATCH = 4;
+
+/**
+ * Generates a single clean, self-contained SVG diagram for a quiz question
+ * using the configured image LLM role. Returns null when generation fails.
+ */
+export async function generateQuestionDiagramSvg(input: {
+  prompt: string;
+  topic?: string;
+  visualSpec?: string;
+  code?: string;
+}): Promise<{ diagramSvg: string; diagramCaption: string } | null> {
+  const systemPrompt = [
+    "You are an expert educational diagram illustrator.",
+    "Return ONLY a single clean, self-contained <svg>...</svg> element (no markdown fences, no commentary).",
+    'Use viewBox="0 0 640 320" (or similar landscape ratio) with a clean white background (<rect width="100%" height="100%" fill="#ffffff" />).',
+    "Use crisp dark slate strokes/text (#0f172a), subtle slate fills (#f1f5f9, #e2e8f0), and teal accents (#0f766e, #ccfbf1).",
+    "Use clean sans-serif fonts (Arial, sans-serif), generous padding, no overlapping labels, and accurate node/edge/arrow geometry.",
+    "Do NOT include <script>, <foreignObject>, external links, or interactive event handlers.",
+    "Do NOT reveal the final answer directly in the diagram if the diagram is meant to be analyzed by the student.",
+  ].join("\n");
+
+  const userPrompt = [
+    input.topic ? `Topic: ${input.topic}` : "",
+    `Question: ${input.prompt}`,
+    input.visualSpec ? `Diagram specification: ${input.visualSpec}` : "",
+    input.code ? `Related code:\n${input.code}` : "",
+    "Generate a clear, accurate SVG diagram that helps a student understand and solve this question.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  try {
+    const raw = await callImageLLM(systemPrompt, userPrompt, 4000, {
+      role: "image",
+      stage: "quiz-diagram",
+    });
+    const sanitized = extractAndSanitizeSvg(raw);
+    if (!sanitized) return null;
+    const caption = (input.visualSpec || input.topic || "Question diagram").trim().slice(0, 200);
+    return { diagramSvg: sanitized, diagramCaption: caption };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Uses the configured active LLM to generate multi-format quiz questions tagged
@@ -294,6 +342,11 @@ export async function generateQuizQuestionsWithLLM(
     '- "CODE_REVIEW": { "type":"CODE_REVIEW", "topic": string, "prompt": string, "code": string, "language": string, "options": [4 strings], "correctAnswer": number } (or "expectedAnswer" + "acceptedKeywords" for tracing output)',
     'IMPORTANT: For ANY code-tracing or code-snippet question (regardless of type, including FILL_BLANK, MCQ_SINGLE, SHORT_ANSWER, or CODE_REVIEW), ALWAYS place the formatted multi-line code inside the "code" field and its language in "language" — NEVER embed raw code inline inside "prompt".',
     'IMPORTANT: For FILL_BLANK, SHORT_ANSWER, and text-based CODE_REVIEW answers, keep expected answers/blanks concise and canonical (e.g., "O(log n)" instead of "O(log n) time complexity"), and populate "acceptedKeywords" with common equivalent spellings, synonyms, and notation variants (e.g., ["O(logn)", "O(log_2 n)", "logarithmic"] for Big-O).',
+    ...(options.includeDiagrams
+      ? [
+          'VISUALS (selective only): Only when a diagram genuinely helps answer the question (e.g. trees/BSTs, linked lists, graphs, stacks/queues, sorting passes, flowcharts, state machines, memory/pointer layouts), add "needsVisual": true and "visualSpec": string (exact nodes, edges, labels, and layout). Do NOT set needsVisual for definitions, Big-O recalls, syntax MCQs, or code-tracing questions.',
+        ]
+      : []),
     'Optionally include "explanation": string.',
   ].join("\n");
 
@@ -313,14 +366,16 @@ export async function generateQuizQuestionsWithLLM(
   );
   const allowedFormats = new Set<QuestionFormat>(formats);
   const collected: QuizQuestion[] = [];
+  const pendingVisuals: Map<string, string> = new Map();
 
   const collectFromResponse = (rawResponse: string) => {
     const items = extractJsonArray(rawResponse);
     for (const item of items) {
       if (collected.length >= target) break;
       if (!item || typeof item !== "object") continue;
+      const rec = item as Record<string, unknown>;
       const normalized = normalizeQuizQuestion(
-        { ...(item as Record<string, unknown>), topic, isActive: true },
+        { ...rec, topic, isActive: true },
         collected.length,
       );
       if (!normalized || !allowedFormats.has(normalized.type)) continue;
@@ -328,7 +383,39 @@ export async function generateQuizQuestionsWithLLM(
       if (existingPrompts.has(key)) continue;
       existingPrompts.add(key);
       collected.push(normalized);
+      if (
+        options.includeDiagrams &&
+        rec.needsVisual === true &&
+        typeof rec.visualSpec === "string" &&
+        rec.visualSpec.trim() &&
+        pendingVisuals.size < MAX_DIAGRAMS_PER_BATCH
+      ) {
+        pendingVisuals.set(normalized.id, rec.visualSpec.trim().slice(0, 500));
+      }
     }
+  };
+
+  const attachPendingVisuals = async () => {
+    if (!options.includeDiagrams || pendingVisuals.size === 0) return;
+    await Promise.all(
+      collected.map(async (q, idx) => {
+        const visualSpec = pendingVisuals.get(q.id);
+        if (!visualSpec) return;
+        const generated = await generateQuestionDiagramSvg({
+          prompt: q.prompt,
+          topic: q.topic,
+          visualSpec,
+          code: q.code,
+        });
+        if (generated) {
+          collected[idx] = {
+            ...q,
+            diagramSvg: generated.diagramSvg,
+            diagramCaption: generated.diagramCaption,
+          };
+        }
+      }),
+    );
   };
 
   try {
@@ -366,6 +453,7 @@ export async function generateQuizQuestionsWithLLM(
     }
 
     if (collected.length > 0) {
+      await attachPendingVisuals();
       return { questions: collected.slice(0, target), usedLLM: true };
     }
   } catch (err) {

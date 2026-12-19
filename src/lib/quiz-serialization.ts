@@ -31,6 +31,8 @@ export type StoredQuestionRow = {
   acceptedKeywords?: unknown;
   code?: string | null;
   language?: string | null;
+  diagramSvg?: string | null;
+  diagramCaption?: string | null;
   explanation?: string | null;
   sortOrder?: number;
 };
@@ -72,6 +74,8 @@ export function quizQuestionToRowData(
     acceptedKeywords: q.acceptedKeywords ?? undefined,
     code: q.code ?? null,
     language: q.language ?? null,
+    diagramSvg: q.diagramSvg ?? null,
+    diagramCaption: q.diagramCaption ?? null,
     explanation: q.explanation ?? null,
     sortOrder,
   };

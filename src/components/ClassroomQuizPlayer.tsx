@@ -10,6 +10,7 @@ import Link from "next/link";
 import { QUESTION_FORMAT_LABELS, gradeQuizQuestion, isQuestionAnswered, pickAndShuffleQuizQuestions, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
+import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 
 export type StudentDeliveredQuestion = {
   id: string;
@@ -22,6 +23,8 @@ export type StudentDeliveredQuestion = {
   rightOptions?: string[];
   code?: string;
   language?: string;
+  diagramSvg?: string;
+  diagramCaption?: string;
   // Optional fields present in previewMode / practiceMode:
   correctAnswer?: number;
   correctAnswers?: number[];
@@ -68,6 +71,8 @@ function normalizeToDelivered(q: ClassroomQuizQuestion, idx: number): StudentDel
     rightOptions: rec.rightOptions ?? rec.pairs?.map((p) => p.right) ?? (rec as StudentDeliveredQuestion).rightOptions,
     code: rec.code,
     language: rec.language,
+    diagramSvg: rec.diagramSvg,
+    diagramCaption: rec.diagramCaption,
     correctAnswer: rec.correctAnswer,
     correctAnswers: rec.correctAnswers,
     blanks: rec.blanks,
@@ -372,6 +377,9 @@ export default function ClassroomQuizPlayer({
                           </legend>
                           {parts.code && (
                             <QuestionCodeBlock code={parts.code} language={parts.language} />
+                          )}
+                          {question.diagramSvg && (
+                            <QuestionDiagramBlock svg={question.diagramSvg} caption={question.diagramCaption} />
                           )}
                           {parts.after && (
                             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">

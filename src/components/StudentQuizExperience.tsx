@@ -11,6 +11,7 @@ import {
 import type { StudentDeliveredQuestion } from "@/components/ClassroomQuizPlayer";
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
+import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 
 type Props = {
   classroomId: string;
@@ -473,6 +474,9 @@ export default function StudentQuizExperience({
                       </p>
                       {parts.code && (
                         <QuestionCodeBlock code={parts.code} language={parts.language} />
+                      )}
+                      {currentQuestion.diagramSvg && (
+                        <QuestionDiagramBlock svg={currentQuestion.diagramSvg} caption={currentQuestion.diagramCaption} />
                       )}
                       {parts.after && (
                         <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">

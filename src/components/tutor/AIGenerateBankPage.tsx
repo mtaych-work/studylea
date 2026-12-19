@@ -78,6 +78,7 @@ export default function AIGenerateBankPage({
   const [questionCount, setQuestionCount] = useState(5);
   const [allFormats, setAllFormats] = useState(true);
   const [formats, setFormats] = useState<QuestionFormat[]>([]);
+  const [includeDiagrams, setIncludeDiagrams] = useState(false);
   const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
@@ -415,6 +416,7 @@ export default function AIGenerateBankPage({
       formData.append("questionCount", String(questionCount));
       const effectiveFormats = allFormats || formats.length === 0 ? QUESTION_FORMATS : formats;
       formData.append("formats", JSON.stringify(effectiveFormats));
+      formData.append("includeDiagrams", String(includeDiagrams));
       formData.append("lessonIds", JSON.stringify(selectedLessonIds));
       formData.append("previewOnly", "true");
       formData.append("stream", "true");
@@ -797,6 +799,20 @@ export default function AIGenerateBankPage({
                   );
                 })}
               </div>
+              <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={includeDiagrams}
+                  onChange={(e) => setIncludeDiagrams(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-teal-700"
+                />
+                <span>
+                  <span className="font-bold">Generate diagrams when helpful</span>
+                  <span className="block text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                    Selectively creates SVG diagrams only for visual questions (trees, graphs, linked lists, flowcharts, sorting passes) — skipped for text-only and code-tracing questions.
+                  </span>
+                </span>
+              </label>
             </div>
 
             {/* Source section: available lessons + file attachments */}

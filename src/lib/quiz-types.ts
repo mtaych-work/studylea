@@ -1,5 +1,7 @@
 /** Shared multi-format quiz question types, normalization, randomization, and grading helpers. */
 
+import { extractAndSanitizeSvg } from "@/lib/svg-sanitize";
+
 export type QuestionFormat =
   | "MCQ_SINGLE"
   | "MCQ_MULTI"
@@ -50,9 +52,12 @@ export type QuizQuestion = {
   /** Used by SHORT_ANSWER and text-based CODE_REVIEW. */
   expectedAnswer?: string;
   acceptedKeywords?: string[];
-  /** Used by CODE_REVIEW. */
+  /** Used by CODE_REVIEW (and optional for code-tracing questions of any format). */
   code?: string;
   language?: string;
+  /** Optional sanitized inline SVG diagram illustrating the question. */
+  diagramSvg?: string;
+  diagramCaption?: string;
   explanation?: string;
 };
 
@@ -97,6 +102,13 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
   const codeFields = optionalCode
     ? { code: optionalCode, ...(optionalLanguage ? { language: optionalLanguage } : {}) }
     : {};
+  const optionalDiagramSvg = typeof item.diagramSvg === "string" ? extractAndSanitizeSvg(item.diagramSvg) : null;
+  const optionalDiagramCaption = optionalDiagramSvg && typeof item.diagramCaption === "string" && item.diagramCaption.trim()
+    ? item.diagramCaption.trim().slice(0, 300)
+    : undefined;
+  const diagramFields = optionalDiagramSvg
+    ? { diagramSvg: optionalDiagramSvg, ...(optionalDiagramCaption ? { diagramCaption: optionalDiagramCaption } : {}) }
+    : {};
 
   if (!prompt || prompt.length > 2000) return null;
 
@@ -107,7 +119,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
     if (typeof correctAnswer !== "number" || !Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) {
       return null;
     }
-    return { id, type, topic, isActive, status, prompt, options, correctAnswer, ...codeFields, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, options, correctAnswer, ...codeFields, ...diagramFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "MCQ_MULTI") {
@@ -122,7 +134,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       ),
     ).sort((a, b) => a - b);
     if (correctAnswers.length === 0) return null;
-    return { id, type, topic, isActive, status, prompt, options, correctAnswers, ...codeFields, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, options, correctAnswers, ...codeFields, ...diagramFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "FILL_BLANK") {
@@ -148,6 +160,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       prompt,
       blanks,
       ...codeFields,
+      ...diagramFields,
       ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
       ...(explanation ? { explanation } : {}),
     };
@@ -164,7 +177,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       if (left && right) pairs.push({ left: left.slice(0, 300), right: right.slice(0, 300) });
     }
     if (pairs.length < 2 || pairs.length > 10) return null;
-    return { id, type, topic, isActive, status, prompt, pairs, ...codeFields, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, pairs, ...codeFields, ...diagramFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "SHORT_ANSWER") {
@@ -185,6 +198,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       prompt,
       expectedAnswer: expectedAnswer || acceptedKeywords[0],
       ...codeFields,
+      ...diagramFields,
       ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
       ...(explanation ? { explanation } : {}),
     };
@@ -206,6 +220,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       language,
       options,
       correctAnswer: item.correctAnswer,
+      ...diagramFields,
       ...(explanation ? { explanation } : {}),
     };
   }
@@ -227,6 +242,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
     code,
     language,
     expectedAnswer: expectedAnswer || acceptedKeywords[0],
+    ...diagramFields,
     ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
     ...(explanation ? { explanation } : {}),
   };

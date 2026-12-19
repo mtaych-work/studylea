@@ -162,6 +162,8 @@ model Question {
   acceptedKeywords Json?
   code             String?
   language         String?
+  diagramSvg       String?
+  diagramCaption   String?
   explanation      String?
   sortOrder        Int          @default(0)
   createdAt        DateTime     @default(now())
