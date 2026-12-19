@@ -37,6 +37,21 @@ export async function GET() {
     orderBy: [{ name: "asc" }, { createdAt: "desc" }],
   });
 
+  const studentUsers = await prisma.user.findMany({
+    where: { role: "STUDENT" },
+    select: {
+      id: true,
+      name: true,
+      studentId: true,
+      email: true,
+      classMembers: {
+        where: { status: "ACTIVE" },
+        select: { class: { select: { name: true } } },
+      },
+    },
+    orderBy: [{ name: "asc" }, { studentId: "asc" }],
+  });
+
   return NextResponse.json({
     classrooms,
     availableClasses: sourceClasses.map(({ members, ...cls }) => ({
@@ -44,6 +59,13 @@ export async function GET() {
       name: cls.name,
       subject: cls.description || "",
       studentCount: members.length,
+    })),
+    availableStudents: studentUsers.map((s) => ({
+      id: s.id,
+      name: s.name,
+      studentId: s.studentId,
+      email: s.email,
+      classNames: s.classMembers.map((m) => m.class.name),
     })),
   });
 }
@@ -58,19 +80,23 @@ export async function POST(request: Request) {
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const sourceClassId = typeof body.sourceClassId === "string" ? body.sourceClassId.trim() : "";
+    const studentIds: string[] = Array.isArray(body.studentIds)
+      ? Array.from(new Set(body.studentIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)))
+      : [];
 
     if (!name) return NextResponse.json({ error: "Classroom is required." }, { status: 400 });
     if (!subject) return NextResponse.json({ error: "Module Code is required." }, { status: 400 });
-        if (!sourceClassId) return NextResponse.json({ error: "Choose an existing class." }, { status: 400 });
 
-    // Validate the source class before starting the transaction so no classroom
-    // is created if the selected class was removed in the meantime.
-        const sourceClass = await prisma.class.findUnique({
-          where: { id: sourceClassId },
-      select: { id: true },
-    });
-        if (!sourceClass) {
-      return NextResponse.json({ error: "The selected class was not found." }, { status: 400 });
+    if (sourceClassId) {
+      // Validate the source class before starting the transaction so no classroom
+      // is created if the selected class was removed in the meantime.
+      const sourceClass = await prisma.class.findUnique({
+        where: { id: sourceClassId },
+        select: { id: true },
+      });
+      if (!sourceClass) {
+        return NextResponse.json({ error: "The selected class was not found." }, { status: 400 });
+      }
     }
 
     const classroom = await prisma.$transaction(async (tx) => {
@@ -80,7 +106,7 @@ export async function POST(request: Request) {
           subject: subject.slice(0, 100),
           description: description ? description.slice(0, 1000) : null,
           createdById: session.user.id,
-              classId: sourceClassId,
+          classId: sourceClassId || null,
         },
       });
       await tx.classroomMember.create({
@@ -92,16 +118,30 @@ export async function POST(request: Request) {
         },
       });
 
-      // Copy only active student memberships from the source class; blocked or
-      // removed students must not automatically gain access to the new class.
-          const sourceStudents = await tx.classMember.findMany({
-            where: { classId: sourceClassId, role: "STUDENT", status: "ACTIVE" },
-        select: { userId: true },
-      });
-      if (sourceStudents.length > 0) {
+      const studentUserIdsToAdd = new Set<string>();
+
+      if (sourceClassId) {
+        // Copy only active student memberships from the source class; blocked or
+        // removed students must not automatically gain access to the new class.
+        const sourceStudents = await tx.classMember.findMany({
+          where: { classId: sourceClassId, role: "STUDENT", status: "ACTIVE" },
+          select: { userId: true },
+        });
+        for (const member of sourceStudents) studentUserIdsToAdd.add(member.userId);
+      }
+
+      if (studentIds.length > 0) {
+        const directStudents = await tx.user.findMany({
+          where: { id: { in: studentIds }, role: "STUDENT" },
+          select: { id: true },
+        });
+        for (const student of directStudents) studentUserIdsToAdd.add(student.id);
+      }
+
+      if (studentUserIdsToAdd.size > 0) {
         await tx.classroomMember.createMany({
-          data: sourceStudents.map((member) => ({
-            userId: member.userId,
+          data: Array.from(studentUserIdsToAdd).map((userId) => ({
+            userId,
             classroomId: created.id,
             role: "STUDENT",
             status: "ACTIVE",

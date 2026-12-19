@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Pencil, Plus, Trash2, Users, X } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
 
 type Classroom = {
   id: string;
@@ -29,6 +29,14 @@ type SelectableClass = {
   studentCount: number;
 };
 
+type SelectableStudent = {
+  id: string;
+  name: string | null;
+  studentId: string | null;
+  email: string;
+  classNames: string[];
+};
+
 const emptyClassroomForm: ClassroomForm = { name: "", subject: "", description: "", sourceClassId: "" };
 
 async function requestJson(url: string, options?: RequestInit) {
@@ -44,6 +52,7 @@ async function requestJson(url: string, options?: RequestInit) {
 export default function ClassroomsTab() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [availableClasses, setAvailableClasses] = useState<SelectableClass[]>([]);
+  const [availableStudents, setAvailableStudents] = useState<SelectableStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -52,6 +61,9 @@ export default function ClassroomsTab() {
   const [classroomModalOpen, setClassroomModalOpen] = useState(false);
   const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(null);
   const [classroomForm, setClassroomForm] = useState<ClassroomForm>(emptyClassroomForm);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [studentPickerOpen, setStudentPickerOpen] = useState(false);
+  const [studentSearch, setStudentSearch] = useState("");
 
   async function load() {
     try {
@@ -59,6 +71,7 @@ export default function ClassroomsTab() {
       const data = await requestJson("/api/tutor/classrooms");
       setClassrooms(data.classrooms || []);
       setAvailableClasses(data.availableClasses || []);
+      setAvailableStudents(data.availableStudents || []);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load classrooms.");
@@ -72,6 +85,9 @@ export default function ClassroomsTab() {
   function openCreateClassroom() {
     setEditingClassroom(null);
     setClassroomForm(emptyClassroomForm);
+    setSelectedStudentIds([]);
+    setStudentPickerOpen(false);
+    setStudentSearch("");
     setClassroomModalOpen(true);
   }
 
@@ -95,7 +111,13 @@ export default function ClassroomsTab() {
       // keep the original classroom name/module code/description fields.
       const payload = editingClassroom
         ? { name: classroomForm.name, subject: classroomForm.subject, description: classroomForm.description }
-        : { name: classroomForm.name, subject: classroomForm.subject, description: classroomForm.description, sourceClassId: classroomForm.sourceClassId };
+        : {
+            name: classroomForm.name,
+            subject: classroomForm.subject,
+            description: classroomForm.description,
+            sourceClassId: classroomForm.sourceClassId,
+            studentIds: selectedStudentIds,
+          };
       await requestJson(
         editingClassroom ? `/api/tutor/classrooms/${editingClassroom.id}` : "/api/tutor/classrooms",
         { method: editingClassroom ? "PATCH" : "POST", body: JSON.stringify(payload) }
@@ -181,37 +203,176 @@ export default function ClassroomsTab() {
               <label className="text-sm font-bold text-slate-700 sm:col-span-2 dark:text-slate-200">Module Code<input required maxLength={100} value={classroomForm.subject} onChange={(e) => setClassroomForm({ ...classroomForm, subject: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
             </div>
             {!editingClassroom && (
-              <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">
-                Existing class
-                <select
-                  required
-                  value={classroomForm.sourceClassId}
-                  onChange={(e) => setClassroomForm({ ...classroomForm, sourceClassId: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                >
-                  <option value="">Select an existing class</option>
-                  {availableClasses.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}{item.subject.trim() ? ` (${item.subject})` : ""} · {item.studentCount} {item.studentCount === 1 ? "student" : "students"}
-                    </option>
-                  ))}
-                </select>
-                <span className="mt-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Active students from the selected class will be assigned to this new classroom.
+              <div className="mt-4 space-y-2">
+                <span className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                  Existing class (optional)
                 </span>
-                {availableClasses.length === 0 && (
-                  <span className="mt-1.5 block text-xs font-semibold text-amber-700 dark:text-amber-300">
-                    No existing classes are available yet. Ask an administrator to create a class first.
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={classroomForm.sourceClassId}
+                    onChange={(e) => setClassroomForm({ ...classroomForm, sourceClassId: e.target.value })}
+                    className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  >
+                    <option value="">None — assign individual students</option>
+                    {availableClasses.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}{item.subject.trim() ? ` (${item.subject})` : ""} · {item.studentCount} {item.studentCount === 1 ? "student" : "students"}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudentSearch("");
+                      setStudentPickerOpen(true);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950"
+                  >
+                    <UserPlus className="h-4 w-4" /> Add Student
+                    {selectedStudentIds.length > 0 ? ` (${selectedStudentIds.length})` : ""}
+                  </button>
+                </div>
+                <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Optionally select an existing class to copy its active students, and/or click <strong>Add Student</strong> to pick individual students directly from the user table.
+                </span>
+                {selectedStudentIds.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {selectedStudentIds.map((id) => {
+                      const student = availableStudents.find((s) => s.id === id);
+                      if (!student) return null;
+                      return (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-teal-300 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 dark:border-teal-400/30 dark:bg-teal-400/15 dark:text-teal-200"
+                        >
+                          {student.name || student.email}
+                          {student.studentId ? ` (${student.studentId})` : ""}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${student.name || student.email}`}
+                            onClick={() => setSelectedStudentIds((curr) => curr.filter((item) => item !== id))}
+                            className="hover:text-red-600 dark:hover:text-red-300"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
                 )}
-              </label>
+              </div>
             )}
             <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">Description<textarea rows={3} maxLength={1000} value={classroomForm.description} onChange={(e) => setClassroomForm({ ...classroomForm, description: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" /></label>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setClassroomModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
-              <button type="submit" disabled={busy || (!editingClassroom && availableClasses.length === 0)} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : "Save classroom"}</button>
+              <button type="submit" disabled={busy} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : "Save classroom"}</button>
             </div>
           </form>
+        </div>
+      )}
+
+      {studentPickerOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-navy dark:text-white">Add Student</h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Select individual students from the user table to assign to this new classroom.
+                </p>
+              </div>
+              <button type="button" onClick={() => setStudentPickerOpen(false)} aria-label="Close">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <label className="relative mb-4 block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={studentSearch}
+                onChange={(e) => setStudentSearch(e.target.value)}
+                placeholder="Search by name, Student ID, or email…"
+                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+
+            {(() => {
+              const q = studentSearch.trim().toLowerCase();
+              const filtered = availableStudents.filter((s) => {
+                if (!q) return true;
+                return (
+                  (s.name || "").toLowerCase().includes(q) ||
+                  (s.studentId || "").toLowerCase().includes(q) ||
+                  s.email.toLowerCase().includes(q)
+                );
+              });
+
+              if (filtered.length === 0) {
+                return (
+                  <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                    No matching student accounts found.
+                  </p>
+                );
+              }
+
+              return (
+                <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+                  {filtered.map((student) => {
+                    const isSelected = selectedStudentIds.includes(student.id);
+                    return (
+                      <li key={student.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {student.name || "Unnamed student"}
+                          </p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {student.studentId ? `Student ID: ${student.studentId} · ${student.email}` : student.email}
+                          </p>
+                          {student.classNames.length > 0 && (
+                            <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                              Class: {student.classNames.join(", ")}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedStudentIds((curr) =>
+                              curr.includes(student.id)
+                                ? curr.filter((id) => id !== student.id)
+                                : [...curr, student.id],
+                            )
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                            isSelected
+                              ? "border border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-400/40 dark:bg-teal-400/15 dark:text-teal-200"
+                              : "bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950"
+                          }`}
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          {isSelected ? "Added" : "Add"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()}
+
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {selectedStudentIds.length} {selectedStudentIds.length === 1 ? "student" : "students"} selected
+              </span>
+              <button
+                type="button"
+                onClick={() => setStudentPickerOpen(false)}
+                className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950"
+              >
+                Done
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

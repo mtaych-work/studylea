@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckSquare, FileUp, Pencil, Save, Trash2, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckSquare, FileUp, Pencil, Save, Search, Trash2, UserCheck, UserPlus, Users, X } from "lucide-react";
 
 type ClassData = {
   id: string;
@@ -100,6 +100,14 @@ type ImportReport = {
   errors: { row: number; studentId?: string; message: string }[];
   duplicates?: ImportDuplicate[];
   requiresExistingAssignment?: boolean;
+};
+
+type ExistingStudentOption = {
+  id: string;
+  name: string | null;
+  email: string;
+  studentId: string | null;
+  memberships: ClassMemberRef[];
 };
 
 type ApiError = Error & { code?: string; data?: { duplicate?: ManualDuplicate } };
@@ -226,6 +234,16 @@ function ClassStudentsManager({ classid }: { classid: string }) {
   const [moveRequest, setMoveRequest] = useState<{ memberIds: string[]; label: string } | null>(null);
   const [moveTargetId, setMoveTargetId] = useState("");
 
+  // Assign existing student from User table modal state.
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignLoading, setAssignLoading] = useState(false);
+  const [assignSearch, setAssignSearch] = useState("");
+  const [allStudents, setAllStudents] = useState<ExistingStudentOption[]>([]);
+  const [pendingAssignStudent, setPendingAssignStudent] = useState<{
+    student: ExistingStudentOption;
+    existingClassNames: string[];
+  } | null>(null);
+
   /**
    * Loads this class's members plus the list of other classes that can be
    * chosen as re-assignment destinations.
@@ -330,6 +348,75 @@ function ClassStudentsManager({ classid }: { classid: string }) {
     setExistingAssignmentState("none");
     setExistingAssignMessage("");
     setError("");
+  }
+
+  async function openAssignExisting() {
+    setAssignOpen(true);
+    setAssignSearch("");
+    setPendingAssignStudent(null);
+    setError("");
+    setAssignLoading(true);
+    try {
+      const data = await requestJson("/api/admin/students");
+      setAllStudents((data.students || []) as ExistingStudentOption[]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load existing students.");
+    } finally {
+      setAssignLoading(false);
+    }
+  }
+
+  async function performAssignExisting(student: ExistingStudentOption) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await requestJson(`/api/admin/classes/${classid}/students`, {
+        method: "POST",
+        body: JSON.stringify({ userId: student.id }),
+      });
+      if (data.alreadyMember) {
+        setNotice(data.message || `${student.name || student.email} is already in this class.`);
+      } else {
+        setNotice(`Assigned ${student.name || student.email} to ${classroom?.name || "this class"}.`);
+      }
+      setPendingAssignStudent(null);
+      setAllStudents((curr) =>
+        curr.map((item) =>
+          item.id === student.id && !item.memberships.some((m) => m.classId === classid && m.status === "ACTIVE")
+            ? {
+                ...item,
+                memberships: [
+                  ...item.memberships,
+                  {
+                    id: `tmp-${Date.now()}`,
+                    classId: classid,
+                    status: "ACTIVE",
+                    class: { id: classid, name: classroom?.name || "This class", description: null },
+                  },
+                ],
+              }
+            : item,
+        ),
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not assign the student.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleSelectExistingStudent(student: ExistingStudentOption) {
+    const otherActiveClasses = student.memberships
+      .filter((m) => m.classId !== classid && m.status === "ACTIVE")
+      .map((m) => m.class.name);
+
+    if (otherActiveClasses.length > 0) {
+      setPendingAssignStudent({ student, existingClassNames: otherActiveClasses });
+      return;
+    }
+    void performAssignExisting(student);
   }
 
   /**
@@ -506,6 +593,9 @@ function ClassStudentsManager({ classid }: { classid: string }) {
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={openImport} className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:text-teal-200 dark:hover:bg-white/5">
               <FileUp className="h-4 w-4" /> Import CSV to class
+            </button>
+            <button type="button" onClick={() => void openAssignExisting()} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950 dark:hover:bg-teal-200">
+              <UserCheck className="h-4 w-4" /> Assign existing student
             </button>
           </div>
         </section>
@@ -684,6 +774,165 @@ function ClassStudentsManager({ classid }: { classid: string }) {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {assignOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-navy dark:text-white">Assign existing student</h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Select a student account from the user table to assign to <strong>{classroom?.name}</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAssignOpen(false);
+                  setPendingAssignStudent(null);
+                }}
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {pendingAssignStudent && (
+              <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-100">
+                <p className="font-bold">Student is already assigned to another class</p>
+                <p className="mt-1">
+                  <strong>{pendingAssignStudent.student.name || pendingAssignStudent.student.email}</strong>
+                  {pendingAssignStudent.student.studentId ? ` (${pendingAssignStudent.student.studentId})` : ""} is already associated with:{" "}
+                  <strong>{pendingAssignStudent.existingClassNames.join(", ")}</strong>.
+                </p>
+                <p className="mt-1">
+                  Do you really want to assign this student to <strong>{classroom?.name}</strong>?
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void performAssignExisting(pendingAssignStudent.student)}
+                    className="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    {busy ? "Assigning…" : "Yes, add to class"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setPendingAssignStudent(null);
+                      setNotice("Student assignment cancelled.");
+                    }}
+                    className="rounded-lg border border-amber-400 bg-white px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-300/30 dark:bg-transparent dark:text-amber-100 dark:hover:bg-amber-300/10"
+                  >
+                    No, cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <label className="relative mb-4 block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={assignSearch}
+                onChange={(event) => setAssignSearch(event.target.value)}
+                placeholder="Search by name, Student ID, or email…"
+                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+
+            {assignLoading ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                Loading students…
+              </p>
+            ) : (() => {
+              const q = assignSearch.trim().toLowerCase();
+              const filtered = allStudents.filter((student) => {
+                if (!q) return true;
+                return (
+                  (student.name || "").toLowerCase().includes(q) ||
+                  (student.studentId || "").toLowerCase().includes(q) ||
+                  student.email.toLowerCase().includes(q)
+                );
+              });
+
+              if (filtered.length === 0) {
+                return (
+                  <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                    No matching student accounts found.
+                  </p>
+                );
+              }
+
+              return (
+                <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+                  {filtered.map((student) => {
+                    const alreadyInThisClass = student.memberships.some(
+                      (m) => m.classId === classid && m.status === "ACTIVE",
+                    );
+                    const otherClassesForStudent = student.memberships
+                      .filter((m) => m.classId !== classid && m.status === "ACTIVE")
+                      .map((m) => m.class.name);
+
+                    return (
+                      <li key={student.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {student.name || "Unnamed student"}
+                          </p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {student.studentId ? `Student ID: ${student.studentId} · ${student.email}` : student.email}
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {alreadyInThisClass && (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-300/15 dark:text-emerald-200">
+                                Already in this class
+                              </span>
+                            )}
+                            {otherClassesForStudent.length > 0 ? (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-300/15 dark:text-amber-200">
+                                In class: {otherClassesForStudent.join(", ")}
+                              </span>
+                            ) : !alreadyInThisClass ? (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                                No class assigned
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy || alreadyInThisClass}
+                          onClick={() => handleSelectExistingStudent(student)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-teal-300 dark:text-slate-950"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          {alreadyInThisClass ? "Assigned" : "Assign"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setAssignOpen(false);
+                  setPendingAssignStudent(null);
+                }}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
+              >
+                Done
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -40,10 +40,27 @@ export async function GET(request: Request, { params }: Context) {
           }
         : {}),
     },
-    select: { id: true, name: true, studentId: true, email: true },
+    select: {
+      id: true,
+      name: true,
+      studentId: true,
+      email: true,
+      classMembers: {
+        where: { status: "ACTIVE" },
+        select: { class: { select: { name: true } } },
+      },
+    },
     orderBy: [{ name: "asc" }, { studentId: "asc" }],
     take: 50,
   });
 
-  return NextResponse.json({ students });
+  return NextResponse.json({
+    students: students.map((s) => ({
+      id: s.id,
+      name: s.name,
+      studentId: s.studentId,
+      email: s.email,
+      classNames: s.classMembers.map((m) => m.class.name),
+    })),
+  });
 }

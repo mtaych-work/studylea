@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Ban, CheckCircle2, Save, Search, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Ban, CheckCircle2, Save, Search, Trash2, UserCheck, UserPlus, Users, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export type ClassroomMemberRow = {
@@ -32,6 +32,14 @@ export type InitialTutorClassroom = {
   description: string;
   classId: string | null;
   members: ClassroomMemberRow[];
+};
+
+type AvailableStudentOption = {
+  id: string;
+  name: string | null;
+  studentId: string | null;
+  email: string;
+  classNames?: string[];
 };
 
 type Props = {
@@ -64,6 +72,66 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // Assign individual student directly from the User table.
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignLoading, setAssignLoading] = useState(false);
+  const [assignSearch, setAssignSearch] = useState("");
+  const [availableStudents, setAvailableStudents] = useState<AvailableStudentOption[]>([]);
+
+  async function fetchAvailableStudents(query: string) {
+    setAssignLoading(true);
+    try {
+      const data = await requestJson(
+        `/api/tutor/classrooms/${initialClassroom.id}/available-students?q=${encodeURIComponent(query.trim())}`,
+      );
+      setAvailableStudents((data.students || []) as AvailableStudentOption[]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load student accounts.");
+    } finally {
+      setAssignLoading(false);
+    }
+  }
+
+  function openAssignModal() {
+    setAssignOpen(true);
+    setAssignSearch("");
+    setError("");
+    void fetchAvailableStudents("");
+  }
+
+  async function assignStudentDirectly(student: AvailableStudentOption) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await requestJson(`/api/tutor/classrooms/${initialClassroom.id}/members`, {
+        method: "POST",
+        body: JSON.stringify({ userId: student.id }),
+      });
+      if (data.member) {
+        const added: ClassroomMemberRow = {
+          id: data.member.id,
+          role: data.member.role,
+          status: data.member.status,
+          joinedAt: data.member.joinedAt ?? new Date().toISOString(),
+          user: {
+            id: data.member.user.id,
+            name: data.member.user.name,
+            email: data.member.user.email,
+            studentId: data.member.user.studentId,
+          },
+        };
+        setMembers((curr) => [...curr, added]);
+      }
+      setAvailableStudents((curr) => curr.filter((item) => item.id !== student.id));
+      setNotice(`Assigned ${student.name || student.email} directly to this classroom.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not assign student to this classroom.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const students = useMemo(
     () => members.filter((m) => m.role === "STUDENT"),
@@ -302,19 +370,28 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
               </span>
               <div>
                 <h2 className="text-lg font-black text-navy dark:text-white">
-                  Associated Students ({students.length})
+                  Students ({students.length})
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Block, unblock, or remove students from this classroom.
                 </p>
               </div>
             </div>
-            <Link
-              href={`/tutor/classrooms/${initialClassroom.id}/students`}
-              className="rounded-xl border border-teal-200 px-3.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200"
-            >
-              Open Full Student List / CSV Import
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openAssignModal}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950"
+              >
+                <UserCheck className="h-3.5 w-3.5" /> Assign student directly
+              </button>
+              <Link
+                href={`/tutor/classrooms/${initialClassroom.id}/students`}
+                className="rounded-xl border border-teal-200 px-3.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200"
+              >
+                Open Full Student List
+              </Link>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
@@ -435,6 +512,90 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
           )}
         </section>
       </div>
+      {assignOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-800">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-navy dark:text-white">Assign student directly</h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  Search and assign existing student accounts from the user table directly to <strong>{name || initialClassroom.name}</strong>.
+                </p>
+              </div>
+              <button type="button" onClick={() => setAssignOpen(false)} aria-label="Close">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mb-4 flex gap-2">
+              <label className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={assignSearch}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setAssignSearch(next);
+                    void fetchAvailableStudents(next);
+                  }}
+                  placeholder="Search by name, Student ID, or email…"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+            </div>
+
+            {assignLoading ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                Loading students…
+              </p>
+            ) : availableStudents.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                {assignSearch.trim()
+                  ? "No matching student accounts available to assign."
+                  : "All existing student accounts are already in this classroom."}
+              </p>
+            ) : (
+              <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+                {availableStudents.map((student) => (
+                  <li key={student.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                        {student.name || "Unnamed student"}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {student.studentId ? `Student ID: ${student.studentId} · ${student.email}` : student.email}
+                      </p>
+                      {student.classNames && student.classNames.length > 0 && (
+                        <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                          Class: {student.classNames.join(", ")}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void assignStudentDirectly(student)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" /> Assign
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setAssignOpen(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
