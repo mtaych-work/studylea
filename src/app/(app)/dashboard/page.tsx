@@ -132,7 +132,6 @@ export default async function DashboardPage() {
     : isTutor
       ? [
           { href: "/tutor/classrooms/management", title: "Classroom Management", detail: "Manage your classrooms and student lists.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: School, style: "aqua" },
-          { href: "/tutor/lessons", title: "Lesson Generation", detail: "Generate slides, code examples, and short lessons with AI, review and assign to classrooms.", count: "AI lesson studio", icon: Sparkles, style: "teal" },
           { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
           { href: "/tutor/quizzes", title: "Question Banks, Quizzes and FlashCards", detail: "Manage question banks by module code, generate questions, and assign quizzes and flash cards.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
           { href: "/tutor/progress", title: "Progress Reports", detail: "View consolidated progress per classroom and drill down into individual student reports.", count: `${classroomCount} ${classroomCount === 1 ? "classroom" : "classrooms"}`, icon: BarChart3, style: "sky" },

@@ -231,13 +231,12 @@ export default function TutorLessonsContentManager({
               >
                 <Sparkles className="h-4 w-4" /> Lesson Generation with AI
               </Link>
-              <button
-                type="button"
-                onClick={openCreate}
+              <Link
+                href="/tutor/lessons/new"
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
               >
-                <Plus className="h-4 w-4" /> New lesson
-              </button>
+                <Plus className="h-4 w-4" /> New Lesson
+              </Link>
             </div>
           </div>
 
@@ -259,31 +258,6 @@ export default function TutorLessonsContentManager({
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
         {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTab("lessons")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              tab === "lessons"
-                ? "bg-teal-700 text-white"
-                : "border border-slate-300 bg-white text-slate-700 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
-            }`}
-          >
-            <BookOpen className="h-4 w-4" /> Lessons ({lessons.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("categories")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              tab === "categories"
-                ? "bg-teal-700 text-white"
-                : "border border-slate-300 bg-white text-slate-700 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
-            }`}
-          >
-            <LayoutGrid className="h-4 w-4" /> Categories ({categorySummary.length})
-          </button>
-        </div>
 
         {tab === "categories" ? (
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">

@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { BookOpen, Brain, CheckCircle2, ClipboardCheck, Clock3, Target } from "lucide-react";
+import { BookOpen, Brain, CheckCircle2, ClipboardCheck, Clock3, Coins, Target } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { ModuleShell } from "@/components/ModuleShell";
 import { getActiveStudentModule, moduleLessonsWhere } from "@/lib/student-modules";
@@ -32,7 +32,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
     ? { OR: [{ lesson: moduleLessonsWhere(params.id) }, { lessonId: null, categoryId: { in: categoryIds } }] }
     : { lesson: moduleLessonsWhere(params.id) };
 
-  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, customQuizAttempts, challengesAnswered, challengesCorrect] = await Promise.all([
+  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, customQuizAttempts, challengesAnswered, challengesCorrect, coinTransactions] = await Promise.all([
     prisma.progress.findMany({
       where: { userId: session.user.id, lesson: moduleLessonsWhere(params.id) },
       include: { lesson: { include: { category: { select: { name: true } } } } },
@@ -87,7 +87,30 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
     prisma.challengeAttempt.count({
       where: { userId: session.user.id, correct: true, brainBreak: challengeScope },
     }),
+    prisma.coinTransaction.findMany({
+      where: { userId: session.user.id, classroomId: params.id },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
+
+  let totalCoins = 0;
+  let lessonCoinsEarned = 0;
+  let diyQuizCoinsEarned = 0;
+  let flashCardCoinsEarned = 0;
+  for (const tx of coinTransactions) {
+    totalCoins += tx.coins;
+    if (tx.source === "LESSON") lessonCoinsEarned += tx.coins;
+    else if (tx.source === "DIY_QUIZ") diyQuizCoinsEarned += tx.coins;
+    else if (tx.source === "FLASHCARD") flashCardCoinsEarned += tx.coins;
+  }
+  const coinSourceLabel = (source: string) =>
+    source === "LESSON"
+      ? "Lesson completed"
+      : source === "DIY_QUIZ"
+        ? "DIY practice quiz"
+        : source === "FLASHCARD"
+          ? "Flash cards"
+          : source;
 
   const percent = totalLessons ? Math.round((completed / totalLessons) * 100) : 0;
 
@@ -168,6 +191,61 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
           <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{accuracy}%</p>
         </div>
       </div>
+
+      <section className="mb-8 rounded-3xl border border-amber-400 bg-amber-100 p-6 shadow-sm dark:border-amber-400/20 dark:bg-slate-800 sm:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Coins className="h-5 w-5 text-amber-600 dark:text-amber-300" />
+            <h2 className="text-xl font-black text-gray-900 dark:text-white">Coin collection status</h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-200 px-3.5 py-1 text-sm font-black text-amber-950 dark:border-amber-400/40 dark:bg-amber-400/20 dark:text-amber-200">
+            <Coins className="h-4 w-4 text-amber-600 dark:text-amber-300" />
+            {totalCoins} {totalCoins === 1 ? "coin" : "coins"} total
+          </span>
+        </div>
+
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Lessons</p>
+            <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{lessonCoinsEarned}</p>
+          </div>
+          <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From DIY Quizzes</p>
+            <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{diyQuizCoinsEarned}</p>
+          </div>
+          <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Flash Cards</p>
+            <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{flashCardCoinsEarned}</p>
+          </div>
+        </div>
+
+        {coinTransactions.length > 0 ? (
+          <div>
+            <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">
+              Recent coin rewards
+            </p>
+            <div className="divide-y divide-amber-300/60 dark:divide-white/10">
+              {coinTransactions.slice(0, 10).map((tx) => (
+                <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-gray-900 dark:text-white">{coinSourceLabel(tx.source)}</span>
+                    <span className="ml-2 text-xs text-gray-600 dark:text-slate-400">
+                      {new Date(tx.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-amber-300/80 px-2.5 py-0.5 text-xs font-black text-amber-950 dark:bg-amber-400/20 dark:text-amber-200">
+                    +{tx.coins} {tx.coins === 1 ? "coin" : "coins"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-gray-700 dark:bg-white/5 dark:text-slate-400">
+            Complete lessons, DIY practice quizzes, or flash cards to start collecting coins in this classroom.
+          </p>
+        )}
+      </section>
 
       <section className="mb-8 rounded-3xl border border-violet-400 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
         <div className="mb-5 flex items-center gap-2">

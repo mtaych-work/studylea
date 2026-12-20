@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { ensureLessonCategory, getTutorSession, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { buildPlainLessonContentFromPanels, serializeLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
 
 const lessonInclude = {
   category: { select: { id: true, name: true } },
@@ -68,6 +69,29 @@ export async function POST(request: Request) {
     const rawDifficulty = typeof body.difficulty === "string" ? body.difficulty.toLowerCase() : "beginner";
     const difficulty = ["beginner", "intermediate", "advanced"].includes(rawDifficulty) ? rawDifficulty : "beginner";
     const classroomIds = normalizeClassroomIds(body.classroomIds);
+    const isPublished = typeof body.isPublished === "boolean" ? body.isPublished : true;
+    const hasPanels = Array.isArray(body.panels) && body.panels.length > 0;
+    const cleanPanels: LessonPanel[] = hasPanels
+      ? (body.panels as unknown[])
+          .filter((p: unknown): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
+          .map((p, idx) => ({
+            id: typeof p.id === "string" && p.id ? p.id : `panel-${idx}`,
+            panelType: (p.panelType === "markdown" ||
+            p.panelType === "html" ||
+            p.panelType === "attachment" ||
+            p.panelType === "url" ||
+            p.panelType === "richtext"
+              ? p.panelType
+              : "richtext") as LessonPanel["panelType"],
+            caption: typeof p.caption === "string" ? p.caption.slice(0, 300) : "",
+            content: typeof p.content === "string" ? p.content : "",
+            attachment: p.attachment && typeof p.attachment === "object"
+              ? (p.attachment as LessonPanel["attachment"])
+              : undefined,
+          }))
+          .filter((p) => (p.panelType === "attachment" ? Boolean(p.attachment) : p.content.trim().length > 0 || p.caption.trim().length > 0))
+      : [];
+
     const rawSlides: unknown[] = Array.isArray(body.slides) ? body.slides : [];
     const cleanSlides = rawSlides
       .filter((s: unknown): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
@@ -80,12 +104,18 @@ export async function POST(request: Request) {
       }))
       .filter((s) => s.title.length > 0 || s.bulletPoints.length > 0);
 
-    if (!title || !subject || !content) {
+    if (!title || !subject || (!hasPanels && !content)) {
       return NextResponse.json({ error: "Title, subject, and lesson content are required." }, { status: 400 });
     }
+    if (hasPanels && cleanPanels.length === 0) {
+      return NextResponse.json({ error: "At least one non-empty panel is required." }, { status: 400 });
+    }
     if (title.length > 200) return NextResponse.json({ error: "Title must be 200 characters or fewer." }, { status: 400 });
-    const paragraphs = lessonParagraphs(content);
-    if (paragraphs.length === 0) return NextResponse.json({ error: "Lesson content cannot be empty." }, { status: 400 });
+    const plainContent = hasPanels
+      ? buildPlainLessonContentFromPanels(cleanPanels, title)
+      : lessonParagraphs(content).join("\n\n");
+    const paragraphs = lessonParagraphs(plainContent);
+    if (!hasPanels && paragraphs.length === 0) return NextResponse.json({ error: "Lesson content cannot be empty." }, { status: 400 });
 
     const owned = await ownedClassroomIds(session.user.id, classroomIds);
     if (owned.length !== classroomIds.length) {
@@ -98,18 +128,24 @@ export async function POST(request: Request) {
         data: {
           title: title.slice(0, 200),
           slug: slugify(title),
-          summary: summary ? summary.slice(0, 500) : paragraphs[0].slice(0, 180),
-          description: summary ? summary.slice(0, 1000) : paragraphs[0].slice(0, 300),
-          content: paragraphs.join("\n\n"),
+          summary: summary ? summary.slice(0, 500) : (paragraphs[0] ?? title).slice(0, 180),
+          description: summary ? summary.slice(0, 1000) : (paragraphs[0] ?? title).slice(0, 300),
+          content: plainContent || title,
           categoryId: category.id,
           difficulty,
-          isPublished: true,
+          isPublished,
           createdById: session.user.id,
           contents: {
             create: [
-              ...paragraphs.map((paragraph, index) => ({ type: "text", content: paragraph, order: index })),
+              ...(hasPanels
+                ? cleanPanels.map((panel, index) => ({
+                    type: "panel",
+                    content: serializeLessonPanel(panel),
+                    order: index,
+                  }))
+                : paragraphs.map((paragraph, index) => ({ type: "text", content: paragraph, order: index }))),
               ...(cleanSlides.length > 0
-                ? [{ type: "slides", content: JSON.stringify(cleanSlides), order: paragraphs.length }]
+                ? [{ type: "slides", content: JSON.stringify(cleanSlides), order: hasPanels ? cleanPanels.length : paragraphs.length }]
                 : []),
             ],
           },

@@ -12,6 +12,7 @@ import type { StudentDeliveredQuestion } from "@/components/ClassroomQuizPlayer"
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
 
 type Props = {
@@ -404,7 +405,7 @@ export default function StudentQuizExperience({
 
           <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
             {/* Left Sidebar Question Navigator */}
-            <aside className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-800">
+            <aside className="order-2 h-fit min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-800 lg:order-1">
               <div>
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Question Navigator
@@ -455,8 +456,8 @@ export default function StudentQuizExperience({
             </aside>
 
             {/* Right Main Single-Question Card */}
-            <section className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
-              <div className="space-y-5">
+            <section className="order-1 flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8 lg:order-2">
+              <div className="min-w-0 space-y-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-black text-navy dark:text-white">
                     Question {currentIdx + 1}
@@ -470,7 +471,7 @@ export default function StudentQuizExperience({
                   const parts = extractQuestionCodeParts(currentQuestion.prompt, currentQuestion.code, currentQuestion.language);
                   return (
                     <>
-                      <p className="text-base font-bold leading-relaxed text-slate-900 dark:text-white">
+                      <p className="break-words text-base font-bold leading-relaxed text-slate-900 dark:text-white">
                         {parts.before}
                       </p>
                       {parts.code && (
@@ -479,8 +480,11 @@ export default function StudentQuizExperience({
                       {currentQuestion.diagramSvg && (
                         <QuestionDiagramBlock svg={currentQuestion.diagramSvg} caption={currentQuestion.diagramCaption} />
                       )}
+                      {currentQuestion.imageUrl && (
+                        <QuestionImageBlock src={currentQuestion.imageUrl} caption={currentQuestion.imageCaption} />
+                      )}
                       {parts.after && (
-                        <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">
+                        <p className="break-words text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">
                           {parts.after}
                         </p>
                       )}
@@ -493,10 +497,11 @@ export default function StudentQuizExperience({
                   <div className="space-y-2.5">
                     {(currentQuestion.options ?? []).map((option, optIdx) => {
                       const selected = answers[currentQuestion.id] === optIdx;
+                      const optImg = currentQuestion.optionImages?.[optIdx] ?? null;
                       return (
                         <label
                           key={optIdx}
-                          className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
+                          className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm transition ${
                             selected
                               ? "border-blue-600 bg-blue-50 font-semibold text-blue-950 dark:border-blue-400 dark:bg-blue-950/30 dark:text-blue-100"
                               : "border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/[0.03]"
@@ -507,8 +512,12 @@ export default function StudentQuizExperience({
                             name={`q-${currentQuestion.id}`}
                             checked={selected}
                             onChange={() => setAnswers((curr) => ({ ...curr, [currentQuestion.id]: optIdx }))}
+                            className="mt-0.5 shrink-0"
                           />
-                          <span>{option}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words">{option}</span>
+                            {optImg && <QuestionImageBlock src={optImg} caption={option} compact />}
+                          </span>
                         </label>
                       );
                     })}
@@ -524,10 +533,11 @@ export default function StudentQuizExperience({
                         ? (answers[currentQuestion.id] as number[])
                         : [];
                       const checked = currentArr.includes(optIdx);
+                      const optImg = currentQuestion.optionImages?.[optIdx] ?? null;
                       return (
                         <label
                           key={optIdx}
-                          className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
+                          className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm transition ${
                             checked
                               ? "border-blue-600 bg-blue-50 font-semibold text-blue-950 dark:border-blue-400 dark:bg-blue-950/30 dark:text-blue-100"
                               : "border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/[0.03]"
@@ -542,8 +552,12 @@ export default function StudentQuizExperience({
                                 : [...currentArr, optIdx];
                               setAnswers((curr) => ({ ...curr, [currentQuestion.id]: next }));
                             }}
+                            className="mt-0.5 shrink-0"
                           />
-                          <span>{option}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words">{option}</span>
+                            {optImg && <QuestionImageBlock src={optImg} caption={option} compact />}
+                          </span>
                         </label>
                       );
                     })}
@@ -606,7 +620,7 @@ export default function StudentQuizExperience({
                                 key={left}
                                 type="button"
                                 onClick={() => setSelectedLeft((curr) => ({ ...curr, [currentQuestion.id]: isSelected ? null : left }))}
-                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                                className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
                                   isSelected
                                     ? "border-blue-600 bg-blue-50 text-blue-900 ring-2 ring-blue-500/40 dark:border-blue-400 dark:bg-blue-950/30 dark:text-blue-100"
                                     : pairStyle
@@ -620,10 +634,10 @@ export default function StudentQuizExperience({
                                       {lIdx + 1}
                                     </span>
                                   )}
-                                  <span className="truncate">{left}</span>
+                                  <span className="break-words">{left}</span>
                                 </span>
                                 {matchedRight && pairStyle && (
-                                  <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold ${pairStyle.badge}`}>
+                                  <span className={`max-w-full break-words rounded-lg px-2 py-0.5 text-[11px] font-bold ${pairStyle.badge}`}>
                                     → {matchedRight}
                                   </span>
                                 )}
@@ -647,13 +661,13 @@ export default function StudentQuizExperience({
                                   setAnswers((curr) => ({ ...curr, [currentQuestion.id]: next }));
                                   setSelectedLeft((curr) => ({ ...curr, [currentQuestion.id]: null }));
                                 }}
-                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
+                                className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
                                   pairStyle
                                     ? pairStyle.card
                                     : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900"
                                 }`}
                               >
-                                <span className="truncate">{right}</span>
+                                <span className="min-w-0 break-words">{right}</span>
                                 {pairStyle && matchedLeftIdx !== undefined && (
                                   <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${pairStyle.badge}`}>
                                     {matchedLeftIdx + 1}

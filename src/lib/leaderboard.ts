@@ -6,6 +6,7 @@ export type LeaderboardSettings = {
   flashCardCoins: number; // X coins
   flashCardBatch: number; // per Y unique correct flash cards per day
   diyQuizCoins: number;   // Z coins per completed DIY quiz
+  lessonCoins: number;    // coins per completed lesson
 };
 
 export type IndividualLeaderboardEntry = {
@@ -15,6 +16,7 @@ export type IndividualLeaderboardEntry = {
   coins: number;
   flashCardCoins: number;
   diyQuizCoins: number;
+  lessonCoins: number;
   quizBestScore: number;
   correctFlashCards: number;
   totalScore: number;
@@ -129,6 +131,7 @@ export async function computeClassroomLeaderboard(
       leaderboardFlashCardCoins: true,
       leaderboardFlashCardBatch: true,
       leaderboardDiyQuizCoins: true,
+      leaderboardLessonCoins: true,
       members: {
         where: { status: "ACTIVE" },
         select: {
@@ -214,11 +217,14 @@ export async function computeClassroomLeaderboard(
   // Aggregate coins per student
   const flashCardCoinsMap = new Map<string, number>();
   const diyQuizCoinsMap = new Map<string, number>();
+  const lessonCoinsMap = new Map<string, number>();
   for (const row of coinRows) {
     if (row.source === "FLASHCARD") {
       flashCardCoinsMap.set(row.userId, (flashCardCoinsMap.get(row.userId) ?? 0) + row.coins);
     } else if (row.source === "DIY_QUIZ") {
       diyQuizCoinsMap.set(row.userId, (diyQuizCoinsMap.get(row.userId) ?? 0) + row.coins);
+    } else if (row.source === "LESSON") {
+      lessonCoinsMap.set(row.userId, (lessonCoinsMap.get(row.userId) ?? 0) + row.coins);
     }
   }
 
@@ -256,7 +262,8 @@ export async function computeClassroomLeaderboard(
   const individualAll: IndividualLeaderboardEntry[] = studentMembers.map((m) => {
     const fcCoins = flashCardCoinsMap.get(m.userId) ?? 0;
     const diyCoins = diyQuizCoinsMap.get(m.userId) ?? 0;
-    const coins = fcCoins + diyCoins;
+    const lessonCoins = lessonCoinsMap.get(m.userId) ?? 0;
+    const coins = fcCoins + diyCoins + lessonCoins;
     const correctFlashCards = uniqueCorrectByStudent.get(m.userId)?.size ?? 0;
     const quizMap = bestQuizScoreMap.get(m.userId);
     let quizBestScore = 0;
@@ -273,6 +280,7 @@ export async function computeClassroomLeaderboard(
       coins,
       flashCardCoins: fcCoins,
       diyQuizCoins: diyCoins,
+      lessonCoins,
       quizBestScore,
       correctFlashCards,
       totalScore,
@@ -345,6 +353,7 @@ export async function computeClassroomLeaderboard(
       flashCardCoins: classroom.leaderboardFlashCardCoins,
       flashCardBatch: Math.max(1, classroom.leaderboardFlashCardBatch),
       diyQuizCoins: classroom.leaderboardDiyQuizCoins,
+      lessonCoins: classroom.leaderboardLessonCoins,
     },
     totalActiveStudents,
     maxGroups: MAX_STUDY_GROUPS_PER_CLASSROOM,

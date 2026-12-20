@@ -1,6 +1,7 @@
 /** Shared multi-format quiz question types, normalization, randomization, and grading helpers. */
 
 import { extractAndSanitizeSvg } from "@/lib/svg-sanitize";
+import { isValidImageUrl } from "@/lib/image-utils";
 
 export type QuestionFormat =
   | "MCQ_SINGLE"
@@ -41,6 +42,8 @@ export type QuizQuestion = {
   prompt: string;
   /** Used by MCQ_SINGLE, MCQ_MULTI, and option-based CODE_REVIEW. */
   options?: string[];
+  /** Optional image URLs / compressed data URLs aligned by index with options. */
+  optionImages?: (string | null)[];
   correctAnswer?: number;
   correctAnswers?: number[];
   /** Used by FILL_BLANK: ordered expected answers matching each ___ blank. */
@@ -58,6 +61,9 @@ export type QuizQuestion = {
   /** Optional sanitized inline SVG diagram illustrating the question. */
   diagramSvg?: string;
   diagramCaption?: string;
+  /** Optional uploaded or external image illustrating the question. */
+  imageUrl?: string;
+  imageCaption?: string;
   explanation?: string;
 };
 
@@ -109,6 +115,21 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
   const diagramFields = optionalDiagramSvg
     ? { diagramSvg: optionalDiagramSvg, ...(optionalDiagramCaption ? { diagramCaption: optionalDiagramCaption } : {}) }
     : {};
+  const optionalImageUrl = isValidImageUrl(item.imageUrl) ? item.imageUrl.trim() : null;
+  const optionalImageCaption = optionalImageUrl && typeof item.imageCaption === "string" && item.imageCaption.trim()
+    ? item.imageCaption.trim().slice(0, 300)
+    : undefined;
+  const imageFields = optionalImageUrl
+    ? { imageUrl: optionalImageUrl, ...(optionalImageCaption ? { imageCaption: optionalImageCaption } : {}) }
+    : {};
+  const normalizedOptionImages = (optCount: number): { optionImages?: (string | null)[] } => {
+    if (!Array.isArray(item.optionImages)) return {};
+    const imgs = Array.from({ length: optCount }, (_, i) => {
+      const val = item.optionImages && (item.optionImages as unknown[])[i];
+      return isValidImageUrl(val) ? val.trim() : null;
+    });
+    return imgs.some(Boolean) ? { optionImages: imgs } : {};
+  };
 
   if (!prompt || prompt.length > 2000) return null;
 
@@ -119,7 +140,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
     if (typeof correctAnswer !== "number" || !Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) {
       return null;
     }
-    return { id, type, topic, isActive, status, prompt, options, correctAnswer, ...codeFields, ...diagramFields, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, options, ...normalizedOptionImages(options.length), correctAnswer, ...codeFields, ...diagramFields, ...imageFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "MCQ_MULTI") {
@@ -134,7 +155,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       ),
     ).sort((a, b) => a - b);
     if (correctAnswers.length === 0) return null;
-    return { id, type, topic, isActive, status, prompt, options, correctAnswers, ...codeFields, ...diagramFields, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, options, ...normalizedOptionImages(options.length), correctAnswers, ...codeFields, ...diagramFields, ...imageFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "FILL_BLANK") {
@@ -149,8 +170,13 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
     const acceptedKeywords = rawKeywords
       .filter((k): k is string => typeof k === "string")
       .map((k) => k.trim())
-      .filter(Boolean)
       .slice(0, 20);
+    // For single blank, drop empties; for multi-blank, preserve index alignment
+    const cleanedKeywords = blanks.length <= 1
+      ? acceptedKeywords.filter(Boolean)
+      : acceptedKeywords.some(Boolean)
+        ? Array.from({ length: blanks.length }, (_, i) => acceptedKeywords[i] ?? "")
+        : [];
     return {
       id,
       type,
@@ -161,7 +187,8 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       blanks,
       ...codeFields,
       ...diagramFields,
-      ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
+      ...imageFields,
+      ...(cleanedKeywords.length > 0 ? { acceptedKeywords: cleanedKeywords } : {}),
       ...(explanation ? { explanation } : {}),
     };
   }
@@ -177,7 +204,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       if (left && right) pairs.push({ left: left.slice(0, 300), right: right.slice(0, 300) });
     }
     if (pairs.length < 2 || pairs.length > 10) return null;
-    return { id, type, topic, isActive, status, prompt, pairs, ...codeFields, ...diagramFields, ...(explanation ? { explanation } : {}) };
+    return { id, type, topic, isActive, status, prompt, pairs, ...codeFields, ...diagramFields, ...imageFields, ...(explanation ? { explanation } : {}) };
   }
 
   if (type === "SHORT_ANSWER") {
@@ -199,6 +226,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       expectedAnswer: expectedAnswer || acceptedKeywords[0],
       ...codeFields,
       ...diagramFields,
+      ...imageFields,
       ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
       ...(explanation ? { explanation } : {}),
     };
@@ -219,8 +247,10 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
       code,
       language,
       options,
+      ...normalizedOptionImages(options.length),
       correctAnswer: item.correctAnswer,
       ...diagramFields,
+      ...imageFields,
       ...(explanation ? { explanation } : {}),
     };
   }
@@ -243,6 +273,7 @@ export function normalizeQuizQuestion(raw: unknown, index = 0): QuizQuestion | n
     language,
     expectedAnswer: expectedAnswer || acceptedKeywords[0],
     ...diagramFields,
+    ...imageFields,
     ...(acceptedKeywords.length > 0 ? { acceptedKeywords } : {}),
     ...(explanation ? { explanation } : {}),
   };
@@ -295,22 +326,34 @@ export function shuffleArray<T>(items: T[]): T[] {
 /** Shuffles options within a question and remaps correctAnswer / correctAnswers accordingly. */
 export function shuffleQuestionOptions(question: QuizQuestion): QuizQuestion {
   if ((question.type === "MCQ_SINGLE" || question.type === "CODE_REVIEW") && question.options && typeof question.correctAnswer === "number") {
-    const indexed = question.options.map((text, idx) => ({ text, isCorrect: idx === question.correctAnswer }));
+    const indexed = question.options.map((text, idx) => ({
+      text,
+      image: question.optionImages?.[idx] ?? null,
+      isCorrect: idx === question.correctAnswer,
+    }));
     const shuffled = shuffleArray(indexed);
+    const hasImages = shuffled.some((item) => Boolean(item.image));
     return {
       ...question,
       options: shuffled.map((item) => item.text),
+      ...(hasImages ? { optionImages: shuffled.map((item) => item.image) } : {}),
       correctAnswer: shuffled.findIndex((item) => item.isCorrect),
     };
   }
 
   if (question.type === "MCQ_MULTI" && question.options && question.correctAnswers) {
     const correctSet = new Set(question.correctAnswers);
-    const indexed = question.options.map((text, idx) => ({ text, isCorrect: correctSet.has(idx) }));
+    const indexed = question.options.map((text, idx) => ({
+      text,
+      image: question.optionImages?.[idx] ?? null,
+      isCorrect: correctSet.has(idx),
+    }));
     const shuffled = shuffleArray(indexed);
+    const hasImages = shuffled.some((item) => Boolean(item.image));
     return {
       ...question,
       options: shuffled.map((item) => item.text),
+      ...(hasImages ? { optionImages: shuffled.map((item) => item.image) } : {}),
       correctAnswers: shuffled.flatMap((item, idx) => (item.isCorrect ? [idx] : [])),
     };
   }
@@ -435,12 +478,16 @@ export function gradeQuizQuestion(question: QuizQuestion, answer: unknown): bool
   if (question.type === "FILL_BLANK") {
     if (!Array.isArray(answer) || !question.blanks) return false;
     if (answer.length !== question.blanks.length) return false;
-    const keywords = (question.acceptedKeywords ?? []).map(normalizeAnswer).filter(Boolean);
+    const rawAlts = question.acceptedKeywords ?? [];
+    const isMultiBlank = question.blanks.length > 1;
     return question.blanks.every((expected, idx) => {
       const val = typeof answer[idx] === "string" ? normalizeAnswer(answer[idx]) : "";
       if (!val) return false;
       if (val === normalizeAnswer(expected)) return true;
-      return keywords.length > 0 && keywords.some((kw) => val === kw || val.includes(kw));
+      const altsForBlank = isMultiBlank
+        ? (rawAlts[idx] ?? "").split(",").map(normalizeAnswer).filter(Boolean)
+        : rawAlts.map(normalizeAnswer).filter(Boolean);
+      return altsForBlank.length > 0 && altsForBlank.some((alt) => val === alt || val.includes(alt));
     });
   }
 
@@ -472,10 +519,16 @@ export type QuizQuestionResult = {
   topic: string;
   prompt: string;
   code?: string;
+  diagramSvg?: string;
+  diagramCaption?: string;
+  imageUrl?: string;
+  imageCaption?: string;
   isCorrect: boolean;
   answered: boolean;
   studentAnswer: string;
   correctAnswer: string;
+  studentAnswerImages?: string[];
+  correctAnswerImages?: string[];
   explanation?: string;
 };
 
@@ -492,26 +545,39 @@ export function formatQuizQuestionResult(question: QuizQuestion, answer: unknown
 
   let studentAnswer = "No answer provided";
   let correctAnswer = "";
+  let studentAnswerImages: string[] = [];
+  let correctAnswerImages: string[] = [];
 
   if ((question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && Array.isArray(question.options))) && question.options) {
     if (typeof answer === "number" && Number.isInteger(answer) && question.options[answer] !== undefined) {
       studentAnswer = question.options[answer];
+      const img = question.optionImages?.[answer];
+      if (img) studentAnswerImages = [img];
     }
     if (typeof question.correctAnswer === "number" && question.options[question.correctAnswer] !== undefined) {
       correctAnswer = question.options[question.correctAnswer];
+      const img = question.optionImages?.[question.correctAnswer];
+      if (img) correctAnswerImages = [img];
     }
   } else if (question.type === "MCQ_MULTI" && question.options) {
     if (Array.isArray(answer) && answer.length > 0) {
-      const picked = answer
-        .filter((idx): idx is number => typeof idx === "number" && question.options![idx] !== undefined)
-        .map((idx) => question.options![idx]);
+      const pickedIndices = answer.filter(
+        (idx): idx is number => typeof idx === "number" && question.options![idx] !== undefined,
+      );
+      const picked = pickedIndices.map((idx) => question.options![idx]);
       if (picked.length > 0) studentAnswer = picked.join(", ");
+      studentAnswerImages = pickedIndices
+        .map((idx) => question.optionImages?.[idx])
+        .filter((img): img is string => Boolean(img));
     }
     if (question.correctAnswers && question.correctAnswers.length > 0) {
       correctAnswer = question.correctAnswers
         .map((idx) => question.options![idx])
         .filter(Boolean)
         .join(", ");
+      correctAnswerImages = question.correctAnswers
+        .map((idx) => question.optionImages?.[idx])
+        .filter((img): img is string => Boolean(img));
     }
   } else if (question.type === "FILL_BLANK") {
     if (Array.isArray(answer) && answer.some((v) => typeof v === "string" && v.trim())) {
@@ -540,10 +606,14 @@ export function formatQuizQuestionResult(question: QuizQuestion, answer: unknown
     topic: question.topic || "General",
     prompt: question.prompt,
     ...(question.code ? { code: question.code } : {}),
+    ...(question.diagramSvg ? { diagramSvg: question.diagramSvg, ...(question.diagramCaption ? { diagramCaption: question.diagramCaption } : {}) } : {}),
+    ...(question.imageUrl ? { imageUrl: question.imageUrl, ...(question.imageCaption ? { imageCaption: question.imageCaption } : {}) } : {}),
     isCorrect,
     answered,
     studentAnswer,
     correctAnswer,
+    ...(studentAnswerImages.length > 0 ? { studentAnswerImages } : {}),
+    ...(correctAnswerImages.length > 0 ? { correctAnswerImages } : {}),
     explanation: question.explanation || (correctAnswer ? `Correct answer: ${correctAnswer}` : undefined),
   };
 }

@@ -33,6 +33,9 @@ export type StoredQuestionRow = {
   language?: string | null;
   diagramSvg?: string | null;
   diagramCaption?: string | null;
+  imageUrl?: string | null;
+  imageCaption?: string | null;
+  optionImages?: unknown;
   explanation?: string | null;
   sortOrder?: number;
 };
@@ -76,6 +79,9 @@ export function quizQuestionToRowData(
     language: q.language ?? null,
     diagramSvg: q.diagramSvg ?? null,
     diagramCaption: q.diagramCaption ?? null,
+    imageUrl: q.imageUrl ?? null,
+    imageCaption: q.imageCaption ?? null,
+    optionImages: q.optionImages ?? undefined,
     explanation: q.explanation ?? null,
     sortOrder,
   };

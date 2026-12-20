@@ -21,7 +21,12 @@ export default async function TutorQuestionBankAIPage({
   const [banks, classrooms, lessons] = await Promise.all([
     prisma.questionBank.findMany({
       where: isAdmin ? {} : { createdById: session.user.id },
-      select: { id: true, name: true, moduleCode: true },
+      select: {
+        id: true,
+        name: true,
+        moduleCode: true,
+        questionItems: { select: { topic: true } },
+      },
       orderBy: [{ moduleCode: "asc" }, { name: "asc" }],
     }),
     prisma.classroom.findMany({
@@ -42,10 +47,19 @@ export default async function TutorQuestionBankAIPage({
     ] as string[]),
   ).sort((a, b) => a.localeCompare(b));
 
+  const serializedBanks = banks.map((b) => ({
+    id: b.id,
+    name: b.name,
+    moduleCode: b.moduleCode,
+    topics: Array.from(
+      new Set(b.questionItems.map((i) => i.topic.trim()).filter(Boolean)),
+    ).sort((a, bName) => a.localeCompare(bName)),
+  }));
+
   return (
     <AIGenerateBankPage
       initialBankId={initialBankId}
-      banks={banks}
+      banks={serializedBanks}
       moduleCodes={moduleCodes}
       lessons={lessons}
     />

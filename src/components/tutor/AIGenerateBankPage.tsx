@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Loader2, Paperclip, Pencil, Play, Sparkles, Trash2, X, XCircle } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import QuizQuestionEditor from "@/components/tutor/QuizQuestionEditor";
+import QuizQuestionEditor, { TopicCombobox } from "@/components/tutor/QuizQuestionEditor";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/quiz-types";
 
 type LessonOption = { id: string; title: string; category?: { name: string } | null };
-type BankOption = { id: string; name: string; moduleCode: string };
+type BankOption = { id: string; name: string; moduleCode: string; topics?: string[] };
 
 type ProviderOption = {
   source?: "private" | "system";
@@ -74,7 +74,7 @@ export default function AIGenerateBankPage({
     return matched?.moduleCode || moduleCodes[0] || "";
   });
   const [bankName, setBankName] = useState("");
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState("General");
   const [prompt, setPrompt] = useState("");
   const [questionCount, setQuestionCount] = useState(5);
   const [allFormats, setAllFormats] = useState(true);
@@ -628,7 +628,7 @@ export default function AIGenerateBankPage({
           <Link href="/tutor/quizzes?section=banks" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
             <ArrowLeft className="h-4 w-4" /> Question Banks
           </Link>
-          <span className="font-bold text-gray-900 dark:text-white">Question Management with AI</span>
+          <span className="font-bold text-gray-900 dark:text-white">Question Generation with AI</span>
           <ThemeToggle />
         </div>
       </header>
@@ -637,7 +637,7 @@ export default function AIGenerateBankPage({
         <section className="mb-6 rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
           <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">Tutor space</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">
-            Question Management with AI
+            Question Generation with AI
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-gray-700 dark:text-slate-300">
             Enter a prompt, select source lessons or upload materials, generate multi-format questions, and review &amp; approve them below before adding to a question bank.
@@ -837,15 +837,24 @@ export default function AIGenerateBankPage({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+              <div className="text-sm font-bold text-slate-700 dark:text-slate-200">
                 Topic
-                <input maxLength={100} list="ai-topic-categories" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Recursion, SQL Joins" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
-                <datalist id="ai-topic-categories">
-                  {Array.from(new Set(lessons.map((l) => l.category?.name).filter((n): n is string => Boolean(n)))).map((cat) => (
-                    <option key={cat} value={cat} />
-                  ))}
-                </datalist>
-              </label>
+                <TopicCombobox
+                  value={topic}
+                  suggestions={Array.from(
+                    new Set([
+                      "General",
+                      ...banks.flatMap((b) => b.topics ?? []),
+                      ...lessons.map((l) => l.category?.name?.trim()).filter((n): n is string => Boolean(n)),
+                    ]),
+                  ).sort((a, b) => {
+                    if (a === "General") return -1;
+                    if (b === "General") return 1;
+                    return a.localeCompare(b);
+                  })}
+                  onChange={setTopic}
+                />
+              </div>
               <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
                 Number of questions to generate
                 <input type="number" min={1} max={30} value={questionCount} onChange={(e) => setQuestionCount(Math.max(1, Math.min(30, Number(e.target.value) || 5)))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
@@ -960,31 +969,26 @@ export default function AIGenerateBankPage({
                   </span>
                 </div>
 
-                <div className="h-3 w-full overflow-hidden rounded-full bg-teal-200/70 dark:bg-white/10">
+                <div className="relative h-3 w-full overflow-hidden rounded-full bg-teal-200/70 dark:bg-white/10">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-teal-600 via-emerald-500 to-cyan-500 transition-all duration-500 ease-out"
-                    style={{ width: `${Math.max(4, progressPercent)}%` }}
-                  />
+                    className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-teal-600 via-emerald-500 to-cyan-500 transition-all duration-500 ease-out"
+                    style={{ width: `${Math.max(8, progressPercent)}%` }}
+                  >
+                    <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+                  </div>
                 </div>
 
-                <ul className="space-y-1.5 pt-1">
-                  {progressSteps.map((s, idx) => {
-                    const isLatest = idx === progressSteps.length - 1;
-                    return (
-                      <li key={`${s.title}-${idx}`} className="flex items-start gap-2 text-xs">
-                        {isLatest && progressPercent < 100 ? (
-                          <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-teal-700 dark:text-teal-300" />
-                        ) : (
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        )}
-                        <div className="min-w-0">
-                          <span className="font-bold text-slate-800 dark:text-white">{s.title}:</span>{" "}
-                          <span className="text-slate-600 dark:text-slate-300">{s.detail}</span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                {progressSteps.length > 0 && (() => {
+                  const latest = progressSteps[progressSteps.length - 1];
+                  return (
+                    <p className="flex items-center gap-2 truncate text-xs text-slate-700 dark:text-slate-200">
+                      <span className="truncate">
+                        <span className="font-bold text-slate-900 dark:text-white">{latest.title}:</span>{" "}
+                        <span className="text-slate-600 dark:text-slate-300">{latest.detail}</span>
+                      </span>
+                    </p>
+                  );
+                })()}
               </div>
             )}
 
@@ -993,7 +997,7 @@ export default function AIGenerateBankPage({
                 Cancel
               </Link>
               <button type="submit" disabled={busy || !canGenerate} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
-                <Sparkles className="h-4 w-4" /> {busy ? "Generating…" : "Generate for review"}
+                <Sparkles className="h-4 w-4" /> {busy ? "Generating…" : "Generate Question(s)"}
               </button>
             </div>
           </form>

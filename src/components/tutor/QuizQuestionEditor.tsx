@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Eye, EyeOff, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Code2, Eye, EyeOff, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { QUESTION_FORMATS, QUESTION_FORMAT_LABELS, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import QuestionImageBlock from "@/components/QuestionImageBlock";
+import { compressImageFileToDataUrl, isValidImageUrl } from "@/lib/image-utils";
 
 export function createEmptyQuestion(type: QuestionFormat = "MCQ_SINGLE", topic = "General"): QuizQuestion {
   const id = `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -54,9 +56,12 @@ type Props = {
   onPreview?: () => void;
   topicSuggestions?: string[];
   titleOverride?: string;
+  selected?: boolean;
+  onToggleSelect?: () => void;
+  hideStatusBadge?: boolean;
 };
 
-function TopicCombobox({
+export function TopicCombobox({
   value,
   suggestions = [],
   onChange,
@@ -252,41 +257,104 @@ export default function QuizQuestionEditor({
   onPreview,
   topicSuggestions,
   titleOverride,
+  selected,
+  onToggleSelect,
+  hideStatusBadge = false,
 }: Props) {
   const isCodeMcq = question.type === "CODE_REVIEW" && Array.isArray(question.options);
-  const [diagramBusy, setDiagramBusy] = useState(false);
-  const [diagramError, setDiagramError] = useState("");
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const [showOptionalCode, setShowOptionalCode] = useState(Boolean(question.code?.trim()));
+  const [showImagePanel, setShowImagePanel] = useState(Boolean(question.imageUrl));
+  const [optionImageError, setOptionImageError] = useState("");
 
-  async function handleGenerateDiagram() {
-    if (!question.prompt.trim()) {
-      setDiagramError("Enter the question text first before generating a diagram.");
-      return;
-    }
-    setDiagramBusy(true);
-    setDiagramError("");
+  async function handleQuestionImageFile(file: File | undefined) {
+    if (!file) return;
+    setImageBusy(true);
+    setImageError("");
     try {
-      const response = await fetch("/api/tutor/question-banks/diagram", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: question.prompt,
-          topic: question.topic,
-          code: question.code,
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(typeof data.error === "string" ? data.error : "Could not generate diagram.");
-      }
+      const dataUrl = await compressImageFileToDataUrl(file);
+      onChange({ ...question, imageUrl: dataUrl });
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : "Could not load image.");
+    } finally {
+      setImageBusy(false);
+    }
+  }
+
+  async function handleOptionImageFile(oIndex: number, file: File | undefined) {
+    if (!file || !question.options) return;
+    setOptionImageError("");
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file, 640);
+      const nextImgs = Array.from(
+        { length: question.options.length },
+        (_, i) => question.optionImages?.[i] ?? null,
+      );
+      nextImgs[oIndex] = dataUrl;
+      onChange({ ...question, optionImages: nextImgs });
+    } catch (err) {
+      setOptionImageError(err instanceof Error ? err.message : "Could not load option image.");
+    }
+  }
+
+  function removeOptionImage(oIndex: number) {
+    if (!question.options) return;
+    const nextImgs = Array.from(
+      { length: question.options.length },
+      (_, i) => (i === oIndex ? null : question.optionImages?.[i] ?? null),
+    );
+    onChange({
+      ...question,
+      optionImages: nextImgs.some(Boolean) ? nextImgs : undefined,
+    });
+  }
+
+  function addOption() {
+    if (!question.options || question.options.length >= 6) return;
+    const nextOptions = [...question.options, ""];
+    const nextImages = question.optionImages
+      ? [...question.optionImages, null]
+      : undefined;
+    onChange({
+      ...question,
+      options: nextOptions,
+      ...(nextImages ? { optionImages: nextImages } : {}),
+    });
+  }
+
+  function removeOption(oIndex: number) {
+    if (!question.options || question.options.length <= 2) return;
+    const nextOptions = question.options.filter((_, i) => i !== oIndex);
+    const nextImages = question.optionImages
+      ? question.optionImages.filter((_, i) => i !== oIndex)
+      : undefined;
+    const hasImages = nextImages?.some(Boolean);
+
+    if (question.type === "MCQ_MULTI") {
+      const remapped = (question.correctAnswers ?? [])
+        .filter((idx) => idx !== oIndex)
+        .map((idx) => (idx > oIndex ? idx - 1 : idx));
       onChange({
         ...question,
-        diagramSvg: data.diagramSvg,
-        diagramCaption: data.diagramCaption,
+        options: nextOptions,
+        correctAnswers: remapped.length > 0 ? remapped : [0],
+        optionImages: hasImages ? nextImages : undefined,
       });
-    } catch (err) {
-      setDiagramError(err instanceof Error ? err.message : "Could not generate diagram.");
-    } finally {
-      setDiagramBusy(false);
+    } else {
+      const currentCorrect = question.correctAnswer ?? 0;
+      const nextCorrect =
+        currentCorrect === oIndex
+          ? 0
+          : currentCorrect > oIndex
+            ? currentCorrect - 1
+            : currentCorrect;
+      onChange({
+        ...question,
+        options: nextOptions,
+        correctAnswer: Math.max(0, Math.min(nextCorrect, nextOptions.length - 1)),
+        optionImages: hasImages ? nextImages : undefined,
+      });
     }
   }
 
@@ -301,17 +369,35 @@ export default function QuizQuestionEditor({
   }
 
   return (
-    <div className={`space-y-3 rounded-2xl border p-4 ${question.isActive ? "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.03]" : "border-amber-300/60 bg-amber-50/40 opacity-80 dark:border-amber-300/20 dark:bg-amber-300/5"}`}>
+    <div className={`space-y-3 rounded-2xl border p-4 transition ${
+      selected
+        ? "border-teal-500 bg-teal-50/40 ring-2 ring-teal-500/40 dark:border-teal-400/60 dark:bg-teal-950/20"
+        : question.isActive
+          ? "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.03]"
+          : "border-amber-300/60 bg-amber-50/40 opacity-80 dark:border-amber-300/20 dark:bg-amber-300/5"
+    }`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
+          {onToggleSelect && (
+            <input
+              type="checkbox"
+              checked={Boolean(selected)}
+              onChange={onToggleSelect}
+              aria-label={`Select ${titleOverride ?? `Question ${index + 1}`} to copy or move`}
+              title="Select question to copy or move"
+              className="h-4 w-4 cursor-pointer rounded accent-teal-700"
+            />
+          )}
           <span className="text-sm font-black text-navy dark:text-white">{titleOverride ?? `Question ${index + 1}`}</span>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-            question.isActive && question.status !== "DRAFT"
-              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
-              : "bg-amber-200 text-amber-900 dark:bg-amber-300/20 dark:text-amber-200"
-          }`}>
-            {question.isActive && question.status !== "DRAFT" ? "Published" : "Draft"}
-          </span>
+          {!hideStatusBadge && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+              question.isActive && question.status !== "DRAFT"
+                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                : "bg-amber-200 text-amber-900 dark:bg-amber-300/20 dark:text-amber-200"
+            }`}>
+              {question.isActive && question.status !== "DRAFT" ? "Published" : "Draft"}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {onPreview && (
@@ -377,6 +463,177 @@ export default function QuizQuestionEditor({
         />
       </label>
 
+      {/* Quick toggles for optional Question Image and optional Code Segment (any format) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShowImagePanel((open) => !open)}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+            question.imageUrl || showImagePanel
+              ? "border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-400/40 dark:bg-teal-400/15 dark:text-teal-200"
+              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+          }`}
+        >
+          <ImagePlus className="h-3.5 w-3.5" />
+          {question.imageUrl ? "Question image attached" : showImagePanel ? "Hide image panel" : "Add image"}
+        </button>
+
+        {question.type !== "CODE_REVIEW" && (
+          <button
+            type="button"
+            onClick={() => {
+              if (showOptionalCode && !question.code?.trim()) {
+                setShowOptionalCode(false);
+              } else {
+                setShowOptionalCode(true);
+              }
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+              question.code?.trim() || showOptionalCode
+                ? "border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-400/40 dark:bg-teal-400/15 dark:text-teal-200"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            {question.code?.trim() ? "Code snippet attached" : "Add code snippet"}
+          </button>
+        )}
+
+        {question.diagramSvg && (
+          <button
+            type="button"
+            onClick={() => onChange({ ...question, diagramSvg: undefined, diagramCaption: undefined })}
+            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Remove diagram
+          </button>
+        )}
+      </div>
+
+      {question.diagramSvg && (
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <QuestionDiagramBlock svg={question.diagramSvg} caption={question.diagramCaption} />
+          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+            Diagram caption
+            <input
+              maxLength={300}
+              value={question.diagramCaption ?? ""}
+              onChange={(e) => onChange({ ...question, diagramCaption: e.target.value })}
+              placeholder="Short description / alt text for the diagram"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            />
+          </label>
+        </div>
+      )}
+
+      {/* Optional Question Image Panel */}
+      {(showImagePanel || question.imageUrl) && (
+        <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Question image</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-400/30 dark:bg-slate-900 dark:text-teal-200">
+                <ImagePlus className="h-3.5 w-3.5" />
+                {imageBusy ? "Uploading…" : "Upload image"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleQuestionImageFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {question.imageUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange({ ...question, imageUrl: undefined, imageCaption: undefined });
+                    setShowImagePanel(false);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Remove
+                </button>
+              )}
+            </div>
+          </div>
+
+          <input
+            type="text"
+            value={question.imageUrl?.startsWith("data:") ? "" : question.imageUrl ?? ""}
+            onChange={(e) => {
+              const val = e.target.value.trim();
+              if (!val) {
+                onChange({ ...question, imageUrl: undefined, imageCaption: undefined });
+              } else if (isValidImageUrl(val)) {
+                setImageError("");
+                onChange({ ...question, imageUrl: val });
+              } else {
+                onChange({ ...question, imageUrl: val });
+                setImageError("Paste a valid http(s):// image URL or use Upload image.");
+              }
+            }}
+            placeholder={question.imageUrl?.startsWith("data:") ? "Uploaded image stored (paste URL to replace)" : "Or paste an image URL (https://...)"}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+          />
+
+          {imageError && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">
+              {imageError}
+            </p>
+          )}
+
+          {question.imageUrl && isValidImageUrl(question.imageUrl) && (
+            <div className="space-y-2">
+              <QuestionImageBlock src={question.imageUrl} caption={question.imageCaption} />
+              <input
+                maxLength={300}
+                value={question.imageCaption ?? ""}
+                onChange={(e) => onChange({ ...question, imageCaption: e.target.value })}
+                placeholder="Optional image caption / alt text"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Optional Code Segment Panel for non-CODE_REVIEW questions */}
+      {question.type !== "CODE_REVIEW" && (showOptionalCode || question.code?.trim()) && (
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+              Code snippet (language:
+              <input
+                value={question.language ?? "typescript"}
+                onChange={(e) => onChange({ ...question, language: e.target.value })}
+                className="ml-2 w-28 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-normal dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+              )
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                onChange({ ...question, code: undefined, language: undefined });
+                setShowOptionalCode(false);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Remove code
+            </button>
+          </div>
+          <textarea
+            rows={4}
+            value={question.code ?? ""}
+            onChange={(e) => onChange({ ...question, code: e.target.value })}
+            placeholder="Paste code to show inside a formatted code panel..."
+            className="w-full rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 dark:border-white/10"
+          />
+        </div>
+      )}
+
       {question.type === "CODE_REVIEW" && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -415,159 +672,293 @@ export default function QuizQuestionEditor({
 
       {(question.type === "MCQ_SINGLE" || isCodeMcq) && question.options && (
         <div className="space-y-2">
-          <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Options (select the single correct answer)</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {question.options.map((option, oIndex) => (
-              <label key={oIndex} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-slate-900">
-                <input
-                  type="radio"
-                  name={`correct-${question.id}`}
-                  checked={question.correctAnswer === oIndex}
-                  onChange={() => onChange({ ...question, correctAnswer: oIndex })}
-                  className="accent-teal-700"
-                />
-                <input
-                  required
-                  value={option}
-                  onChange={(e) => {
-                    const next = [...question.options!];
-                    next[oIndex] = e.target.value;
-                    onChange({ ...question, options: next });
-                  }}
-                  placeholder={`Option ${oIndex + 1}`}
-                  className="w-full bg-transparent text-sm text-slate-900 outline-none dark:text-white"
-                />
-              </label>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              Options (select the single correct answer; 2–6 options)
+            </p>
+            {question.options.length < 6 && (
+              <button
+                type="button"
+                onClick={addOption}
+                className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add option
+              </button>
+            )}
           </div>
-        </div>
-      )}
-
-      {question.type === "MCQ_MULTI" && question.options && (
-        <div className="space-y-2">
-          <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Options (check all correct answers)</p>
+          {optionImageError && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">
+              {optionImageError}
+            </p>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             {question.options.map((option, oIndex) => {
-              const checked = (question.correctAnswers ?? []).includes(oIndex);
+              const optImg = question.optionImages?.[oIndex] ?? null;
               return (
-                <label key={oIndex} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-slate-900">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => {
-                      const current = question.correctAnswers ?? [];
-                      const next = checked ? current.filter((i) => i !== oIndex) : [...current, oIndex].sort((a, b) => a - b);
-                      onChange({ ...question, correctAnswers: next });
-                    }}
-                    className="rounded accent-teal-700"
-                  />
-                  <input
-                    required
-                    value={option}
-                    onChange={(e) => {
-                      const next = [...question.options!];
-                      next[oIndex] = e.target.value;
-                      onChange({ ...question, options: next });
-                    }}
-                    placeholder={`Option ${oIndex + 1}`}
-                    className="w-full bg-transparent text-sm text-slate-900 outline-none dark:text-white"
-                  />
-                </label>
+                <div key={oIndex} className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-slate-900">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name={`correct-${question.id}`}
+                      checked={question.correctAnswer === oIndex}
+                      onChange={() => onChange({ ...question, correctAnswer: oIndex })}
+                      className="shrink-0 accent-teal-700"
+                    />
+                    <input
+                      required
+                      value={option}
+                      onChange={(e) => {
+                        const next = [...question.options!];
+                        next[oIndex] = e.target.value;
+                        onChange({ ...question, options: next });
+                      }}
+                      placeholder={`Option ${oIndex + 1}`}
+                      className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none dark:text-white"
+                    />
+                    <label
+                      title={optImg ? "Replace option image" : "Attach image to option"}
+                      className="inline-flex shrink-0 cursor-pointer items-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-teal-300"
+                    >
+                      <ImagePlus className="h-4 w-4" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          void handleOptionImageFile(oIndex, e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {question.options.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => removeOption(oIndex)}
+                        title={`Delete Option ${oIndex + 1}`}
+                        aria-label={`Delete Option ${oIndex + 1}`}
+                        className="shrink-0 rounded-lg p-1 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-400/10"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {optImg && (
+                    <div className="relative mt-1 inline-block max-w-full">
+                      <QuestionImageBlock src={optImg} compact caption={option || `Option ${oIndex + 1}`} />
+                      <button
+                        type="button"
+                        onClick={() => removeOptionImage(oIndex)}
+                        className="mt-1 text-[11px] font-bold text-red-600 hover:underline dark:text-red-300"
+                      >
+                        Remove image
+                      </button>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
         </div>
       )}
 
-      {question.type === "FILL_BLANK" && (
-        (question.blanks?.length ?? 1) <= 1 ? (
-          <div className="grid items-end gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Expected blank answer</span>
-                <button
-                  type="button"
-                  onClick={() => onChange({ ...question, blanks: [...(question.blanks ?? [""]), ""] })}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add blank
-                </button>
-              </div>
-              <input
-                required
-                value={(question.blanks ?? [""])[0] ?? ""}
-                onChange={(e) => onChange({ ...question, blanks: [e.target.value] })}
-                placeholder="Blank 1 answer"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
-            </div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-              Accepted keywords (comma-separated, optional)
-              <input
-                value={(question.acceptedKeywords ?? []).join(", ")}
-                onChange={(e) => onChange({
-                  ...question,
-                  acceptedKeywords: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
-                })}
-                placeholder="e.g. const, var"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
-            </label>
+      {question.type === "MCQ_MULTI" && question.options && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              Options (check all correct answers; 2–6 options)
+            </p>
+            {question.options.length < 6 && (
+              <button
+                type="button"
+                onClick={addOption}
+                className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add option
+              </button>
+            )}
           </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Expected blank answers (in order)</p>
-                <button
-                  type="button"
-                  onClick={() => onChange({ ...question, blanks: [...(question.blanks ?? []), ""] })}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+          {optionImageError && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">
+              {optionImageError}
+            </p>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {question.options.map((option, oIndex) => {
+              const checked = (question.correctAnswers ?? []).includes(oIndex);
+              const optImg = question.optionImages?.[oIndex] ?? null;
+              return (
+                <div key={oIndex} className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-slate-900">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        const current = question.correctAnswers ?? [];
+                        const next = checked ? current.filter((i) => i !== oIndex) : [...current, oIndex].sort((a, b) => a - b);
+                        onChange({ ...question, correctAnswers: next });
+                      }}
+                      className="shrink-0 rounded accent-teal-700"
+                    />
+                    <input
+                      required
+                      value={option}
+                      onChange={(e) => {
+                        const next = [...question.options!];
+                        next[oIndex] = e.target.value;
+                        onChange({ ...question, options: next });
+                      }}
+                      placeholder={`Option ${oIndex + 1}`}
+                      className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none dark:text-white"
+                    />
+                    <label
+                      title={optImg ? "Replace option image" : "Attach image to option"}
+                      className="inline-flex shrink-0 cursor-pointer items-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-teal-300"
+                    >
+                      <ImagePlus className="h-4 w-4" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          void handleOptionImageFile(oIndex, e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {question.options.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => removeOption(oIndex)}
+                        title={`Delete Option ${oIndex + 1}`}
+                        aria-label={`Delete Option ${oIndex + 1}`}
+                        className="shrink-0 rounded-lg p-1 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-400/10"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {optImg && (
+                    <div className="relative mt-1 inline-block max-w-full">
+                      <QuestionImageBlock src={optImg} compact caption={option || `Option ${oIndex + 1}`} />
+                      <button
+                        type="button"
+                        onClick={() => removeOptionImage(oIndex)}
+                        className="mt-1 text-[11px] font-bold text-red-600 hover:underline dark:text-red-300"
+                      >
+                        Remove image
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {question.type === "FILL_BLANK" && (() => {
+        const blanksList = question.blanks && question.blanks.length > 0 ? question.blanks : [""];
+        const altsList = question.acceptedKeywords ?? [];
+        const getAltText = (bIdx: number) => {
+          if (blanksList.length === 1) return altsList.join(", ");
+          return altsList[bIdx] ?? "";
+        };
+        const setAltText = (bIdx: number, raw: string) => {
+          if (blanksList.length === 1) {
+            const parsed = raw.split(",").map((s) => s.trim()).filter(Boolean);
+            onChange({ ...question, acceptedKeywords: parsed.length > 0 ? parsed : undefined });
+            return;
+          }
+          const nextAlts = Array.from({ length: blanksList.length }, (_, i) =>
+            i === bIdx ? raw : altsList[i] ?? "",
+          );
+          onChange({
+            ...question,
+            acceptedKeywords: nextAlts.some((s) => s.trim().length > 0) ? nextAlts : undefined,
+          });
+        };
+        const addBlank = () => {
+          const nextBlanks = [...blanksList, ""];
+          const nextAlts =
+            blanksList.length === 1 && altsList.length > 0
+              ? [altsList.join(", "), ""]
+              : altsList.length > 0
+                ? [...Array.from({ length: blanksList.length }, (_, i) => altsList[i] ?? ""), ""]
+                : undefined;
+          onChange({ ...question, blanks: nextBlanks, ...(nextAlts ? { acceptedKeywords: nextAlts } : {}) });
+        };
+        const removeBlank = (bIdx: number) => {
+          const nextBlanks = blanksList.filter((_, i) => i !== bIdx);
+          const nextAlts = altsList.length > 0
+            ? Array.from({ length: blanksList.length }, (_, i) => altsList[i] ?? "").filter((_, i) => i !== bIdx)
+            : [];
+          onChange({
+            ...question,
+            blanks: nextBlanks,
+            acceptedKeywords: nextAlts.some((s) => s.trim().length > 0) ? nextAlts : undefined,
+          });
+        };
+
+        return (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                Expected blank answers &amp; accepted alternatives (in order)
+              </p>
+              <button
+                type="button"
+                onClick={addBlank}
+                className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add blank
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              {blanksList.map((blank, bIdx) => (
+                <div
+                  key={bIdx}
+                  className="grid grid-cols-1 items-end gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-white/10 dark:bg-white/[0.02] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 dark:sm:bg-transparent"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add blank
-                </button>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(question.blanks ?? [""]).map((blank, bIdx) => (
-                  <div key={bIdx} className="flex items-center gap-1.5">
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                    {blanksList.length === 1 ? "Expected blank answer" : `Blank ${bIdx + 1} expected answer`}
                     <input
                       required
                       value={blank}
                       onChange={(e) => {
-                        const next = [...(question.blanks ?? [])];
+                        const next = [...blanksList];
                         next[bIdx] = e.target.value;
                         onChange({ ...question, blanks: next });
                       }}
                       placeholder={`Blank ${bIdx + 1} answer`}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                      className="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                     />
+                  </label>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                    Accepted alternatives (comma-separated, optional)
+                    <input
+                      value={getAltText(bIdx)}
+                      onChange={(e) => setAltText(bIdx, e.target.value)}
+                      placeholder="e.g. const, var"
+                      className="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    />
+                  </label>
+                  {blanksList.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => onChange({ ...question, blanks: (question.blanks ?? []).filter((_, i) => i !== bIdx) })}
-                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
-                      aria-label="Remove blank"
+                      onClick={() => removeBlank(bIdx)}
+                      className="justify-self-end rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-300 sm:mb-0.5"
+                      aria-label={`Remove Blank ${bIdx + 1}`}
+                      title={`Remove Blank ${bIdx + 1}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                  </div>
-                ))}
-              </div>
+                  )}
+                </div>
+              ))}
             </div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-              Accepted keywords (comma-separated, optional)
-              <input
-                value={(question.acceptedKeywords ?? []).join(", ")}
-                onChange={(e) => onChange({
-                  ...question,
-                  acceptedKeywords: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
-                })}
-                placeholder="e.g. const, var"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
-            </label>
           </div>
-        )
-      )}
+        );
+      })()}
 
       {question.type === "MATCHING" && (
         <div className="space-y-2">
@@ -581,9 +972,12 @@ export default function QuizQuestionEditor({
               <Plus className="h-3.5 w-3.5" /> Add pair
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {(question.pairs ?? []).map((pair, pIdx) => (
-              <div key={pIdx} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+              <div
+                key={pIdx}
+                className="grid grid-cols-1 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-white/10 dark:bg-white/[0.02] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 dark:sm:bg-transparent"
+              >
                 <input
                   required
                   value={pair.left}
@@ -593,29 +987,31 @@ export default function QuizQuestionEditor({
                     onChange({ ...question, pairs: next });
                   }}
                   placeholder={`Left ${pIdx + 1}`}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  className="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                 />
-                <input
-                  required
-                  value={pair.right}
-                  onChange={(e) => {
-                    const next = [...(question.pairs ?? [])];
-                    next[pIdx] = { ...next[pIdx], right: e.target.value };
-                    onChange({ ...question, pairs: next });
-                  }}
-                  placeholder={`Right ${pIdx + 1}`}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                />
-                {(question.pairs?.length ?? 0) > 2 && (
-                  <button
-                    type="button"
-                    onClick={() => onChange({ ...question, pairs: (question.pairs ?? []).filter((_, i) => i !== pIdx) })}
-                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
-                    aria-label="Remove pair"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <div className="flex min-w-0 items-center gap-2 sm:contents">
+                  <input
+                    required
+                    value={pair.right}
+                    onChange={(e) => {
+                      const next = [...(question.pairs ?? [])];
+                      next[pIdx] = { ...next[pIdx], right: e.target.value };
+                      onChange({ ...question, pairs: next });
+                    }}
+                    placeholder={`Right ${pIdx + 1}`}
+                    className="w-full min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  />
+                  {(question.pairs?.length ?? 0) > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...question, pairs: (question.pairs ?? []).filter((_, i) => i !== pIdx) })}
+                      className="shrink-0 rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
+                      aria-label="Remove pair"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -649,52 +1045,6 @@ export default function QuizQuestionEditor({
         </div>
       )}
 
-      {/* Optional Diagram Panel */}
-      <div className="space-y-2 border-t border-slate-200/80 pt-3 dark:border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Diagram (optional)</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={diagramBusy}
-              onClick={() => void handleGenerateDiagram()}
-              className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 disabled:opacity-50 dark:border-teal-400/30 dark:bg-slate-900 dark:text-teal-200 dark:hover:bg-teal-400/10"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {diagramBusy ? "Generating…" : question.diagramSvg ? "Regenerate diagram" : "Generate diagram"}
-            </button>
-            {question.diagramSvg && (
-              <button
-                type="button"
-                onClick={() => onChange({ ...question, diagramSvg: undefined, diagramCaption: undefined })}
-                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
-              >
-                <Trash2 className="h-3.5 w-3.5" /> Remove diagram
-              </button>
-            )}
-          </div>
-        </div>
-        {diagramError && (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">
-            {diagramError}
-          </p>
-        )}
-        {question.diagramSvg && (
-          <div className="space-y-2">
-            <QuestionDiagramBlock svg={question.diagramSvg} caption={question.diagramCaption} />
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-              Diagram caption
-              <input
-                maxLength={300}
-                value={question.diagramCaption ?? ""}
-                onChange={(e) => onChange({ ...question, diagramCaption: e.target.value })}
-                placeholder="Short description / alt text for the diagram"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
-            </label>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

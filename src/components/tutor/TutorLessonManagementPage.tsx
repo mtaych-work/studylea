@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Check, Download, Loader2, Paperclip, Sparkles, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowLeft, BookOpen, Check, Download, Eye, Loader2, Paperclip, Play, Sparkles, Square, Trash2, X, XCircle } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import LessonsTab from "@/components/tutor/LessonsTab";
+import { LessonPanelContent } from "@/components/LessonPanelView";
 import { downloadLessonSlidesPptx } from "@/lib/pptx-export";
 import type {
   GeneratedCodeExample,
@@ -22,6 +24,7 @@ type Props = {
 };
 
 export default function TutorLessonManagementPage({ classrooms, sourceLessons }: Props) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"ai" | "lessons">("ai");
 
   // Assigned LLM state & inline switcher
@@ -36,7 +39,9 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
   const [topic, setTopic] = useState("");
   const [subject, setSubject] = useState("");
   const [difficulty, setDifficulty] = useState<"beginner" | "intermediate" | "advanced">("beginner");
-  const [formats, setFormats] = useState<string[]>(["SLIDES", "CODE_EXAMPLES", "SHORT_LESSON"]);
+  const ALL_FORMATS = ["SHORT_LESSON", "SLIDES", "CODE_EXAMPLES", "FLASH_CARDS", "QUIZ"];
+  const [allFormats, setAllFormats] = useState(true);
+  const [formats, setFormats] = useState<string[]>([]);
   const [slideCount, setSlideCount] = useState(5);
   const [codeExampleCount, setCodeExampleCount] = useState(2);
   const [prompt, setPrompt] = useState("");
@@ -52,6 +57,8 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
   const [shortLesson, setShortLesson] = useState<GeneratedShortLesson | null>(null);
   const [slides, setSlides] = useState<GeneratedSlide[]>([]);
   const [codeExamples, setCodeExamples] = useState<GeneratedCodeExample[]>([]);
+  const [flashCards, setFlashCards] = useState<Array<{ id: string; front: string; back: string }>>([]);
+  const [quizQuestions, setQuizQuestions] = useState<Array<{ id: string; prompt: string; options: string[]; correctAnswer: number; explanation: string }>>([]);
   const [hasReviewDraft, setHasReviewDraft] = useState(false);
   const [usedLLM, setUsedLLM] = useState(true);
   const [assignClassroomIds, setAssignClassroomIds] = useState<string[]>([]);
@@ -60,8 +67,135 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [progressPercent, setProgressPercent] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [progressMessage, setProgressMessage] = useState("");
+  const [interrupted, setInterrupted] = useState(false);
+  const [interruptedMessage, setInterruptedMessage] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
   const [savedLessonUrlKey, setSavedLessonUrlKey] = useState<string | null>(null);
   const [savedLessonId, setSavedLessonId] = useState<string | null>(null);
+
+  const STORAGE_KEY = "studylea:tutor-lesson-gen-state";
+
+  // Restore saved form entries, draft, and interrupted state across reloads
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (typeof saved.topic === "string") setTopic(saved.topic);
+        if (typeof saved.subject === "string") setSubject(saved.subject);
+        if (saved.difficulty === "beginner" || saved.difficulty === "intermediate" || saved.difficulty === "advanced") {
+          setDifficulty(saved.difficulty);
+        }
+        if (typeof saved.allFormats === "boolean") setAllFormats(saved.allFormats);
+        if (Array.isArray(saved.formats)) setFormats(saved.formats);
+        if (typeof saved.prompt === "string") setPrompt(saved.prompt);
+        if (typeof saved.suppliedMaterials === "string") setSuppliedMaterials(saved.suppliedMaterials);
+        if (Array.isArray(saved.selectedSourceLessonIds)) setSelectedSourceLessonIds(saved.selectedSourceLessonIds);
+        if (typeof saved.interrupted === "boolean") setInterrupted(saved.interrupted);
+        if (typeof saved.interruptedMessage === "string") setInterruptedMessage(saved.interruptedMessage);
+        if (saved.hasReviewDraft) {
+          if (typeof saved.reviewTitle === "string") setReviewTitle(saved.reviewTitle);
+          if (typeof saved.reviewSubject === "string") setReviewSubject(saved.reviewSubject);
+          if (saved.reviewDifficulty === "beginner" || saved.reviewDifficulty === "intermediate" || saved.reviewDifficulty === "advanced") {
+            setReviewDifficulty(saved.reviewDifficulty);
+          }
+          if (typeof saved.reviewSummary === "string") setReviewSummary(saved.reviewSummary);
+          setShortLesson(saved.shortLesson ?? null);
+          setSlides(Array.isArray(saved.slides) ? saved.slides : []);
+          setCodeExamples(Array.isArray(saved.codeExamples) ? saved.codeExamples : []);
+          setFlashCards(Array.isArray(saved.flashCards) ? saved.flashCards : []);
+          setQuizQuestions(Array.isArray(saved.quizQuestions) ? saved.quizQuestions : []);
+          setHasReviewDraft(true);
+        }
+      }
+    } catch { /* ignore invalid localStorage */ }
+    setHydrated(true);
+  }, []);
+
+  // Persist form entries & draft so nothing is lost until the tutor clicks Clear
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          topic,
+          subject,
+          difficulty,
+          allFormats,
+          formats,
+          prompt,
+          suppliedMaterials,
+          selectedSourceLessonIds,
+          interrupted,
+          interruptedMessage,
+          hasReviewDraft,
+          reviewTitle,
+          reviewSubject,
+          reviewDifficulty,
+          reviewSummary,
+          shortLesson,
+          slides,
+          codeExamples,
+          flashCards,
+          quizQuestions,
+        }),
+      );
+    } catch { /* ignore quota errors */ }
+  }, [
+    hydrated,
+    topic,
+    subject,
+    difficulty,
+    allFormats,
+    formats,
+    prompt,
+    suppliedMaterials,
+    selectedSourceLessonIds,
+    interrupted,
+    interruptedMessage,
+    hasReviewDraft,
+    reviewTitle,
+    reviewSubject,
+    reviewDifficulty,
+    reviewSummary,
+    shortLesson,
+    slides,
+    codeExamples,
+    flashCards,
+    quizQuestions,
+  ]);
+
+  useEffect(() => {
+    if (!busy) return;
+    setProgressPercent(8);
+    setElapsedSeconds(0);
+    setProgressMessage("Preparing lesson prompt, notes, and attached materials…");
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const secs = Math.floor((Date.now() - startedAt) / 1000);
+      setElapsedSeconds(secs);
+      if (secs < 4) {
+        setProgressPercent(Math.min(28, 10 + secs * 5));
+        setProgressMessage("Preparing lesson prompt, notes, and attached materials…");
+      } else if (secs < 10) {
+        setProgressPercent(Math.min(55, 28 + (secs - 4) * 4));
+        setProgressMessage("Generating lesson content with AI…");
+      } else if (secs < 20) {
+        setProgressPercent(Math.min(82, 55 + (secs - 10) * 2.5));
+        setProgressMessage("Structuring selected resources into lesson panels…");
+      } else {
+        setProgressPercent(Math.min(95, 82 + Math.floor((secs - 20) / 3)));
+        setProgressMessage("Finalizing draft lesson materials for review…");
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [busy]);
 
   useEffect(() => {
     fetch("/api/tutor/llm", { cache: "no-store" })
@@ -104,20 +238,82 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
     }
   }
 
-  function toggleFormat(fmt: string) {
-    setFormats((curr) =>
-      curr.includes(fmt) ? (curr.length > 1 ? curr.filter((f) => f !== fmt) : curr) : [...curr, fmt],
-    );
+  function selectAllFormats() {
+    setAllFormats(true);
+    setFormats([]);
   }
 
-  async function handleGenerate(event: React.FormEvent) {
-    event.preventDefault();
+  function toggleFormat(fmt: string) {
+    setAllFormats(false);
+    setFormats((curr) => {
+      const next = curr.includes(fmt) ? curr.filter((f) => f !== fmt) : [...curr, fmt];
+      if (next.length === 0) {
+        setAllFormats(true);
+        return [];
+      }
+      return next;
+    });
+  }
+
+  function handleClearAll() {
+    if (!window.confirm("Clear all lesson generation form entries and any draft?")) return;
+    abortRef.current?.abort();
+    setTopic("");
+    setSubject("");
+    setDifficulty("beginner");
+    setAllFormats(true);
+    setFormats([]);
+    setPrompt("");
+    setSuppliedMaterials("");
+    setSelectedSourceLessonIds([]);
+    setAttachedFiles([]);
+    setHasReviewDraft(false);
+    setShortLesson(null);
+    setSlides([]);
+    setCodeExamples([]);
+    setFlashCards([]);
+    setQuizQuestions([]);
+    setInterrupted(false);
+    setInterruptedMessage("");
+    setError("");
+    setNotice("");
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch { /* ignore */ }
+  }
+
+  function handleAbortGeneration() {
+    abortRef.current?.abort();
+    setBusy(false);
+    setInterrupted(true);
+    setInterruptedMessage("Lesson generation was aborted before completion. Your form entries are preserved so you can resume anytime or abort & clear.");
+  }
+
+  function handleRejectDraft() {
+    if (!window.confirm("Reject this generated draft? Your form entries will be kept so you can adjust and regenerate.")) return;
+    setHasReviewDraft(false);
+    setShortLesson(null);
+    setSlides([]);
+    setCodeExamples([]);
+    setFlashCards([]);
+    setQuizQuestions([]);
+    setPreviewOpen(false);
+    setNotice("Draft rejected. Your form entries have been kept so you can edit and regenerate.");
+  }
+
+  async function runGeneration() {
     if (!topic.trim()) {
-      setError("Please enter a topic.");
+      setError("Please enter a Lesson title.");
       return;
     }
 
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setBusy(true);
+    setInterrupted(false);
+    setInterruptedMessage("");
     setError("");
     setNotice("");
     setSavedLessonUrlKey(null);
@@ -128,9 +324,8 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
       formData.append("difficulty", difficulty);
       formData.append("instructions", prompt);
       formData.append("suppliedMaterials", suppliedMaterials);
-      formData.append("formats", JSON.stringify(formats));
-      formData.append("slideCount", String(slideCount));
-      formData.append("codeExampleCount", String(codeExampleCount));
+      const effectiveFormats = allFormats || formats.length === 0 ? ALL_FORMATS : formats;
+      formData.append("formats", JSON.stringify(effectiveFormats));
       formData.append("lessonIds", JSON.stringify(selectedSourceLessonIds));
       for (const f of attachedFiles) {
         formData.append("files", f);
@@ -139,6 +334,7 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
       const response = await fetch("/api/tutor/lessons/generate", {
         method: "POST",
         body: formData,
+        signal: controller.signal,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not generate lesson materials.");
@@ -151,14 +347,31 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
       setShortLesson(gen.shortLesson ?? null);
       setSlides(Array.isArray(gen.slides) ? gen.slides : []);
       setCodeExamples(Array.isArray(gen.codeExamples) ? gen.codeExamples : []);
+      setFlashCards(Array.isArray(gen.flashCards) ? gen.flashCards : []);
+      setQuizQuestions(Array.isArray(gen.quizQuestions) ? gen.quizQuestions : []);
       setUsedLLM(Boolean(data.usedLLM));
       setHasReviewDraft(true);
+      setInterrupted(false);
+      setInterruptedMessage("");
       if (data.warning) setNotice(data.warning);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not generate lesson materials.");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setInterrupted(true);
+        setInterruptedMessage("Lesson generation was aborted before completion. Your form entries are preserved so you can resume anytime or abort & clear.");
+      } else {
+        const msg = err instanceof Error ? err.message : "Could not generate lesson materials.";
+        setError(msg);
+        setInterrupted(true);
+        setInterruptedMessage(`Generation stopped unexpectedly: ${msg}`);
+      }
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleGenerate(event: React.FormEvent) {
+    event.preventDefault();
+    await runGeneration();
   }
 
   function buildApprovedLessonContent(): string {
@@ -192,10 +405,87 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
     return blocks.join("\n\n");
   }
 
+  function buildApprovedPanels() {
+    const panels: Array<{ id: string; panelType: "richtext" | "markdown"; caption: string; content: string }> = [];
+
+    if (shortLesson && shortLesson.sections.length > 0) {
+      shortLesson.sections.forEach((sec, idx) => {
+        if (!sec.body.trim()) return;
+        panels.push({
+          id: `gen-sec-${Date.now()}-${idx}`,
+          panelType: "richtext",
+          caption: sec.heading.trim(),
+          content: sec.body.trim(),
+        });
+      });
+    }
+
+    if (codeExamples.length > 0) {
+      codeExamples.forEach((ex, idx) => {
+        const parts: string[] = [];
+        if (ex.code.trim()) {
+          parts.push(`\`\`\`${ex.language || "javascript"}\n${ex.code.trim()}\n\`\`\``);
+        }
+        if (ex.explanation.trim()) {
+          parts.push(ex.explanation.trim());
+        }
+        if (parts.length > 0) {
+          panels.push({
+            id: `gen-code-${Date.now()}-${idx}`,
+            panelType: "markdown",
+            caption: ex.title.trim() || `Code Example ${idx + 1}`,
+            content: parts.join("\n\n"),
+          });
+        }
+      });
+    }
+
+    if (flashCards.length > 0) {
+      const md = flashCards
+        .map((fc, idx) => `**Card ${idx + 1}:** ${fc.front}\n\n- **Answer:** ${fc.back}`)
+        .join("\n\n---\n\n");
+      panels.push({
+        id: `gen-fc-${Date.now()}`,
+        panelType: "markdown",
+        caption: `Flash Cards (${flashCards.length})`,
+        content: md,
+      });
+    }
+
+    if (quizQuestions.length > 0) {
+      const md = quizQuestions
+        .map((q, idx) => {
+          const opts = q.options
+            .map((o, i) => `- ${i === q.correctAnswer ? `**${o} (Correct)**` : o}`)
+            .join("\n");
+          return `**Q${idx + 1}. ${q.prompt}**\n\n${opts}${q.explanation ? `\n\n*Explanation:* ${q.explanation}` : ""}`;
+        })
+        .join("\n\n---\n\n");
+      panels.push({
+        id: `gen-quiz-${Date.now()}`,
+        panelType: "markdown",
+        caption: `Quick Quiz (${quizQuestions.length})`,
+        content: md,
+      });
+    }
+
+    if (panels.length === 0 && slides.length > 0) {
+      panels.push({
+        id: `gen-slides-intro-${Date.now()}`,
+        panelType: "richtext",
+        caption: "Overview",
+        content: `Presentation slides for ${reviewTitle.trim() || topic.trim()}.`,
+      });
+    }
+
+    return panels;
+  }
+
   async function handleApproveAndSave() {
+    const panels = buildApprovedPanels();
     const content = buildApprovedLessonContent();
-    if (!reviewTitle.trim() || !reviewSubject.trim() || (!content.trim() && slides.length === 0)) {
-      setError("Lesson title, subject, and at least one approved material section are required.");
+    if (!reviewTitle.trim() || !reviewSubject.trim() || (panels.length === 0 && slides.length === 0)) {
+      setError("Lesson title, topic, and at least one approved material section are required.");
       return;
     }
 
@@ -211,8 +501,10 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
           subject: reviewSubject.trim(),
           summary: reviewSummary.trim(),
           content,
+          panels,
           slides,
           difficulty: reviewDifficulty,
+          isPublished: assignClassroomIds.length > 0,
           classroomIds: assignClassroomIds,
         }),
       });
@@ -225,11 +517,10 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
       setShortLesson(null);
       setSlides([]);
       setCodeExamples([]);
-      setNotice(
-        assignClassroomIds.length > 0
-          ? `Lesson "${data.lesson.title}" approved, published, and assigned to ${assignClassroomIds.length} ${assignClassroomIds.length === 1 ? "classroom" : "classrooms"}.`
-          : `Lesson "${data.lesson.title}" approved and published.`,
-      );
+      setFlashCards([]);
+      setQuizQuestions([]);
+      router.push("/tutor/lessons/management");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not approve and save lesson.");
     } finally {
@@ -243,11 +534,11 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
-            <ArrowLeft className="h-4 w-4" /> Dashboard
+          <Link href="/tutor/lessons/management" className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Lesson Management</span>
           </Link>
-          <span className="font-bold text-gray-900 dark:text-white">Lesson Generation</span>
-          <ThemeToggle />
+          <span className="min-w-0 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">Lesson Generation</span>
+          <div className="shrink-0"><ThemeToggle /></div>
         </div>
       </header>
 
@@ -315,52 +606,67 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
         ) : (
           <div className="space-y-6">
             <form onSubmit={handleGenerate} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-4">
                 <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-                  Topic *
+                  Lesson *
                   <input
                     required
-                    maxLength={150}
+                    maxLength={200}
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
-                    placeholder="e.g. Binary Search, CSS Flexbox"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    placeholder="e.g. Introduction to Binary Search and Divide & Conquer"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                   />
                 </label>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-                  Subject / Module
-                  <input
-                    maxLength={100}
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="e.g. ST0533, Data Structures"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                  />
-                </label>
-                <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-                  Difficulty
-                  <select
-                    value={difficulty}
-                    onChange={(e) => setDifficulty(e.target.value as "beginner" | "intermediate" | "advanced")}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                  >
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                    Topic
+                    <input
+                      maxLength={100}
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      placeholder="e.g. ST0533, Data Structures"
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                    Difficulty
+                    <select
+                      value={difficulty}
+                      onChange={(e) => setDifficulty(e.target.value as "beginner" | "intermediate" | "advanced")}
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    >
+                      <option value="beginner">Beginner</option>
+                      <option value="intermediate">Intermediate</option>
+                      <option value="advanced">Advanced</option>
+                    </select>
+                  </label>
+                </div>
               </div>
 
               {/* Material types */}
               <div className="space-y-2">
                 <span className="block text-sm font-bold text-slate-700 dark:text-slate-200">Materials to Generate</span>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={selectAllFormats}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                      allFormats
+                        ? "border-teal-700 bg-teal-700 text-white"
+                        : "border-slate-300 bg-white text-slate-700 hover:border-teal-400 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                    }`}
+                  >
+                    All
+                  </button>
                   {[
-                    { key: "SHORT_LESSON", label: "Short Lesson" },
+                    { key: "SHORT_LESSON", label: "Lesson Sections" },
                     { key: "SLIDES", label: "Slides" },
                     { key: "CODE_EXAMPLES", label: "Code Examples" },
+                    { key: "FLASH_CARDS", label: "Flash Cards" },
+                    { key: "QUIZ", label: "Quiz" },
                   ].map((item) => {
-                    const active = formats.includes(item.key);
+                    const active = !allFormats && formats.includes(item.key);
                     return (
                       <button
                         key={item.key}
@@ -376,32 +682,6 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
                       </button>
                     );
                   })}
-                  {formats.includes("SLIDES") && (
-                    <label className="ml-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                      Slides:
-                      <input
-                        type="number"
-                        min={1}
-                        max={15}
-                        value={slideCount}
-                        onChange={(e) => setSlideCount(Math.max(1, Math.min(15, Number(e.target.value) || 5)))}
-                        className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                      />
-                    </label>
-                  )}
-                  {formats.includes("CODE_EXAMPLES") && (
-                    <label className="ml-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                      Code examples:
-                      <input
-                        type="number"
-                        min={1}
-                        max={8}
-                        value={codeExampleCount}
-                        onChange={(e) => setCodeExampleCount(Math.max(1, Math.min(8, Number(e.target.value) || 2)))}
-                        className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                      />
-                    </label>
-                  )}
                 </div>
               </div>
 
@@ -541,15 +821,90 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
                 )}
               </div>
 
-              <div className="flex justify-end gap-2">
+              {interrupted && !busy && (
+                <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-2 font-semibold">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{interruptedMessage || "Lesson generation was interrupted."}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void runGeneration()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 font-bold text-white hover:bg-teal-800"
+                    >
+                      <Play className="h-3.5 w-3.5" /> Resume / Retry
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearAll}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-bold text-red-700 hover:bg-red-50 dark:bg-slate-900 dark:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Abort &amp; Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {busy && (
+                <div className="space-y-2.5 rounded-2xl border border-teal-300 bg-teal-50/70 p-4 dark:border-teal-300/25 dark:bg-teal-950/30">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-black text-teal-900 dark:text-teal-200">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Generating Lesson…</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-teal-800 dark:text-teal-300">
+                        {Math.round(progressPercent)}% · {elapsedSeconds}s
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleAbortGeneration}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50 dark:bg-slate-900 dark:text-red-300"
+                      >
+                        <Square className="h-3 w-3" /> Stop
+                      </button>
+                    </div>
+                  </div>
+                  <div className="relative h-3 w-full overflow-hidden rounded-full bg-teal-200/70 dark:bg-white/10">
+                    <div
+                      className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-teal-600 via-emerald-500 to-cyan-500 transition-all duration-500 ease-out"
+                      style={{ width: `${Math.max(8, progressPercent)}%` }}
+                    >
+                      <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+                    </div>
+                  </div>
+                  <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                    {progressMessage}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-between gap-2">
                 <button
-                  type="submit"
+                  type="button"
                   disabled={busy}
-                  className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+                  onClick={handleClearAll}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 hover:border-red-300 hover:text-red-700 disabled:opacity-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-red-300"
                 >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  {busy ? "Generating lesson materials…" : "Generate for review"}
+                  <Trash2 className="h-4 w-4" /> Clear
                 </button>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/tutor/lessons/management"
+                    className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Cancel
+                  </Link>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+                  >
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {busy ? "Generating lesson…" : "Generate Lesson"}
+                  </button>
+                </div>
               </div>
             </form>
 
@@ -807,10 +1162,17 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
                 <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
                   <button
                     type="button"
-                    onClick={() => setHasReviewDraft(false)}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                    onClick={() => setPreviewOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-900 dark:text-teal-200"
                   >
-                    Discard Draft
+                    <Eye className="h-4 w-4" /> View Student Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRejectDraft}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:bg-slate-900 dark:text-red-300"
+                  >
+                    <XCircle className="h-4 w-4" /> Reject Draft
                   </button>
                   <button
                     type="button"
@@ -823,6 +1185,66 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
                   </button>
                 </div>
               </section>
+            )}
+
+            {/* Student View Preview Modal */}
+            {previewOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5">
+                <div className="max-h-[92vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-3xl bg-[#f5f7f2] p-5 shadow-xl dark:bg-slate-900 sm:p-7">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+                    <div>
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                        Student View Preview
+                      </p>
+                      <h3 className="text-xl font-black text-navy dark:text-white">{reviewTitle || topic}</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewOpen(false)}
+                      aria-label="Close preview"
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-white dark:hover:bg-white/10"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {buildApprovedPanels().map((panel) => (
+                      <div
+                        key={panel.id}
+                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800"
+                      >
+                        <LessonPanelContent panel={panel} />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4 dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={handleRejectDraft}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:bg-slate-800 dark:text-red-300"
+                    >
+                      <XCircle className="h-4 w-4" /> Reject
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewOpen(false)}
+                      className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      Close Preview
+                    </button>
+                    <button
+                      type="button"
+                      disabled={approving}
+                      onClick={() => void handleApproveAndSave()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    >
+                      <Check className="h-4 w-4" /> Approve &amp; Save
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         )}

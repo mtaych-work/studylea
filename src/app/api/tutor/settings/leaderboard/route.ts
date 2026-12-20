@@ -18,6 +18,7 @@ export async function GET() {
       leaderboardFlashCardCoins: true,
       leaderboardFlashCardBatch: true,
       leaderboardDiyQuizCoins: true,
+      leaderboardLessonCoins: true,
       _count: {
         select: {
           members: { where: { status: "ACTIVE", user: { role: "STUDENT" } } },
@@ -33,6 +34,7 @@ export async function GET() {
     leaderboardFlashCardCoins: first?.leaderboardFlashCardCoins ?? 10,
     leaderboardFlashCardBatch: first?.leaderboardFlashCardBatch ?? 5,
     leaderboardDiyQuizCoins: first?.leaderboardDiyQuizCoins ?? 5,
+    leaderboardLessonCoins: first?.leaderboardLessonCoins ?? 5,
   };
 
   return NextResponse.json({ settings, classrooms });
@@ -55,6 +57,7 @@ export async function PUT(request: Request) {
     const flashCardCoins = clampInt(body.leaderboardFlashCardCoins, 0, 1000, 10);
     const flashCardBatch = clampInt(body.leaderboardFlashCardBatch, 1, 100, 5);
     const diyQuizCoins = clampInt(body.leaderboardDiyQuizCoins, 0, 1000, 5);
+    const lessonCoins = clampInt(body.leaderboardLessonCoins, 0, 1000, 5);
 
     const result = await prisma.classroom.updateMany({
       where: isAdmin ? {} : { createdById: session.user.id },
@@ -62,6 +65,7 @@ export async function PUT(request: Request) {
         leaderboardFlashCardCoins: flashCardCoins,
         leaderboardFlashCardBatch: flashCardBatch,
         leaderboardDiyQuizCoins: diyQuizCoins,
+        leaderboardLessonCoins: lessonCoins,
       },
     });
 
@@ -71,6 +75,7 @@ export async function PUT(request: Request) {
         leaderboardFlashCardCoins: flashCardCoins,
         leaderboardFlashCardBatch: flashCardBatch,
         leaderboardDiyQuizCoins: diyQuizCoins,
+        leaderboardLessonCoins: lessonCoins,
       },
     });
   } catch (err) {
