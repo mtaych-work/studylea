@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
-import { callActiveLLM } from "@/lib/llm";
+import { callTutorLLM, resolveTutorLLMConfig } from "@/lib/tutor-llm";
 import { extractTextFromUploadedFile } from "@/lib/material-extractor";
 
 export type GeneratedSlide = {
@@ -163,6 +163,16 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .join("\n\n");
 
+    // Hard block when the tutor has neither a private LLM nor an Admin-shared System LLM.
+    try {
+      await resolveTutorLLMConfig(session.user.id, session.user.role, "text");
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "No LLM is configured for your account." },
+        { status: 403 },
+      );
+    }
+
     let usedLLM = false;
     let warning: string | undefined;
     let slides: GeneratedSlide[] = [];
@@ -170,7 +180,13 @@ export async function POST(request: Request) {
     let shortLesson: GeneratedShortLesson | null = null;
 
     try {
-      const llmReply = await callActiveLLM(systemPrompt, userPrompt, 3500);
+      const llmReply = await callTutorLLM(
+        session.user.id,
+        session.user.role,
+        systemPrompt,
+        userPrompt,
+        3500,
+      );
       const parsed = extractJsonObject(llmReply);
       if (parsed) {
         usedLLM = true;

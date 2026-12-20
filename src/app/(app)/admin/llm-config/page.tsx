@@ -9,6 +9,7 @@ import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Save, Plug, CheckCircle2, CircleAlert } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import AdminLLMShareSection from "@/components/admin/AdminLLMShareSection";
 import { LLM_ROLES, type LLMRole, type LLMSettings, type ProviderId, type ProviderPreset, type ProviderState } from "@/lib/llm-providers";
 import type { CopilotQuota } from "@/lib/llm-adapters";
 
@@ -738,6 +739,8 @@ export default function LLMConfigPage() {
         </div>
 
         <ProviderSection onSaved={() => setProviderVersion((version) => version + 1)} />
+
+        <AdminLLMShareSection />
 
         {(Object.keys(LLM_ROLES) as LLMRole[]).map((role) => (
           <LLMRoleForm key={`${role}-${providerVersion}`} role={role} title={LLM_ROLES[role].label} description={LLM_ROLES[role].description} />

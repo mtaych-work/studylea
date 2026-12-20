@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       topic: topic || undefined,
       visualSpec: visualSpec || undefined,
       code: code || undefined,
+      tutorContext: { userId: session.user.id, role: session.user.role },
     });
 
     if (!result) {

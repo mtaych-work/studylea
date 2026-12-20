@@ -17,6 +17,7 @@ type LessonOption = { id: string; title: string; category?: { name: string } | n
 type BankOption = { id: string; name: string; moduleCode: string };
 
 type ProviderOption = {
+  source?: "private" | "system";
   provider: string;
   label: string;
   models: string[];
@@ -83,9 +84,18 @@ export default function AIGenerateBankPage({
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   // Assigned LLM state & inline switcher
-  const [assignedLLM, setAssignedLLM] = useState<{ provider: string; providerLabel: string; model: string } | null>(null);
+  const [assignedLLM, setAssignedLLM] = useState<{
+    source?: "private" | "system";
+    provider: string;
+    providerLabel: string;
+    model: string;
+  } | null>(null);
+  const [canGenerate, setCanGenerate] = useState(true);
+  const [privateProviders, setPrivateProviders] = useState<ProviderOption[]>([]);
+  const [systemProviders, setSystemProviders] = useState<ProviderOption[]>([]);
   const [availableProviders, setAvailableProviders] = useState<ProviderOption[]>([]);
   const [changingModel, setChangingModel] = useState(false);
+  const [draftSource, setDraftSource] = useState<"private" | "system">("private");
   const [draftProvider, setDraftProvider] = useState("");
   const [draftModel, setDraftModel] = useState("");
   const [savingModel, setSavingModel] = useState(false);
@@ -105,8 +115,18 @@ export default function AIGenerateBankPage({
     fetch("/api/tutor/llm", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
+        if (typeof data.canGenerate === "boolean") {
+          setCanGenerate(data.canGenerate);
+        }
+        if (Array.isArray(data.privateProviders)) {
+          setPrivateProviders(data.privateProviders);
+        }
+        if (Array.isArray(data.systemProviders)) {
+          setSystemProviders(data.systemProviders);
+        }
         if (data.assigned) {
           setAssignedLLM(data.assigned);
+          setDraftSource(data.assigned.source === "system" ? "system" : "private");
           setDraftProvider(data.assigned.provider);
           setDraftModel(data.assigned.model);
         }
@@ -220,16 +240,37 @@ export default function AIGenerateBankPage({
     });
   }
 
-  async function handleProviderChange(nextProvider: string) {
+  async function handleProviderChange(compositeKey: string) {
+    const [nextSourceRaw, nextProvider] = compositeKey.includes(":")
+      ? compositeKey.split(":")
+      : ["private", compositeKey];
+    const nextSource: "private" | "system" = nextSourceRaw === "system" ? "system" : "private";
+    setDraftSource(nextSource);
     setDraftProvider(nextProvider);
-    const existingModels = availableProviders.find((p) => p.provider === nextProvider)?.models ?? [];
+
+    const list = nextSource === "system" ? systemProviders : privateProviders;
+    const existingModels =
+      list.find((p) => p.provider === nextProvider)?.models ??
+      availableProviders.find((p) => p.provider === nextProvider)?.models ??
+      [];
     setDraftModel(existingModels[0] ?? "");
     try {
-      const res = await fetch(`/api/tutor/llm?provider=${encodeURIComponent(nextProvider)}`, { cache: "no-store" });
+      const res = await fetch(
+        `/api/tutor/llm?source=${encodeURIComponent(nextSource)}&provider=${encodeURIComponent(nextProvider)}`,
+        { cache: "no-store" },
+      );
       const data = await res.json();
       if (res.ok && Array.isArray(data.models) && data.models.length > 0) {
+        const updateList = (curr: ProviderOption[]) =>
+          curr.map((p) => (p.provider === nextProvider ? { ...p, models: data.models } : p));
+        if (nextSource === "system") setSystemProviders(updateList);
+        else setPrivateProviders(updateList);
         setAvailableProviders((curr) =>
-          curr.map((p) => (p.provider === nextProvider ? { ...p, models: data.models } : p)),
+          curr.map((p) =>
+            p.provider === nextProvider && (!p.source || p.source === nextSource)
+              ? { ...p, models: data.models }
+              : p,
+          ),
         );
         setDraftModel((curr) => (data.models.includes(curr) ? curr : data.models[0]));
       }
@@ -244,11 +285,16 @@ export default function AIGenerateBankPage({
       const response = await fetch("/api/tutor/llm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider: draftProvider, model: draftModel.trim() }),
+        body: JSON.stringify({
+          source: draftSource,
+          provider: draftProvider,
+          model: draftModel.trim(),
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not switch LLM model.");
       setAssignedLLM(data.assigned);
+      setCanGenerate(true);
       setChangingModel(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not switch LLM model.");
@@ -567,7 +613,10 @@ export default function AIGenerateBankPage({
     }
   }
 
-  const activeProviderModels = availableProviders.find((p) => p.provider === draftProvider)?.models ?? [];
+  const activeProviderModels =
+    (draftSource === "system" ? systemProviders : privateProviders).find((p) => p.provider === draftProvider)?.models ??
+    availableProviders.find((p) => p.provider === draftProvider)?.models ??
+    [];
   const duplicateCount = reviewItems.filter((item) => Boolean(item.existingId)).length;
   const savedCount = savedTotal;
   const pendingCount = reviewItems.length;
@@ -685,13 +734,16 @@ export default function AIGenerateBankPage({
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 dark:bg-white/10 dark:text-slate-300">
                     LLM:{" "}
                     <strong className="text-slate-900 dark:text-white">
-                      {assignedLLM ? `${assignedLLM.providerLabel} · ${assignedLLM.model}` : "Default configured model"}
+                      {assignedLLM
+                        ? `${assignedLLM.providerLabel} · ${assignedLLM.model} (${assignedLLM.source === "system" ? "System" : "My Model"})`
+                        : "None configured"}
                     </strong>
                   </span>
                   <button
                     type="button"
+                    disabled={privateProviders.length === 0 && systemProviders.length === 0}
                     onClick={() => setChangingModel(!changingModel)}
-                    className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
+                    className="text-xs font-bold text-teal-700 hover:underline disabled:opacity-40 dark:text-teal-300"
                   >
                     {changingModel ? "Cancel" : "Change LLM model"}
                   </button>
@@ -708,16 +760,41 @@ export default function AIGenerateBankPage({
                 </div>
               </div>
 
+              {!canGenerate && (
+                <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+                  No LLM is configured for your account.{" "}
+                  <Link href="/tutor/llm-config" className="underline">
+                    Configure your private LLM
+                  </Link>{" "}
+                  or ask an administrator to share a System LLM with you before generating.
+                </div>
+              )}
+
               {changingModel && (
                 <div className="mt-2 grid gap-2 rounded-xl border border-teal-200 bg-teal-50/50 p-3 sm:grid-cols-[1fr_1fr_auto] dark:border-teal-300/20 dark:bg-teal-300/5">
                   <select
-                    value={draftProvider}
+                    value={`${draftSource}:${draftProvider}`}
                     onChange={(e) => void handleProviderChange(e.target.value)}
                     className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white"
                   >
-                    {availableProviders.map((p) => (
-                      <option key={p.provider} value={p.provider}>{p.label}</option>
-                    ))}
+                    {privateProviders.length > 0 && (
+                      <optgroup label="My Models">
+                        {privateProviders.map((p) => (
+                          <option key={`private:${p.provider}`} value={`private:${p.provider}`}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {systemProviders.length > 0 && (
+                      <optgroup label="System Models">
+                        {systemProviders.map((p) => (
+                          <option key={`system:${p.provider}`} value={`system:${p.provider}`}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   {activeProviderModels.length > 0 ? (
                     <select
@@ -915,7 +992,7 @@ export default function AIGenerateBankPage({
               <Link href="/tutor/quizzes?section=banks" className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">
                 Cancel
               </Link>
-              <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+              <button type="submit" disabled={busy || !canGenerate} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
                 <Sparkles className="h-4 w-4" /> {busy ? "Generating…" : "Generate for review"}
               </button>
             </div>

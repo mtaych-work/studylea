@@ -2,6 +2,7 @@
 // - 2026-12-17: Added quiz draft generation helpers that seed from lesson quiz content and top up from lesson text.
 
 import { callActiveLLM, callImageLLM } from "@/lib/llm";
+import { callTutorImageLLM, callTutorLLM } from "@/lib/tutor-llm";
 import { extractAndSanitizeSvg } from "@/lib/svg-sanitize";
 import {
   QUESTION_FORMATS,
@@ -233,6 +234,8 @@ function extractJsonArray(raw: string): unknown[] {
   }
 }
 
+export type TutorCallerContext = { userId: string; role: string };
+
 export type LLMQuizGenerationOptions = {
   topic: string;
   count: number;
@@ -242,6 +245,7 @@ export type LLMQuizGenerationOptions = {
   instructions?: string;
   existingQuestions?: QuizQuestion[];
   includeDiagrams?: boolean;
+  tutorContext?: TutorCallerContext;
 };
 
 const MAX_DIAGRAMS_PER_BATCH = 4;
@@ -255,6 +259,7 @@ export async function generateQuestionDiagramSvg(input: {
   topic?: string;
   visualSpec?: string;
   code?: string;
+  tutorContext?: TutorCallerContext;
 }): Promise<{ diagramSvg: string; diagramCaption: string } | null> {
   const systemPrompt = [
     "You are an expert educational diagram illustrator.",
@@ -277,10 +282,19 @@ export async function generateQuestionDiagramSvg(input: {
     .join("\n\n");
 
   try {
-    const raw = await callImageLLM(systemPrompt, userPrompt, 4000, {
-      role: "image",
-      stage: "quiz-diagram",
-    });
+    const raw = input.tutorContext
+      ? await callTutorImageLLM(
+          input.tutorContext.userId,
+          input.tutorContext.role,
+          systemPrompt,
+          userPrompt,
+          4000,
+          { role: "image", stage: "quiz-diagram" },
+        )
+      : await callImageLLM(systemPrompt, userPrompt, 4000, {
+          role: "image",
+          stage: "quiz-diagram",
+        });
     const sanitized = extractAndSanitizeSvg(raw);
     if (!sanitized) return null;
     const caption = (input.visualSpec || input.topic || "Question diagram").trim().slice(0, 200);
@@ -406,6 +420,7 @@ export async function generateQuizQuestionsWithLLM(
           topic: q.topic,
           visualSpec,
           code: q.code,
+          tutorContext: options.tutorContext,
         });
         if (generated) {
           collected[idx] = {
@@ -418,8 +433,13 @@ export async function generateQuizQuestionsWithLLM(
     );
   };
 
+  const invokeTextLLM = (sys: string, usr: string, maxTokens: number) =>
+    options.tutorContext
+      ? callTutorLLM(options.tutorContext.userId, options.tutorContext.role, sys, usr, maxTokens)
+      : callActiveLLM(sys, usr, maxTokens);
+
   try {
-    const firstResponse = await callActiveLLM(
+    const firstResponse = await invokeTextLLM(
       systemPrompt,
       buildUserPrompt(target, quotaSummary, []),
       6000,
@@ -444,7 +464,7 @@ export async function generateQuizQuestionsWithLLM(
         ? missingParts.join(", ")
         : `${remaining} across ${formats.join(", ")}`;
 
-      const secondResponse = await callActiveLLM(
+      const secondResponse = await invokeTextLLM(
         systemPrompt,
         buildUserPrompt(remaining, topUpQuota, collected.map((q) => q.prompt)),
         6000,
