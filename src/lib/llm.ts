@@ -36,7 +36,7 @@ export interface RoleAssignmentInput {
 }
 
 // Accepts a base URL, and also strips a full /chat/completions URL saved by an earlier version.
-function normalizeBaseUrl(url: string): string {
+export function normalizeBaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
 }
 
@@ -53,7 +53,7 @@ export function isHostedDeployment(): boolean {
 
 type SettingsEnvironment = "local" | "production";
 
-function settingsEnvironment(): SettingsEnvironment {
+export function settingsEnvironment(): SettingsEnvironment {
   return isHostedDeployment() ? "production" : "local";
 }
 
@@ -334,7 +334,7 @@ async function debugEnabled(): Promise<boolean> {
 }
 
 /** Sends a system and user prompt through a named model on the role's provider. */
-async function callWithConfig(
+export async function callWithConfig(
   config: LLMConfig,
   model: string,
   systemPrompt: string,

@@ -83,18 +83,31 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
   const quizCount = classroom.quizzes.length;
 
   // Counts displayed on the module spaces cards stay scoped to this module.
-  const [savedCount, completedCount] = await Promise.all([
+  const now = new Date();
+  const [savedCount, completedCount, activeFlashCardCount] = await Promise.all([
     prisma.savedLesson.count({
       where: { userId: session.user.id, lesson: moduleLessonsWhere(classroom.id) },
     }),
     prisma.progress.count({
       where: { userId: session.user.id, completed: true, lesson: moduleLessonsWhere(classroom.id) },
     }),
+    prisma.classroomFlashCard.count({
+      where: {
+        classroomId: classroom.id,
+        isActive: true,
+        AND: [
+          { OR: [{ availableFrom: null }, { availableFrom: { lte: now } }] },
+          { OR: [{ availableUntil: null }, { availableUntil: { gte: now } }] },
+        ],
+        flashCardDeck: { status: "PUBLISHED" },
+      },
+    }),
   ]);
+  const flashCardsEnabled = activeFlashCardCount > 0;
   const pathCount = new Set(classroom.lessons.map(({ lesson }) => lesson.category.id)).size;
 
   return (
-    <ModuleShell classroom={classroom} active="overview">
+    <ModuleShell classroom={{ ...classroom, flashCardsEnabled }} active="overview">
       <section className="mb-8 rounded-3xl border border-emerald-400 bg-gradient-to-br from-emerald-100 via-white to-teal-100 p-6 shadow-sm dark:border-white/10 dark:from-slate-800 dark:via-slate-800 dark:to-teal-950/40 sm:p-8">
         {classroom.subject.trim() && (
           <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-teal-800 dark:text-aqua">
@@ -117,6 +130,7 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
           paths: pathCount,
           saved: savedCount,
           completed: completedCount,
+          flashCardsEnabled,
         }}
       />
     </ModuleShell>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import { generateQuizQuestionsWithLLM, type QuizSourceLesson } from "@/lib/quiz-generation";
+import { resolveTutorLLMConfig } from "@/lib/tutor-llm";
 import { QUESTION_FORMATS, isQuestionFormat, normalizeQuizQuestion, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { parseBankQuestions, parseStoredQuestions, quizQuestionToRowData, serializeQuestionBank, type StoredQuestionRow } from "@/lib/quiz-serialization";
 import { extractTextFromUploadedFile } from "@/lib/material-extractor";
@@ -215,6 +216,16 @@ export async function POST(request: Request) {
       }
     }
 
+    // Hard block when the tutor has neither a private LLM nor an Admin-shared System LLM.
+    try {
+      await resolveTutorLLMConfig(session.user.id, session.user.role, "text");
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "No LLM is configured for your account." },
+        { status: 403 },
+      );
+    }
+
     const executeGeneration = async (
       emit: (payload: Record<string, unknown>) => void,
     ) => {
@@ -377,6 +388,7 @@ export async function POST(request: Request) {
             instructions,
             existingQuestions: reviewPool,
             includeDiagrams,
+            tutorContext: { userId: session.user.id, role: session.user.role },
           });
           if (usedLLM) anyUsedLLM = true;
           if (warning) lastWarning = warning;

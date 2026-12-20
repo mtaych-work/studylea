@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Database, Eye, Layers, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
+import FlashCardsTab, { type FlashCardDeckItem } from "@/components/tutor/FlashCardsTab";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -86,7 +87,8 @@ function toDatetimeLocal(iso?: string | null): string {
 }
 
 export default function QuizzesTab() {
-  const [section, setSection] = useState<"quizzes" | "banks">("quizzes");
+  const [section, setSection] = useState<"quizzes" | "banks" | "flashcards">("banks");
+  const [flashCardDecks, setFlashCardDecks] = useState<FlashCardDeckItem[]>([]);
   const [quizzes, setQuizzes] = useState<TutorQuiz[]>([]);
   const [banks, setBanks] = useState<QuestionBank[]>([]);
   const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
@@ -136,17 +138,19 @@ export default function QuizzesTab() {
   async function load() {
     try {
       setLoading(true);
-      const [quizData, bankData, classroomData, lessonData] = await Promise.all([
+      const [quizData, bankData, classroomData, lessonData, flashCardData] = await Promise.all([
         requestJson("/api/tutor/quizzes"),
         requestJson("/api/tutor/question-banks"),
         requestJson("/api/tutor/classrooms"),
         requestJson("/api/tutor/lessons"),
+        requestJson("/api/tutor/flashcards"),
       ]);
       const loadedQuizzes: TutorQuiz[] = quizData.quizzes || [];
       setQuizzes(loadedQuizzes);
       setBanks(bankData.questionBanks || []);
       setClassrooms(classroomData.classrooms || []);
       setLessons(lessonData.lessons || []);
+      setFlashCardDecks(flashCardData.flashCardDecks || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load quizzes and question banks.");
     } finally {
@@ -157,6 +161,7 @@ export default function QuizzesTab() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("section") === "banks") setSection("banks");
+    if (params.get("section") === "flashcards") setSection("flashcards");
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -359,6 +364,13 @@ export default function QuizzesTab() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setSection("banks")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${section === "banks" ? "bg-teal-700 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200"}`}
+          >
+            <Database className="h-4 w-4" /> Question Banks ({banks.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setSection("quizzes")}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${section === "quizzes" ? "bg-teal-700 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200"}`}
           >
@@ -366,10 +378,10 @@ export default function QuizzesTab() {
           </button>
           <button
             type="button"
-            onClick={() => setSection("banks")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${section === "banks" ? "bg-teal-700 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200"}`}
+            onClick={() => setSection("flashcards")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${section === "flashcards" ? "bg-teal-700 text-white" : "border border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200"}`}
           >
-            <Database className="h-4 w-4" /> Question Banks ({banks.length})
+            <Sparkles className="h-4 w-4" /> FlashCards ({flashCardDecks.length})
           </button>
         </div>
 
@@ -383,13 +395,23 @@ export default function QuizzesTab() {
                 <Plus className="h-4 w-4" /> New question bank
               </button>
             </>
-          ) : (
+          ) : section === "quizzes" ? (
             <button type="button" onClick={openCreateQuiz} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800">
               <Plus className="h-4 w-4" /> New quiz
             </button>
-          )}
+          ) : null}
         </div>
       </div>
+
+      {/* FLASH CARDS CONFIGURATION VIEW */}
+      {section === "flashcards" && (
+        <FlashCardsTab
+          decks={flashCardDecks}
+          banks={banks}
+          classrooms={classrooms}
+          onChanged={load}
+        />
+      )}
 
       {/* QUIZZES VIEW */}
       {section === "quizzes" && (

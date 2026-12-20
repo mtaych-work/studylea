@@ -24,26 +24,46 @@ async function isAdmin() {
  * Public read of the contribution blurb settings (enabled, intervalDays, chance).
  * These values are not sensitive, and the login page needs them before sign-in.
  */
+let intervalColumnEnsured = false;
+
+async function ensureBlurbColumns() {
+  if (intervalColumnEnsured) return;
+  try {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "AppSettings" ADD COLUMN IF NOT EXISTS "voluntaryContributionEnabled" BOOLEAN NOT NULL DEFAULT false;`,
+    );
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "AppSettings" ALTER COLUMN "contributionBlurbIntervalDays" TYPE DOUBLE PRECISION USING "contributionBlurbIntervalDays"::double precision;`,
+    );
+    intervalColumnEnsured = true;
+  } catch {
+    // Ignore if already updated or table doesn't exist yet
+  }
+}
+
 export async function GET() {
   try {
-    await ensureFloatIntervalColumn();
+    await ensureBlurbColumns();
     const rows = await prisma.$queryRawUnsafe<
       Array<{
+        voluntaryContributionEnabled: boolean | null;
         contributionBlurbEnabled: boolean | null;
         contributionBlurbIntervalDays: number | null;
         contributionBlurbChance: number | null;
       }>
     >(
-      `SELECT "contributionBlurbEnabled", "contributionBlurbIntervalDays", "contributionBlurbChance" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
+      `SELECT "voluntaryContributionEnabled", "contributionBlurbEnabled", "contributionBlurbIntervalDays", "contributionBlurbChance" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
     );
     const row = rows[0];
     return NextResponse.json({
+      voluntaryContributionEnabled: row?.voluntaryContributionEnabled ?? false,
       enabled: row?.contributionBlurbEnabled ?? true,
       intervalDays: row?.contributionBlurbIntervalDays ?? 7,
       chance: row?.contributionBlurbChance ?? 30,
     });
   } catch {
     return NextResponse.json({
+      voluntaryContributionEnabled: false,
       enabled: true,
       intervalDays: 7,
       chance: 30,
@@ -51,28 +71,15 @@ export async function GET() {
   }
 }
 
-let intervalColumnEnsured = false;
-
-async function ensureFloatIntervalColumn() {
-  if (intervalColumnEnsured) return;
-  try {
-    await prisma.$executeRawUnsafe(
-      `ALTER TABLE "AppSettings" ALTER COLUMN "contributionBlurbIntervalDays" TYPE DOUBLE PRECISION USING "contributionBlurbIntervalDays"::double precision;`,
-    );
-    intervalColumnEnsured = true;
-  } catch {
-    // Ignore if already DOUBLE PRECISION or table doesn't exist yet
-  }
-}
-
 /**
- * Admin-only update of the contribution blurb settings.
+ * Admin-only update of the voluntary contribution & login blurb settings.
  * Validates interval (0-365 days, decimals allowed) and chance (0-100%) before saving.
  */
 export async function PUT(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const body = await req.json();
+    const voluntaryContributionEnabled = body.voluntaryContributionEnabled === true;
     const enabled = body.enabled === true;
     const intervalDays = Number(body.intervalDays);
     const chance = Number(body.chance);
@@ -84,17 +91,19 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "Chance must be an integer from 0 to 100." }, { status: 400 });
     }
 
-    await ensureFloatIntervalColumn();
+    await ensureBlurbColumns();
     await prisma.appSettings.upsert({
       where: { id: 1 },
       create: { id: 1, contributionBlurbEnabled: enabled, contributionBlurbIntervalDays: Math.round(intervalDays), contributionBlurbChance: chance },
       update: { contributionBlurbEnabled: enabled, contributionBlurbChance: chance },
     });
     await prisma.$executeRawUnsafe(
-      `UPDATE "AppSettings" SET "contributionBlurbIntervalDays" = $1, "updatedAt" = NOW() WHERE "id" = 1`,
+      `UPDATE "AppSettings" SET "voluntaryContributionEnabled" = $1, "contributionBlurbIntervalDays" = $2, "updatedAt" = NOW() WHERE "id" = 1`,
+      voluntaryContributionEnabled,
       intervalDays,
     );
     return NextResponse.json({
+      voluntaryContributionEnabled,
       enabled,
       intervalDays,
       chance,

@@ -9,6 +9,7 @@ import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Save, Plug, CheckCircle2, CircleAlert } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import AdminLLMShareSection from "@/components/admin/AdminLLMShareSection";
 import { LLM_ROLES, type LLMRole, type LLMSettings, type ProviderId, type ProviderPreset, type ProviderState } from "@/lib/llm-providers";
 import type { CopilotQuota } from "@/lib/llm-adapters";
 
@@ -717,6 +718,8 @@ function ProviderSection({ onSaved }: { onSaved: () => void }) {
               <Plug className="w-4 h-4" />
             </button>
           </div>
+
+          <AdminLLMShareSection embeddedProvider={provider} />
         </form>
       )}
     </section>

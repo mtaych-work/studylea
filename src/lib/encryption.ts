@@ -12,13 +12,26 @@ const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 const KEY_LENGTH = 32;
 
+let warnedMissingMasterKey = false;
+
 function getMasterKey(): Buffer {
   const raw = process.env.ENCRYPTION_MASTER_KEY;
   if (raw) {
     const buf = Buffer.from(raw, "hex");
     if (buf.length === KEY_LENGTH) return buf;
+    if (!warnedMissingMasterKey) {
+      warnedMissingMasterKey = true;
+      console.warn(
+        "[Security] ENCRYPTION_MASTER_KEY is set but invalid (expected 64 hex chars / 32 bytes). Falling back to dev key.",
+      );
+    }
+  } else if (!warnedMissingMasterKey) {
+    warnedMissingMasterKey = true;
+    console.warn(
+      "[Security] ENCRYPTION_MASTER_KEY is not set. Using insecure dev fallback key — set a 64-hex-char ENCRYPTION_MASTER_KEY in .env.local and production (Vercel).",
+    );
   }
-  // Fallback: derive a stable key from a constant (dev only, warn once)
+  // Fallback: derive a stable key from a constant (dev only)
   const fallback = Buffer.alloc(KEY_LENGTH, 0);
   for (let i = 0; i < "mindvault-dev-master-key-do-not-use-in-production".length; i++) {
     fallback[i % KEY_LENGTH] ^= "mindvault-dev-master-key-do-not-use-in-production".charCodeAt(i);

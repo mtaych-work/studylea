@@ -42,8 +42,12 @@ model User {
   classMembers      ClassMember[]      @relation("ClassMemberUser")
   createdQuestionBanks  QuestionBank[]            @relation("QuestionBankCreated")
   questionGenDrafts     QuestionGenerationDraft[] @relation("QuestionGenDraftUser")
-  studentCustomQuizzes  StudentCustomQuiz[]       @relation("StudentCustomQuizUser")
-  customQuizAttempts    StudentCustomQuizAttempt[]
+  studentCustomQuizzes     StudentCustomQuiz[]        @relation("StudentCustomQuizUser")
+  customQuizAttempts       StudentCustomQuizAttempt[]
+  sharedLLMProviders       LLMProviderShareUser[]
+  tutorLLMProviderSettings TutorLLMProviderSettings[]
+  tutorLLMRoleAssignments  TutorLLMRoleAssignment[]
+  flashCardDecksCreated    FlashCardDeck[]            @relation("FlashCardDeckCreated")
 }
 
 model Classroom {
@@ -52,6 +56,7 @@ model Classroom {
   description     String?
   subject         String // e.g., "Math", "Science", "History"
   gradeRange      String?
+  flashCardsEnabled Boolean @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -67,6 +72,7 @@ model Classroom {
   lessons              ClassroomLesson[]
   quizzes              ClassroomQuiz[]
   questionBanks        ClassroomQuestionBank[]
+  flashCards           ClassroomFlashCard[]
   studentCustomQuizzes StudentCustomQuiz[]     @relation("StudentCustomQuizClassroom")
 
   @@index([createdById])
@@ -124,6 +130,7 @@ model QuestionBank {
 
   quizzes     QuizQuestionBank[]
   classrooms  ClassroomQuestionBank[]
+  flashCards  FlashCardQuestionBank[]
 
   @@index([createdById])
   @@index([moduleCode])
@@ -236,6 +243,52 @@ model ClassroomQuiz {
 
   @@unique([classroomId, quizId])
   @@index([quizId])
+}
+
+// Tutor-configured flash card deck drawn from one or more QuestionBanks.
+model FlashCardDeck {
+  id            String                  @id @default(cuid())
+  title         String
+  description   String?
+  status        String                  @default("PUBLISHED") // PUBLISHED | DRAFT
+  topics        Json? // Optional string[] of allowed topics (null/empty = all topics in linked banks)
+  createdBy     User                    @relation("FlashCardDeckCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById   String
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  questionBanks FlashCardQuestionBank[]
+  classrooms    ClassroomFlashCard[]
+
+  @@index([createdById])
+}
+
+model FlashCardQuestionBank {
+  id              String        @id @default(cuid())
+  flashCardDeck   FlashCardDeck @relation(fields: [flashCardDeckId], references: [id], onDelete: Cascade)
+  flashCardDeckId String
+  questionBank    QuestionBank  @relation(fields: [questionBankId], references: [id], onDelete: Cascade)
+  questionBankId  String
+  addedAt         DateTime      @default(now())
+
+  @@unique([flashCardDeckId, questionBankId])
+  @@index([questionBankId])
+}
+
+// Assigns a FlashCardDeck to a classroom with optional active date/time window.
+model ClassroomFlashCard {
+  id              String        @id @default(cuid())
+  classroom       Classroom     @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId     String
+  flashCardDeck   FlashCardDeck @relation(fields: [flashCardDeckId], references: [id], onDelete: Cascade)
+  flashCardDeckId String
+  isActive        Boolean       @default(true)
+  availableFrom   DateTime?
+  availableUntil  DateTime?
+  assignedAt      DateTime      @default(now())
+
+  @@unique([classroomId, flashCardDeckId])
+  @@index([flashCardDeckId])
 }
 
 model ClassroomQuizAttempt {
@@ -371,6 +424,7 @@ model AppSettings {
   trashRetentionDays            Int      @default(30) // trashed lessons older than this are purged
   debugGenerationPrompts        Boolean  @default(false) // admin opt-in: prints model prompts and replies to the server console
   // Contribution blurb settings for login page
+  voluntaryContributionEnabled  Boolean  @default(false) // master toggle: hides Support page contribution sections & disables login blurb when false
   contributionBlurbEnabled      Boolean  @default(true) // whether to show the voluntary contribution blurb
   contributionBlurbIntervalDays Float    @default(7) // days before showing again to same user (0 = no cooldown, decimals allowed)
   contributionBlurbChance       Int      @default(30) // percentage chance (0-100) to show the blurb
@@ -458,6 +512,62 @@ model LLMRoleAssignment {
   updatedAt   DateTime @updatedAt
 
   @@unique([environment, role])
+}
+
+// Tracks whether an admin-configured provider is shared and which tutors may use it.
+model LLMProviderShare {
+  id          String                 @id @default(cuid())
+  environment String                 @default("local") // local | production
+  provider    String // copilot | openai | anthropic | nim | local
+  isShared    Boolean                @default(false)
+  updatedAt   DateTime               @updatedAt
+  recipients  LLMProviderShareUser[]
+
+  @@unique([environment, provider])
+}
+
+model LLMProviderShareUser {
+  id      String           @id @default(cuid())
+  share   LLMProviderShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  shareId String
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String
+
+  @@unique([shareId, userId])
+  @@index([userId])
+}
+
+// Private LLM provider connection details owned by a single tutor (never accessible to other tutors or admins).
+model TutorLLMProviderSettings {
+  id              String   @id @default(cuid())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String
+  environment     String   @default("local") // local | production
+  provider        String // copilot | openai | anthropic | nim | local
+  endpoint        String   @default("")
+  apiKeyEncrypted String   @default("")
+  apiKeyIv        String   @default("")
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, environment, provider])
+  @@index([userId])
+}
+
+// Which provider, model, and source ("private" | "system") a tutor uses for a role.
+model TutorLLMRoleAssignment {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  environment String   @default("local") // local | production
+  role        String // text | image
+  source      String   @default("private") // private | system
+  provider    String
+  model       String
+  reviewModel String   @default("")
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, environment, role])
+  @@index([userId])
 }
 
 // Legacy per-role settings (one row per role, provider fields included). Read only once to migrate into the tables above.

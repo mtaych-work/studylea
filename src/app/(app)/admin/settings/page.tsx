@@ -14,13 +14,13 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Bug, Globe, Heart, Save, Share2 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
-type BlurbSettings = { enabled: boolean; intervalDays: number; chance: number };
+type BlurbSettings = { voluntaryContributionEnabled: boolean; enabled: boolean; intervalDays: number; chance: number };
 // While editing, a number field may be "" (cleared); it is only sent to the API once it passes validation.
-type BlurbDraft = { enabled: boolean; intervalDays: number | ""; chance: number | "" };
+type BlurbDraft = { voluntaryContributionEnabled: boolean; enabled: boolean; intervalDays: number | ""; chance: number | "" };
 type SharingSettings = { enabled: boolean; days: number; limitPerUser: number };
 type SharingDraft = { enabled: boolean; days: number | ""; limitPerUser: number | "" };
 
-const BLURB_DEFAULTS: BlurbSettings = { enabled: true, intervalDays: 7, chance: 30 };
+const BLURB_DEFAULTS: BlurbSettings = { voluntaryContributionEnabled: false, enabled: true, intervalDays: 7, chance: 30 };
 const SHARING_DEFAULTS: SharingSettings = { enabled: true, days: 3, limitPerUser: 5 };
 
 const fieldClass = "mt-1.5 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white";
@@ -114,28 +114,35 @@ function ContributionBlurbPanel() {
   }
 
   const valid = typeof draft.intervalDays === "number" && Number.isFinite(draft.intervalDays) && draft.intervalDays >= 0 && draft.intervalDays <= 365 && typeof draft.chance === "number" && Number.isInteger(draft.chance) && draft.chance >= 0 && draft.chance <= 100;
-  const unchanged = draft.enabled === saved.enabled && draft.intervalDays === saved.intervalDays && draft.chance === saved.chance;
+  const unchanged = draft.voluntaryContributionEnabled === saved.voluntaryContributionEnabled && draft.enabled === saved.enabled && draft.intervalDays === saved.intervalDays && draft.chance === saved.chance;
 
   return (
     <section className="rounded-3xl border border-amber-400 bg-amber-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
-      <div className="mb-2 flex items-center gap-2"><Heart className="h-5 w-5 text-amber-800 dark:text-amber-300" /><h2 className="text-xl font-black text-gray-900 dark:text-white">Contribution blurb</h2></div>
-      <p className="mb-5 text-sm text-gray-700 dark:text-slate-300">The voluntary contribution message on the login page.</p>
+      <div className="mb-2 flex items-center gap-2"><Heart className="h-5 w-5 text-amber-800 dark:text-amber-300" /><h2 className="text-xl font-black text-gray-900 dark:text-white">Voluntary Contribution &amp; Blurb</h2></div>
+      <p className="mb-5 text-sm text-gray-700 dark:text-slate-300">Enable or disable voluntary contributions across the Support page and login page blurb.</p>
       <StatusLine message={message} />
       {loading ? <p className="text-sm text-gray-700 dark:text-slate-400">Loading…</p> : (
         <>
-          <label className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-slate-200">
-            <input type="checkbox" checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} className="h-4 w-4 rounded border-gray-300 text-amber-700 focus:ring-amber-500" />
+          <label className="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
+            <input type="checkbox" checked={draft.voluntaryContributionEnabled} onChange={(event) => setDraft({ ...draft, voluntaryContributionEnabled: event.target.checked })} className="h-4 w-4 rounded border-gray-300 text-amber-700 focus:ring-amber-500" />
+            Enable voluntary contribution
+          </label>
+          <p className="mb-5 text-xs text-gray-600 dark:text-slate-400">
+            When disabled (default), the Voluntary Contributions section is hidden on the Support page and the login page blurb is inactive.
+          </p>
+          <label className={`mb-6 inline-flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-slate-200 ${!draft.voluntaryContributionEnabled ? "opacity-50" : ""}`}>
+            <input type="checkbox" checked={draft.enabled} disabled={!draft.voluntaryContributionEnabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} className="h-4 w-4 rounded border-gray-300 text-amber-700 focus:ring-amber-500" />
             Show the contribution blurb on the login page
           </label>
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
               Show chance (%)
-              <input type="number" min={0} max={100} step={1} value={draft.chance} onChange={(event) => setDraft({ ...draft, chance: toDraftNumber(event.target.value) })} disabled={!draft.enabled} className={fieldClass} />
+              <input type="number" min={0} max={100} step={1} value={draft.chance} onChange={(event) => setDraft({ ...draft, chance: toDraftNumber(event.target.value) })} disabled={!draft.voluntaryContributionEnabled || !draft.enabled} className={fieldClass} />
               <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-slate-400">Chance each login page visit shows the blurb. 0 never shows it, 100 always does.</span>
             </label>
             <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
               Hide for (days)
-              <input type="number" min={0} max={365} step="any" value={draft.intervalDays} onChange={(event) => setDraft({ ...draft, intervalDays: toDraftNumber(event.target.value) })} disabled={!draft.enabled} className={fieldClass} />
+              <input type="number" min={0} max={365} step="any" value={draft.intervalDays} onChange={(event) => setDraft({ ...draft, intervalDays: toDraftNumber(event.target.value) })} disabled={!draft.voluntaryContributionEnabled || !draft.enabled} className={fieldClass} />
               <span className="mt-1 block text-xs font-normal text-gray-600 dark:text-slate-400">After the blurb is shown, it stays hidden on that browser for this many days. Use 0 for no cooldown, or decimals like 0.5 for 12 hours.</span>
             </label>
           </div>
