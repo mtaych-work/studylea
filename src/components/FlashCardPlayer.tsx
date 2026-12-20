@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Coins,
   Layers,
   Play,
   RotateCcw,
@@ -35,6 +38,7 @@ export type FlashCardDeckOption = {
 
 type Props = {
   decks: FlashCardDeckOption[];
+  classroomId?: string;
 };
 
 type SessionPhase = "setup" | "active" | "summary";
@@ -55,7 +59,7 @@ function shuffleCards<T>(items: T[]): T[] {
   return arr;
 }
 
-export default function FlashCardPlayer({ decks }: Props) {
+export default function FlashCardPlayer({ decks, classroomId }: Props) {
   const [phase, setPhase] = useState<SessionPhase>("setup");
   const [selectedDeckId, setSelectedDeckId] = useState<string>(decks[0]?.id ?? "");
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
@@ -71,6 +75,14 @@ export default function FlashCardPlayer({ decks }: Props) {
   const [inputError, setInputError] = useState("");
 
   const [stats, setStats] = useState({ correct: 0, incorrect: 0, skipped: 0 });
+  const [sessionCoins, setSessionCoins] = useState(0);
+  const [coinFeedback, setCoinFeedback] = useState<{
+    coinsEarned: number;
+    progressInBatch: number;
+    batchSize: number;
+    rewardCoins: number;
+    alreadyRewardedToday: boolean;
+  } | null>(null);
 
   const selectedDeck = useMemo(
     () => decks.find((d) => d.id === selectedDeckId) ?? decks[0] ?? null,
@@ -105,6 +117,7 @@ export default function FlashCardPlayer({ decks }: Props) {
     setSelectedLeft(null);
     setFeedback(null);
     setInputError("");
+    setCoinFeedback(null);
   }
 
   function startSession(overrideDeck?: QuizQuestion[]) {
@@ -120,6 +133,7 @@ export default function FlashCardPlayer({ decks }: Props) {
     setDeck(cards);
     setCurrentIndex(0);
     setStats({ correct: 0, incorrect: 0, skipped: 0 });
+    setSessionCoins(0);
     resetCardState();
     setPhase("active");
   }
@@ -153,6 +167,33 @@ export default function FlashCardPlayer({ decks }: Props) {
       incorrect: curr.incorrect + (isCorrect ? 0 : 1),
     }));
     setIsFlipped(true);
+
+    if (classroomId && selectedDeck?.id) {
+      fetch("/api/student/flashcards/attempt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classroomId,
+          flashCardDeckId: selectedDeck.id,
+          questionId: current.id,
+          isCorrect,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const earned = data.coinsEarned ?? 0;
+          if (earned > 0) setSessionCoins((c) => c + earned);
+          setCoinFeedback({
+            coinsEarned: earned,
+            progressInBatch: data.progressInBatch ?? 0,
+            batchSize: data.batchSize ?? 1,
+            rewardCoins: data.rewardCoins ?? 0,
+            alreadyRewardedToday: Boolean(data.alreadyRewardedToday),
+          });
+        })
+        .catch(() => {});
+    }
   }
 
   // (s3) Move to next card without showing the answer (if not flipped) or after flipping
@@ -263,7 +304,7 @@ export default function FlashCardPlayer({ decks }: Props) {
           </label>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             {matchingPool.length} {matchingPool.length === 1 ? "card" : "cards"} available
           </span>
@@ -297,7 +338,7 @@ export default function FlashCardPlayer({ decks }: Props) {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-500/15">
             <p className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Correct</p>
             <p className="mt-1 text-2xl font-black text-emerald-800 dark:text-emerald-100">{stats.correct}</p>
@@ -316,6 +357,12 @@ export default function FlashCardPlayer({ decks }: Props) {
               {accuracy === null ? "—" : `${accuracy}%`}
             </p>
           </div>
+          <div className="col-span-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/30 dark:bg-amber-400/15 sm:col-span-1">
+            <p className="flex items-center justify-center gap-1 text-[11px] font-bold uppercase text-amber-800 dark:text-amber-300">
+              <Coins className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300" /> Coins
+            </p>
+            <p className="mt-1 text-2xl font-black text-amber-900 dark:text-amber-100">+{sessionCoins}</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -333,6 +380,12 @@ export default function FlashCardPlayer({ decks }: Props) {
           >
             <Layers className="h-4 w-4" /> Choose New Deck
           </button>
+          <Link
+            href={classroomId ? `/classes/${classroomId}` : "/dashboard"}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <ArrowLeft className="h-4 w-4" /> Return to Dashboard
+          </Link>
         </div>
       </section>
     );
@@ -667,7 +720,7 @@ export default function FlashCardPlayer({ decks }: Props) {
                 : "border-rose-400 bg-rose-50 dark:border-rose-400/50 dark:bg-rose-950/40"
             } ${!isFlipped ? "pointer-events-none absolute inset-0 overflow-hidden opacity-0" : ""}`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {feedback?.isCorrect ? (
                   <CheckCircle2 className="h-7 w-7 text-emerald-600 dark:text-emerald-300" />
@@ -714,6 +767,22 @@ export default function FlashCardPlayer({ decks }: Props) {
                     Explanation
                   </p>
                   <p>{feedback.explanation}</p>
+                </div>
+              )}
+
+              {coinFeedback && (
+                <div className={`rounded-2xl px-4 py-2.5 text-xs font-bold ${
+                  coinFeedback.coinsEarned > 0
+                    ? "border border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-400/40 dark:bg-amber-400/20 dark:text-amber-100"
+                    : "bg-white/70 text-slate-600 dark:bg-slate-900/50 dark:text-slate-300"
+                }`}>
+                  {coinFeedback.coinsEarned > 0
+                    ? `🪙 +${coinFeedback.coinsEarned} coins earned!`
+                    : coinFeedback.alreadyRewardedToday
+                      ? "Already counted today toward coins."
+                      : coinFeedback.rewardCoins > 0
+                        ? `Progress today: ${coinFeedback.progressInBatch}/${coinFeedback.batchSize} unique correct cards toward +${coinFeedback.rewardCoins} coins`
+                        : "Recorded for your classroom leaderboard."}
                 </div>
               )}
             </div>

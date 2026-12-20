@@ -12,7 +12,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
-import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, Layers, Palette, Route, School, Share2, Sparkles, Trash2, User, Users } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, Layers, Palette, Route, School, Share2, Sparkles, Trash2, Trophy, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -136,6 +136,7 @@ export default async function DashboardPage() {
           { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
           { href: "/tutor/quizzes", title: "Question Banks, Quizzes and FlashCards", detail: "Manage question banks by module code, generate questions, and assign quizzes and flash cards.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
           { href: "/tutor/progress", title: "Progress Reports", detail: "View consolidated progress per classroom and drill down into individual student reports.", count: `${classroomCount} ${classroomCount === 1 ? "classroom" : "classrooms"}`, icon: BarChart3, style: "sky" },
+          { href: "/tutor/settings", title: "Tutor Settings & Leaderboards", detail: "Configure coin rewards for flash cards and DIY quizzes, and view/manage classroom leaderboards and groups.", count: "Coins & Top 5", icon: Trophy, style: "emerald" },
           { href: "/tutor/llm-config", title: "LLM Configuration", detail: "Configure your private AI providers and choose between My Models and shared System Models.", count: "Private & shared LLMs", icon: Bot, style: "violet" },
         ]
       : [];
@@ -164,7 +165,7 @@ export default async function DashboardPage() {
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <section className="relative mb-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-teal-800 via-emerald-700 to-cyan-800 p-7 text-white shadow-xl dark:from-[#124d47] dark:via-[#176b61] dark:to-[#155477] sm:p-10">
           <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border-[35px] border-white/10" />
-          <div className="relative"><p className="text-sm font-extrabold uppercase tracking-[.18em] text-teal-100">Your learning space</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">What would you like to explore?</h1><p className="mt-2 max-w-xl text-sm text-white/80">Welcome back, {user?.name || "Learner"}. Choose a space and keep good ideas close.</p></div>
+          <div className="relative"><p className="text-sm font-extrabold uppercase tracking-[.18em] text-teal-100">Your learning space</p><h1 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">What would you like to explore?</h1><p className="mt-2 max-w-xl text-sm text-white/80">Welcome back, {user?.name || "Learner"}. Choose a space and keep good ideas close.</p></div>
         </section>
 
         {!isStudent && continueItem && <Link href={`/lessons/${continueItem.lesson.urlKey}`} className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-teal-400 bg-teal-200 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-teal-300/15 dark:bg-slate-800 sm:flex-row sm:items-center sm:p-6">

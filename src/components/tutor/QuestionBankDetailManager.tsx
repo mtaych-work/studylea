@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Copy, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
@@ -35,9 +35,16 @@ type ClassroomAssignmentItem = {
   classroom: ClassroomOption;
 };
 
+type TargetBankOption = {
+  id: string;
+  name: string;
+  moduleCode: string;
+};
+
 type Props = {
   initialBank: BankData;
   moduleCodes: string[];
+  otherBanks?: TargetBankOption[];
   allClassrooms?: ClassroomOption[];
   initialClassroomAssignments?: ClassroomAssignmentItem[];
 };
@@ -65,6 +72,7 @@ function buildFilterSnapshot(list: QuizQuestion[]): Record<string, QuestionFilte
 export default function QuestionBankDetailManager({
   initialBank,
   moduleCodes,
+  otherBanks = [],
   allClassrooms = [],
   initialClassroomAssignments = [],
 }: Props) {
@@ -96,6 +104,9 @@ export default function QuestionBankDetailManager({
 
   const [previewQuestions, setPreviewQuestions] = useState<QuizQuestion[] | null>(null);
   const [previewTitle, setPreviewTitle] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [targetBankId, setTargetBankId] = useState<string>(otherBanks[0]?.id ?? "");
+  const [migrateBusy, setMigrateBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -246,7 +257,76 @@ export default function QuestionBankDetailManager({
 
   function handleDeleteQuestion(index: number) {
     if (!window.confirm(`Delete Question ${index + 1}?`)) return;
+    const removed = questions[index];
     setQuestions((curr) => curr.filter((_, idx) => idx !== index));
+    if (removed) setSelectedIds((curr) => curr.filter((id) => id !== removed.id));
+  }
+
+  function toggleSelectQuestion(id: string) {
+    setSelectedIds((curr) =>
+      curr.includes(id) ? curr.filter((x) => x !== id) : [...curr, id],
+    );
+  }
+
+  function toggleSelectAllVisible() {
+    const visibleIds = displayedQuestions.map(({ question }) => question.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedIds((curr) => curr.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedIds((curr) => Array.from(new Set([...curr, ...visibleIds])));
+    }
+  }
+
+  async function transferSelectedQuestions(mode: "move" | "copy") {
+    const destination = targetBankId || otherBanks[0]?.id;
+    if (!destination) {
+      setError("No destination question bank available. Create another question bank first.");
+      return;
+    }
+    if (selectedIds.length === 0) return;
+    const target = otherBanks.find((b) => b.id === destination);
+    const verb = mode === "copy" ? "Duplicate copy" : "Move";
+    if (
+      !window.confirm(
+        `${verb} ${selectedIds.length} selected question${selectedIds.length === 1 ? "" : "s"} to "[${target?.moduleCode ?? ""}] ${target?.name ?? "destination bank"}"?`,
+      )
+    ) {
+      return;
+    }
+
+    setMigrateBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/tutor/question-banks/${initialBank.id}/migrate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetBankId: destination, questionIds: selectedIds, mode }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `Could not ${mode} questions.`);
+
+      if (mode === "move") {
+        const movedSet = new Set<string>(data.movedIds ?? []);
+        const remaining = questions.filter((q) => !movedSet.has(q.id));
+        setQuestions(remaining);
+        setFilterSnapshot(buildFilterSnapshot(remaining));
+        setNotice(
+          `Moved ${data.movedCount} question${data.movedCount === 1 ? "" : "s"} to [${data.targetBank?.moduleCode}] ${data.targetBank?.name}.`,
+        );
+      } else {
+        setNotice(
+          `Copied ${data.copiedCount} question${data.copiedCount === 1 ? "" : "s"} to [${data.targetBank?.moduleCode}] ${data.targetBank?.name}.`,
+        );
+      }
+      setSelectedIds([]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Could not ${mode} questions.`);
+    } finally {
+      setMigrateBusy(false);
+    }
   }
 
   const activeCount = questions.filter((q) => q.isActive !== false).length;
@@ -625,6 +705,76 @@ export default function QuestionBankDetailManager({
             </select>
           </div>
 
+          {/* Multi-select migration toolbar */}
+          {displayedQuestions.length > 0 && otherBanks.length > 0 && (
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-sky-400/20 dark:bg-sky-950/25">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                  <input
+                    type="checkbox"
+                    checked={
+                      displayedQuestions.length > 0 &&
+                      displayedQuestions.every(({ question }) => selectedIds.includes(question.id))
+                    }
+                    onChange={toggleSelectAllVisible}
+                    className="h-4 w-4 rounded accent-teal-700"
+                  />
+                  Select all visible ({displayedQuestions.length})
+                </label>
+                {selectedIds.length > 0 && (
+                  <span className="rounded-full bg-teal-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {selectedIds.length} selected
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <select
+                  value={targetBankId}
+                  onChange={(e) => setTargetBankId(e.target.value)}
+                  disabled={migrateBusy}
+                  className="min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                >
+                  {otherBanks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      Destination: [{b.moduleCode}] {b.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={migrateBusy || selectedIds.length === 0}
+                    onClick={() => void transferSelectedQuestions("copy")}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-teal-700 bg-white px-3.5 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-300/40 dark:bg-slate-900 dark:text-teal-200 dark:hover:bg-teal-300/10"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {migrateBusy ? "Working…" : "Copy selected"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={migrateBusy || selectedIds.length === 0}
+                    onClick={() => void transferSelectedQuestions("move")}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <ArrowRightLeft className="h-3.5 w-3.5" />
+                    {migrateBusy ? "Working…" : "Move selected"}
+                  </button>
+                  {selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={migrateBusy}
+                      onClick={() => setSelectedIds([])}
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {displayedQuestions.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
               {questions.length === 0
@@ -633,21 +783,41 @@ export default function QuestionBankDetailManager({
             </p>
           ) : (
             <div className="space-y-4">
-              {displayedQuestions.map(({ question, originalIndex }) => (
-                <QuizQuestionEditor
-                  key={question.id}
-                  question={question}
-                  index={originalIndex}
-                  canDelete
-                  topicSuggestions={availableTopics}
-                  onPreview={() => {
-                    setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
-                    setPreviewQuestions([question]);
-                  }}
-                  onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
-                  onDelete={() => handleDeleteQuestion(originalIndex)}
-                />
-              ))}
+              {displayedQuestions.map(({ question, originalIndex }) => {
+                const isSelected = selectedIds.includes(question.id);
+                return (
+                  <div
+                    key={question.id}
+                    className={`rounded-2xl transition ${isSelected ? "ring-2 ring-teal-500/70" : ""}`}
+                  >
+                    {otherBanks.length > 0 && (
+                      <div className="mb-1.5 flex items-center justify-between px-1">
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectQuestion(question.id)}
+                            className="h-4 w-4 rounded accent-teal-700"
+                          />
+                          <span>Select Question {originalIndex + 1} to copy / move</span>
+                        </label>
+                      </div>
+                    )}
+                    <QuizQuestionEditor
+                      question={question}
+                      index={originalIndex}
+                      canDelete
+                      topicSuggestions={availableTopics}
+                      onPreview={() => {
+                        setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
+                        setPreviewQuestions([question]);
+                      }}
+                      onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
+                      onDelete={() => handleDeleteQuestion(originalIndex)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
 

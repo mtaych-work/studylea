@@ -49,7 +49,8 @@ export default async function TutorQuestionBankDetailPage({
     }),
     prisma.questionBank.findMany({
       where: isAdmin ? {} : { createdById: session.user.id },
-      select: { moduleCode: true },
+      select: { id: true, name: true, moduleCode: true },
+      orderBy: [{ moduleCode: "asc" }, { name: "asc" }],
     }),
   ]);
 
@@ -62,6 +63,8 @@ export default async function TutorQuestionBankDetailPage({
     ] as string[]),
   ).sort((a, b) => a.localeCompare(b));
 
+  const otherBanks = allBanks.filter((b) => b.id !== bank.id);
+
   return (
     <QuestionBankDetailManager
       initialBank={{
@@ -72,6 +75,7 @@ export default async function TutorQuestionBankDetailPage({
         questions: parseBankQuestions(bank),
       }}
       moduleCodes={moduleCodes}
+      otherBanks={otherBanks}
       allClassrooms={classrooms}
       initialClassroomAssignments={bank.classrooms.map((c) => ({
         id: c.id,

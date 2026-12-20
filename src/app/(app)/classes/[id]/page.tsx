@@ -131,6 +131,11 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
           saved: savedCount,
           completed: completedCount,
           flashCardsEnabled,
+          coinRules: {
+            flashCardCoins: classroom.leaderboardFlashCardCoins,
+            flashCardBatch: classroom.leaderboardFlashCardBatch,
+            diyQuizCoins: classroom.leaderboardDiyQuizCoins,
+          },
         }}
       />
     </ModuleShell>
