@@ -48,6 +48,10 @@ model User {
   tutorLLMProviderSettings TutorLLMProviderSettings[]
   tutorLLMRoleAssignments  TutorLLMRoleAssignment[]
   flashCardDecksCreated    FlashCardDeck[]            @relation("FlashCardDeckCreated")
+  flashCardAttempts        FlashCardAttempt[]
+  coinTransactions         CoinTransaction[]
+  studyGroupsCreated       StudyGroup[]               @relation("StudyGroupCreator")
+  studyGroupMemberships    StudyGroupMember[]
 }
 
 model Classroom {
@@ -56,8 +60,11 @@ model Classroom {
   description     String?
   subject         String // e.g., "Math", "Science", "History"
   gradeRange      String?
-  flashCardsEnabled Boolean @default(false)
-  createdAt       DateTime @default(now())
+  flashCardsEnabled             Boolean @default(false)
+  leaderboardFlashCardCoins     Int     @default(10) // X coins awarded per Y unique correct flash cards in a day
+  leaderboardFlashCardBatch     Int     @default(5)  // Y unique correct flash cards required per coin reward
+  leaderboardDiyQuizCoins       Int     @default(5)  // Z coins awarded each time a student completes a DIY quiz
+  createdAt                     DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   createdBy   User   @relation("ClassroomCreated", fields: [createdById], references: [id], onDelete: Cascade)
@@ -74,6 +81,10 @@ model Classroom {
   questionBanks        ClassroomQuestionBank[]
   flashCards           ClassroomFlashCard[]
   studentCustomQuizzes StudentCustomQuiz[]     @relation("StudentCustomQuizClassroom")
+  flashCardAttempts    FlashCardAttempt[]
+  coinTransactions     CoinTransaction[]
+  studyGroups          StudyGroup[]
+  studyGroupMembers    StudyGroupMember[]
 
   @@index([createdById])
 }
@@ -777,3 +788,71 @@ model ChallengeAttempt {
 
     @@unique([userId, classId])
   }
+
+model FlashCardAttempt {
+  id              String   @id @default(cuid())
+  userId          String
+  classroomId     String
+  flashCardDeckId String
+  questionId      String
+  isCorrect       Boolean
+  dayKey          String   // YYYY-MM-DD (UTC) for daily uniqueness reward calculation
+  createdAt       DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, userId, createdAt])
+  @@index([classroomId, userId, dayKey, isCorrect])
+  @@index([userId, classroomId, flashCardDeckId, questionId, dayKey])
+}
+
+model CoinTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  classroomId String
+  source      String   // FLASHCARD | DIY_QUIZ
+  coins       Int
+  note        String?
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, userId, createdAt])
+  @@index([classroomId, createdAt])
+}
+
+model StudyGroup {
+  id          String   @id @default(cuid())
+  classroomId String
+  name        String
+  description String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  classroom Classroom          @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  createdBy User               @relation("StudyGroupCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  members   StudyGroupMember[]
+
+  @@unique([classroomId, name])
+  @@index([classroomId])
+}
+
+model StudyGroupMember {
+  id          String   @id @default(cuid())
+  groupId     String
+  userId      String
+  classroomId String
+  role        String   @default("MEMBER") // LEADER | MEMBER
+  joinedAt    DateTime @default(now())
+
+  group     StudyGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classroom Classroom  @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@unique([classroomId, userId])
+  @@unique([groupId, userId])
+  @@index([groupId])
+}

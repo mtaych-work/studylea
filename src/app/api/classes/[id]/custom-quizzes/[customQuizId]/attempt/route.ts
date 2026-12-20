@@ -192,7 +192,26 @@ export async function POST(request: Request, { params }: Context) {
       select: { id: true, score: true, totalQuestions: true, details: true, completedAt: true },
     });
 
-    return NextResponse.json({ attempt });
+    // Award tutor-configured DIY quiz completion coins (Z coins)
+    let coinsEarned = 0;
+    const classroom = await prisma.classroom.findUnique({
+      where: { id: params.id },
+      select: { leaderboardDiyQuizCoins: true },
+    });
+    if (classroom && classroom.leaderboardDiyQuizCoins > 0) {
+      coinsEarned = classroom.leaderboardDiyQuizCoins;
+      await prisma.coinTransaction.create({
+        data: {
+          userId: session.user.id,
+          classroomId: params.id,
+          source: "DIY_QUIZ",
+          coins: coinsEarned,
+          note: `Completed DIY quiz`,
+        },
+      });
+    }
+
+    return NextResponse.json({ attempt, coinsEarned });
   } catch (error) {
     console.error("Student custom quiz attempt error:", error);
     return NextResponse.json({ error: "Could not save your quiz result." }, { status: 500 });

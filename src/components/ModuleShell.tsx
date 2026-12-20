@@ -3,11 +3,12 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Layers, Route, School, Sparkles } from "lucide-react";
+import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Layers, Route, School, Sparkles, Trophy, Users } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import CoinBadge from "@/components/CoinBadge";
 
 /** Identifies which module space is currently open for navigation highlighting. */
-export type ModuleSpaceKey = "overview" | "learn" | "quizzes" | "flashcards" | "paths" | "saved" | "activity" | "course-request";
+export type ModuleSpaceKey = "overview" | "learn" | "quizzes" | "flashcards" | "leaderboard" | "groups" | "paths" | "saved" | "activity" | "course-request";
 
 /** Minimal classroom fields needed by the module shell. */
 export type ModuleShellClassroom = {
@@ -22,6 +23,8 @@ const MODULE_TABS: Array<{ key: ModuleSpaceKey; label: string; segment: string }
   { key: "learn", label: "Explore lessons", segment: "/learn" },
   { key: "quizzes", label: "Quizzes", segment: "/quizzes" },
   { key: "flashcards", label: "Flash Cards", segment: "/flashcards" },
+  { key: "leaderboard", label: "Leaderboard", segment: "/leaderboard" },
+  { key: "groups", label: "Challenge Groups", segment: "/groups" },
   { key: "paths", label: "Learning path", segment: "/paths" },
   { key: "saved", label: "Saved lessons", segment: "/saved" },
   { key: "activity", label: "My activity", segment: "/activity" },
@@ -58,13 +61,13 @@ export function ModuleShell({
             href={backHref}
             className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
           >
-            <ArrowLeft className="h-4 w-4" /> {backLabel}
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{backLabel}</span>
           </Link>
-          <span className="flex min-w-0 items-center gap-2 truncate font-bold text-gray-900 dark:text-white">
+          <span className="flex min-w-0 items-center gap-2 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">
             <School className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" />
             <span className="truncate">{classroom.name}</span>
           </span>
-          <ThemeToggle />
+          <div className="shrink-0"><ThemeToggle /></div>
         </div>
         <nav
           aria-label="My Spaces"
@@ -110,10 +113,19 @@ export function ModuleSpacesCards({
     saved: number;
     completed: number;
     flashCardsEnabled?: boolean;
+    coinRules?: {
+      flashCardCoins: number;
+      flashCardBatch: number;
+      diyQuizCoins: number;
+    };
   };
 }) {
   const quizCount = counts.quizzes ?? 0;
-  const quizSpaces = [
+  const fcCoins = counts.coinRules?.flashCardCoins ?? 10;
+  const fcBatch = counts.coinRules?.flashCardBatch ?? 5;
+  const diyCoins = counts.coinRules?.diyQuizCoins ?? 5;
+
+  const quizAndFlashCardSpaces = [
     {
       href: moduleSpaceHref(classroomId, "quizzes"),
       title: "Quizzes",
@@ -121,6 +133,7 @@ export function ModuleSpacesCards({
       count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"}`,
       icon: ClipboardList,
       style: "amber",
+      coinDescription: `Your best score on each tutor-assigned quiz counts directly toward your Leaderboard total score.\n\nComplete a DIY practice quiz to earn ${diyCoins} coin${diyCoins === 1 ? "" : "s"} each time.`,
     },
     ...(counts.flashCardsEnabled === true
       ? [
@@ -131,9 +144,29 @@ export function ModuleSpacesCards({
             count: "Flip & recall",
             icon: Layers,
             style: "sky",
+            coinDescription: `Earn ${fcCoins} coin${fcCoins === 1 ? "" : "s"} for every ${fcBatch} unique flash card${fcBatch === 1 ? "" : "s"} you answer correctly per day.`,
           },
         ]
       : []),
+  ];
+
+  const challengeSpaces = [
+    {
+      href: moduleSpaceHref(classroomId, "leaderboard"),
+      title: "Leaderboard",
+      detail: "View the Top 5 students and Top 5 groups rankings and charts.",
+      count: "Coins & rankings",
+      icon: Trophy,
+      style: "emerald",
+    },
+    {
+      href: moduleSpaceHref(classroomId, "groups"),
+      title: "Challenge Groups",
+      detail: "Create your challenge group (max 1 per student, 5 per class) and manage members.",
+      count: "Team competition",
+      icon: Users,
+      style: "indigo",
+    },
   ];
 
   const mySpaces = [
@@ -179,7 +212,9 @@ export function ModuleSpacesCards({
     },
   ];
 
-  function renderSpaceCard(space: (typeof mySpaces)[number]) {
+  function renderSpaceCard(
+    space: (typeof mySpaces)[number] & { coinDescription?: string },
+  ) {
     const Icon = space.icon;
     const tone =
       space.style === "sky"
@@ -220,7 +255,15 @@ export function ModuleSpacesCards({
             <span aria-hidden="true" className="text-gray-700 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-500 dark:group-hover:text-teal-300">→</span>
           </span>
           <span className="mt-1 block text-base leading-6 text-gray-800 dark:text-slate-300">{space.detail}</span>
-          <span className="mt-3 block text-sm font-bold text-gray-700 dark:text-slate-400">{space.count}</span>
+          <span className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold text-gray-700 dark:text-slate-400">
+            <span>{space.count}</span>
+            {space.coinDescription && (
+              <CoinBadge
+                title={`Earn Coins in ${space.title}`}
+                description={space.coinDescription}
+              />
+            )}
+          </span>
         </span>
       </Link>
     );
@@ -230,11 +273,21 @@ export function ModuleSpacesCards({
     <div className="mb-8 space-y-10">
       <section aria-labelledby="module-quiz-spaces-heading">
         <div className="mb-4">
-          <h2 id="module-quiz-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">Quiz Spaces</h2>
+          <h2 id="module-quiz-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">Quiz &amp; Flash Card Spaces</h2>
           <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Access assigned quizzes or practice with flash cards in this classroom.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {quizSpaces.map(renderSpaceCard)}
+          {quizAndFlashCardSpaces.map(renderSpaceCard)}
+        </div>
+      </section>
+
+      <section aria-labelledby="module-challenges-heading">
+        <div className="mb-4">
+          <h2 id="module-challenges-heading" className="text-xl font-bold text-gray-900 dark:text-white">Challenges</h2>
+          <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Compete on the classroom leaderboard and form challenge groups.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {challengeSpaces.map(renderSpaceCard)}
         </div>
       </section>
 

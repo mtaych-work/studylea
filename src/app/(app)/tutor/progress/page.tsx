@@ -135,12 +135,12 @@ export default async function TutorProgressOverviewPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
+            className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
           >
-            <ArrowLeft className="h-4 w-4" /> Dashboard
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
           </Link>
-          <span className="font-bold text-gray-900 dark:text-white">Progress Reports</span>
-          <ThemeToggle />
+          <span className="min-w-0 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">Progress Reports</span>
+          <div className="shrink-0"><ThemeToggle /></div>
         </div>
       </header>
 
@@ -149,14 +149,14 @@ export default async function TutorProgressOverviewPage() {
           <p className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-[.16em] text-sky-900 dark:text-sky-300">
             <BarChart3 className="h-4 w-4" /> Tutor Analytics
           </p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">
+          <h1 className="mt-1 text-2xl font-black tracking-tight text-gray-900 dark:text-white sm:text-3xl">
             Classroom Progress Reports
           </h1>
           <p className="mt-1 text-sm text-gray-700 dark:text-slate-300">
             Consolidated progress across all your classrooms. Select any classroom to drill down into individual student results.
           </p>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Classrooms
@@ -169,7 +169,7 @@ export default async function TutorProgressOverviewPage() {
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">{totalStudents}</p>
             </div>
-            <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+            <div className="col-span-2 rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60 sm:col-span-1">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Avg Quiz Score ({totalAttempts} attempts)
               </p>
@@ -217,7 +217,7 @@ export default async function TutorProgressOverviewPage() {
                       </span>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition group-hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition group-hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200 dark:group-hover:bg-teal-400/20 dark:group-hover:text-teal-100">
                     View student breakdown <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
                   </span>
                 </div>

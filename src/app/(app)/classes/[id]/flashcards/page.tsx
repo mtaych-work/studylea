@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { ModuleShell } from "@/components/ModuleShell";
 import FlashCardPlayer, { type FlashCardDeckOption } from "@/components/FlashCardPlayer";
+import CoinBadge from "@/components/CoinBadge";
 import { parseBankQuestions } from "@/lib/quiz-serialization";
 import type { QuizQuestion } from "@/lib/quiz-types";
 
@@ -24,7 +25,13 @@ export default async function ModuleFlashCardsPage({ params }: { params: { id: s
     where: { classroomId: params.id, userId: session.user.id, status: "ACTIVE" },
     select: {
       classroom: {
-        select: { id: true, name: true, subject: true },
+        select: {
+          id: true,
+          name: true,
+          subject: true,
+          leaderboardFlashCardCoins: true,
+          leaderboardFlashCardBatch: true,
+        },
       },
     },
   });
@@ -101,12 +108,18 @@ export default async function ModuleFlashCardsPage({ params }: { params: { id: s
   return (
     <ModuleShell classroom={{ ...classroom, flashCardsEnabled: true }} active="flashcards">
       <div className="mb-6">
-        <h1 className="text-3xl font-black tracking-tight text-navy dark:text-white">Flash Cards</h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-3xl font-black tracking-tight text-navy dark:text-white">Flash Cards</h1>
+          <CoinBadge
+            title="Earn Coins in Flash Cards"
+            description={`Earn ${classroom.leaderboardFlashCardCoins} coin${classroom.leaderboardFlashCardCoins === 1 ? "" : "s"} for every ${classroom.leaderboardFlashCardBatch} unique flash card${classroom.leaderboardFlashCardBatch === 1 ? "" : "s"} you answer correctly per day.`}
+          />
+        </div>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
           Select a flash card deck configured by your tutor to practice and test your recall.
         </p>
       </div>
-      <FlashCardPlayer decks={decks} />
+      <FlashCardPlayer decks={decks} classroomId={classroom.id} />
     </ModuleShell>
   );
 }

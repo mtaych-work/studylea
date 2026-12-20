@@ -117,12 +117,12 @@ export default async function AllFlashCardsPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
+            className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
           >
-            <ArrowLeft className="h-4 w-4" /> Dashboard
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
           </Link>
-          <span className="font-bold text-gray-900 dark:text-white">Flash Cards</span>
-          <ThemeToggle />
+          <span className="min-w-0 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">Flash Cards</span>
+          <div className="shrink-0"><ThemeToggle /></div>
         </div>
       </header>
 
