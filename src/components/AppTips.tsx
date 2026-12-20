@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 type Tip = { title: string; message: string; href: string; action: string };
 
 const learnerTips: Tip[] = [
-  { title: "Suggest a course", message: "Want to learn something new? Send the admin a course request and check its status in your profile.", href: "/course-request", action: "Request a course" },
   { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: "/paths", action: "Explore learning paths" },
   { title: "Take a quick brain break", message: "You can turn occasional quiz challenges on or off in your profile under Learning extras.", href: "/profile", action: "Manage brain breaks" },
   { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },

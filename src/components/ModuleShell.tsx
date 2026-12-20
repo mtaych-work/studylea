@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Layers, Route, School, Sparkles, Trophy, Users } from "lucide-react";
+import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Layers, Route, School, Trophy, Users } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import CoinBadge from "@/components/CoinBadge";
 
@@ -28,7 +28,6 @@ const MODULE_TABS: Array<{ key: ModuleSpaceKey; label: string; segment: string }
   { key: "paths", label: "Learning path", segment: "/paths" },
   { key: "saved", label: "Saved lessons", segment: "/saved" },
   { key: "activity", label: "My activity", segment: "/activity" },
-  { key: "course-request", label: "Suggest a course", segment: "/course-request" },
 ];
 
 /** Builds the href for one module space inside a specific module. */
@@ -204,14 +203,6 @@ export function ModuleSpacesCards({
       count: `${counts.completed} of ${counts.lessons} completed`,
       icon: Activity,
       style: "emerald",
-    },
-    {
-      href: moduleSpaceHref(classroomId, "course-request"),
-      title: "Suggest a course",
-      detail: "Request a new course related to this module.",
-      count: "Up to two requests every 24 hours",
-      icon: Sparkles,
-      style: "violet",
     },
   ];
 
