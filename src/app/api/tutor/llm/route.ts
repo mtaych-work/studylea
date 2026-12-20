@@ -11,6 +11,7 @@ import {
   getConfiguredTutorPrivateProviders,
   getSharedSystemProvidersForTutor,
   hiddenProviders,
+  hiddenTutorProviders,
   isSystemProviderSharedWithTutor,
   resolveTutorLLMConfig,
   safeListModelsForTutor,
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
 
   const isAdmin = session.user.role === "ADMIN";
-  const hidden = new Set(hiddenProviders());
+  const hidden = new Set(isAdmin ? hiddenProviders() : hiddenTutorProviders());
 
   try {
     const url = new URL(request.url);
@@ -152,7 +153,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
 
   const isAdmin = session.user.role === "ADMIN";
-  const hidden = new Set(hiddenProviders());
+  const hidden = new Set(isAdmin ? hiddenProviders() : hiddenTutorProviders());
 
   try {
     const body = await request.json();

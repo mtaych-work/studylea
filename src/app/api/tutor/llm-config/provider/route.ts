@@ -3,7 +3,7 @@ import { getActiveSession } from "@/lib/account-access";
 import { isProviderId } from "@/lib/llm-providers";
 import {
   clearTutorPrivateProviderKey,
-  hiddenProviders,
+  hiddenTutorProviders,
   saveTutorPrivateProviderSettings,
 } from "@/lib/tutor-llm";
 
@@ -23,7 +23,7 @@ export async function PUT(req: Request) {
     const baseUrl = typeof body.baseUrl === "string" ? body.baseUrl.trim() : undefined;
     const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : undefined;
 
-    if (!isProviderId(provider) || hiddenProviders().includes(provider)) {
+    if (!isProviderId(provider) || hiddenTutorProviders().includes(provider)) {
       return NextResponse.json({ error: "Choose a valid provider." }, { status: 400 });
     }
 
@@ -46,7 +46,7 @@ export async function DELETE(req: Request) {
   try {
     const url = new URL(req.url);
     const provider = url.searchParams.get("provider");
-    if (!isProviderId(provider) || hiddenProviders().includes(provider)) {
+    if (!isProviderId(provider) || hiddenTutorProviders().includes(provider)) {
       return NextResponse.json({ error: "Choose a valid provider." }, { status: 400 });
     }
 

@@ -50,6 +50,11 @@ export function hiddenProviders(): ProviderId[] {
   return isHostedDeployment() ? ["copilot"] : [];
 }
 
+/** GitHub Copilot is never available to tutors (neither private nor shared). */
+export function hiddenTutorProviders(): ProviderId[] {
+  return ["copilot"];
+}
+
 /* -------------------------------------------------------------------------- */
 /* Admin LLM Sharing helpers                                                  */
 /* -------------------------------------------------------------------------- */
@@ -135,7 +140,7 @@ export async function getSharedSystemProvidersForTutor(
   tutorUserId: string,
 ): Promise<SharedSystemProviderInfo[]> {
   const environment = settingsEnvironment();
-  const hidden = new Set(hiddenProviders());
+  const hidden = new Set(hiddenTutorProviders());
 
   const shares = await prisma.lLMProviderShare.findMany({
     where: {
@@ -302,7 +307,7 @@ export async function isTutorPrivateProviderConfigured(
 export async function getConfiguredTutorPrivateProviders(
   userId: string,
 ): Promise<ProviderState[]> {
-  const hidden = new Set(hiddenProviders());
+  const hidden = new Set(hiddenTutorProviders());
   const environment = settingsEnvironment();
   const rows = await prisma.tutorLLMProviderSettings.findMany({
     where: { userId, environment },

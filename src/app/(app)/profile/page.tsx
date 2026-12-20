@@ -198,6 +198,7 @@ export default function ProfilePage() {
           <div className="space-y-2">{mySubmissions.map((item) => <div key={item.id} className="flex flex-col gap-2 rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/[0.04] sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-bold text-gray-900 dark:text-white">{item.categoryName} <span className="font-normal text-gray-700 dark:text-gray-500">· {item.lessonCount} lessons</span></p><p className="mt-0.5 text-sm text-gray-700 dark:text-slate-400">{sourceDisplayName(item.sourceSummary)} · Submitted {new Date(item.createdAt).toLocaleDateString()}</p></div><span className={`w-fit rounded-full px-2.5 py-1 text-sm font-extrabold ${item.status === "PENDING" ? "bg-amber-200 text-amber-800 dark:bg-amber-300/10 dark:text-amber-200" : item.status === "APPROVED" ? "bg-emerald-200 text-emerald-800 dark:bg-emerald-300/10 dark:text-emerald-200" : "bg-rose-200 text-rose-800 dark:bg-rose-300/10 dark:text-rose-200"}`}>{item.status === "PENDING" ? "Awaiting admin review" : item.status === "APPROVED" ? "Approved" : "Not approved"}</span></div>)}</div>
         </section>}
 
+        {profile?.role !== "ADMIN" && (
         <section className="rounded-[2rem] border border-teal-400 bg-teal-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-9">
           <div className="mb-7"><p className="mb-2 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300"><Sparkles className="h-4 w-4" /> Shape your feed</p><h2 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">What are you curious about?</h2><p className="mt-2 max-w-2xl text-base leading-6 text-gray-600 dark:text-slate-300">Choose the topics that should guide your recommendations, or select Surprise me to explore the full lesson library at random.</p></div>
 
@@ -235,7 +236,9 @@ export default function ProfilePage() {
             </>
           )}
         </section>
+        )}
 
+        {profile?.role !== "ADMIN" && (
         <section className="mt-6 flex flex-col gap-5 rounded-[2rem] border border-violet-100 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div className="flex items-start gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-700 dark:bg-violet-300/15 dark:text-violet-200"><Sparkles className="h-5 w-5" /></span>
@@ -246,6 +249,7 @@ export default function ProfilePage() {
             {brainBreaksEnabled ? "On" : "Off"}
           </button>
         </section>
+        )}
 
         <section className="mt-6 rounded-[2rem] border border-sky-200 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -331,7 +335,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.4</dd>
+            <dd>0.1.5</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

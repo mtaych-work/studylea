@@ -8,6 +8,7 @@
  */
 
 export interface ContributionBlurbConfig {
+  voluntaryContributionEnabled: boolean;
   enabled: boolean;
   intervalDays: number;
   chance: number; // 0-100 percentage
@@ -26,18 +27,20 @@ export async function fetchContributionBlurbConfig(): Promise<ContributionBlurbC
     return await response.json();
   } catch {
     // Return defaults if fetch fails
-    return { enabled: true, intervalDays: 7, chance: 30 };
+    return { voluntaryContributionEnabled: false, enabled: true, intervalDays: 7, chance: 30 };
   }
 }
 
 /**
  * Checks if the blurb should be shown to the current user.
  * Returns true if:
- * - The feature is enabled
+ * - Voluntary contributions are enabled globally
+ * - The login blurb is enabled
  * - Random chance succeeds
  * - The user hasn't seen it within the interval period
  */
 export function shouldShowContributionBlurb(config: ContributionBlurbConfig): boolean {
+  if (!config.voluntaryContributionEnabled) return false;
   if (!config.enabled) return false;
   if (config.chance <= 0) return false;
   if (config.chance < 100 && Math.random() * 100 >= config.chance) return false;

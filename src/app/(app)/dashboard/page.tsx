@@ -12,7 +12,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
-import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, Palette, Route, School, Share2, ShieldCheck, Sparkles, Trash2, User, Users } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, Layers, Palette, Route, School, Share2, Sparkles, Trash2, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -42,6 +42,17 @@ export default async function DashboardPage() {
           include: {
             classroom: {
               include: {
+                flashCards: {
+                  where: {
+                    isActive: true,
+                    AND: [
+                      { OR: [{ availableFrom: null }, { availableFrom: { lte: new Date() } }] },
+                      { OR: [{ availableUntil: null }, { availableUntil: { gte: new Date() } }] },
+                    ],
+                    flashCardDeck: { status: "PUBLISHED" },
+                  },
+                  select: { id: true },
+                },
                 quizzes: {
                   where: {
                     isActive: true,
@@ -76,6 +87,7 @@ export default async function DashboardPage() {
   const isAdmin = session.user?.role === "ADMIN";
 
   const studentTotalQuizzes = studentClassrooms.reduce((sum, c) => sum + c.quizzes.length, 0);
+  const flashCardClassrooms = studentClassrooms.filter((c) => c.flashCards.length > 0);
   const studentQuizSpaces = [
     {
       href: studentClassrooms.length === 1 ? `/classes/${studentClassrooms[0].id}/quizzes` : "/classes",
@@ -85,6 +97,18 @@ export default async function DashboardPage() {
       icon: ClipboardList,
       style: "indigo",
     },
+    ...(flashCardClassrooms.length > 0
+      ? [
+          {
+            href: flashCardClassrooms.length === 1 ? `/classes/${flashCardClassrooms[0].id}/flashcards` : "/flashcards",
+            title: "Flash Cards",
+            detail: "Practice with flip cards drawn from your enabled classroom question banks.",
+            count: `${flashCardClassrooms.length} ${flashCardClassrooms.length === 1 ? "classroom" : "classrooms"} enabled`,
+            icon: Layers,
+            style: "sky",
+          },
+        ]
+      : []),
   ];
 
   const mySpaces = [
@@ -96,13 +120,13 @@ export default async function DashboardPage() {
 
   const adminSpaces = isAdmin
     ? [
-        { href: "/admin/classes", title: "Class Management", detail: "Create classes and manage each class's Student List: import, add, edit, remove, or re-assign students.", count: "Classes & students", icon: Users, style: "aqua" },
-        { href: "/admin/users", title: "User Management", detail: "Create accounts, edit user details, change passwords, and manage roles.", count: "Accounts & roles", icon: Users, style: "emerald" },
-        { href: "/admin/deletion-logs", title: "Deletion Records", detail: "Review account deletion records and remove selected ones.", count: "Audit records", icon: ClipboardList, style: "sky" },
-        { href: "/admin/builtin-designs", title: "Built-in Designs", detail: "Generate, regenerate, and delete the card header designs offered in the lesson editor.", count: "Header designs", icon: Palette, style: "rose" },
-        { href: "/admin/llm-config", title: "LLM Configuration", detail: "Set the provider, endpoint, model, and API key used for content generation.", count: "AI providers", icon: Bot, style: "violet" },
         { href: "/admin/settings", title: "Settings", detail: "Configure the login page contribution blurb, lesson sharing limits, and landing page URL.", count: "Platform settings", icon: Heart, style: "indigo" },
+        { href: "/admin/llm-config", title: "LLM Configuration", detail: "Set the provider, endpoint, model, and API key used for content generation.", count: "AI providers", icon: Bot, style: "violet" },
+        { href: "/admin/users", title: "User Management", detail: "Create accounts, edit user details, change passwords, and manage roles.", count: "Accounts & roles", icon: Users, style: "emerald" },
+        { href: "/admin/classes", title: "Class Management", detail: "Create classes and manage each class's Student List: import, add, edit, remove, or re-assign students.", count: "Classes & students", icon: Users, style: "aqua" },
+        { href: "/admin/builtin-designs", title: "Built-in Designs", detail: "Generate, regenerate, and delete the card header designs offered in the lesson editor.", count: "Header designs", icon: Palette, style: "rose" },
         { href: "/admin/shared-links", title: "Shared Links", detail: "See which lessons are shared and by whom, track view counts, and disable or enable links.", count: "Public share links", icon: Share2, style: "teal" },
+        { href: "/admin/deletion-logs", title: "Deletion Records", detail: "Review account deletion records and remove selected ones.", count: "Audit records", icon: ClipboardList, style: "sky" },
         { href: "/admin/trash", title: "Trash", detail: "Restore rejected draft lessons or delete them permanently. Trashed lessons are purged after a set period.", count: "Deleted drafts", icon: Trash2, style: "rose" },
       ]
     : isTutor
@@ -110,7 +134,7 @@ export default async function DashboardPage() {
           { href: "/tutor/classrooms/management", title: "Classroom Management", detail: "Manage your classrooms and student lists.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: School, style: "aqua" },
           { href: "/tutor/lessons", title: "Lesson Generation", detail: "Generate slides, code examples, and short lessons with AI, review and assign to classrooms.", count: "AI lesson studio", icon: Sparkles, style: "teal" },
           { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
-          { href: "/tutor/quizzes", title: "Quiz & Question Management", detail: "Manage question banks by module code, generate questions, and assign quizzes.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
+          { href: "/tutor/quizzes", title: "Question Banks, Quizzes and FlashCards", detail: "Manage question banks by module code, generate questions, and assign quizzes and flash cards.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
           { href: "/tutor/progress", title: "Progress Reports", detail: "View consolidated progress per classroom and drill down into individual student reports.", count: `${classroomCount} ${classroomCount === 1 ? "classroom" : "classrooms"}`, icon: BarChart3, style: "sky" },
           { href: "/tutor/llm-config", title: "LLM Configuration", detail: "Configure your private AI providers and choose between My Models and shared System Models.", count: "Private & shared LLMs", icon: Bot, style: "violet" },
         ]
@@ -133,7 +157,7 @@ export default async function DashboardPage() {
       <nav className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="Idealea home"><IdealeaBrand /></Link>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-4"><ThemeToggle />{isAdmin && <Link href="/admin" aria-label="Admin" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-teal-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-800 dark:border-white/10 dark:bg-white/5 dark:text-teal-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><ShieldCheck className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Admin</span></Link>}<Link href="/profile" aria-label="Profile" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><User className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Profile</span></Link></div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4"><ThemeToggle /><Link href="/profile" aria-label="Profile" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><User className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Profile</span></Link></div>
         </div>
       </nav>
 
@@ -150,24 +174,59 @@ export default async function DashboardPage() {
 
         {isStudent && (
           <div className="space-y-10">
-            <section aria-labelledby="quiz-spaces-heading">
+            <section aria-labelledby="my-classrooms-heading">
               <div className="mb-4">
-                <h2 id="quiz-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">Quiz Spaces</h2>
-                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Access assigned quizzes or run your own practice quiz.</p>
+                <h2 id="my-classrooms-heading" className="text-xl font-bold text-gray-900 dark:text-white">My Classrooms</h2>
+                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Select a classroom to access its lessons, quizzes, and flash cards.</p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {studentQuizSpaces.map(renderAreaCard)}
-              </div>
-            </section>
-
-            <section aria-labelledby="student-my-spaces-heading">
-              <div className="mb-4">
-                <h2 id="student-my-spaces-heading" className="text-xl font-bold text-gray-900 dark:text-white">My Spaces</h2>
-                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Explore lessons, learning paths, saved lessons, and your activity.</p>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {mySpaces.map(renderAreaCard)}
-              </div>
+              {studentClassrooms.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
+                  You have not been assigned to any classrooms yet. Please contact your tutor or administrator.
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {studentClassrooms.map((cls) => {
+                    const lessonCount = cls._count?.lessons ?? 0;
+                    const quizCount = cls.quizzes.length;
+                    return (
+                      <Link
+                        key={cls.id}
+                        href={`/classes/${cls.id}`}
+                        className="group flex min-h-36 items-start gap-4 rounded-2xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-5 shadow-sm transition hover:-translate-y-1 hover:border-teal-500 hover:shadow-lg dark:border-teal-300/20 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444] sm:p-6"
+                      >
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-200 text-teal-800 dark:bg-teal-300/15 dark:text-teal-200">
+                          <School className="h-6 w-6" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate text-lg font-extrabold text-gray-900 dark:text-white">{cls.name}</span>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-gray-700 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-400 dark:group-hover:text-teal-300" />
+                          </span>
+                          {cls.subject.trim() && (
+                            <span className="mt-0.5 block text-xs font-extrabold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                              {cls.subject}
+                            </span>
+                          )}
+                          {cls.description && (
+                            <span className="mt-1 block line-clamp-2 text-sm text-gray-700 dark:text-slate-300">
+                              {cls.description}
+                            </span>
+                          )}
+                          <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-gray-700 dark:text-slate-400">
+                            <span>{lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}</span>
+                            <span>{quizCount} {quizCount === 1 ? "quiz" : "quizzes"}</span>
+                            {cls.flashCards.length > 0 && (
+                              <span className="rounded-full bg-sky-200 px-2 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
+                                {cls.flashCards.length} flash {cls.flashCards.length === 1 ? "card" : "cards"}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           </div>
         )}

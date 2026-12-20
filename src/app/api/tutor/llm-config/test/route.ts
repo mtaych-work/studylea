@@ -3,7 +3,7 @@ import { getActiveSession } from "@/lib/account-access";
 import { listProviderModels, probeLLMModel, resolveProviderConnection } from "@/lib/llm";
 import { isProviderId } from "@/lib/llm-providers";
 import {
-  hiddenProviders,
+  hiddenTutorProviders,
   isSystemProviderSharedWithTutor,
   resolveTutorDraftConnection,
 } from "@/lib/tutor-llm";
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : undefined;
     const model = typeof body.model === "string" ? body.model.trim() : "";
 
-    if (!isProviderId(provider) || hiddenProviders().includes(provider)) {
+    if (!isProviderId(provider) || hiddenTutorProviders().includes(provider)) {
       return NextResponse.json({ error: "Choose a valid provider." }, { status: 400 });
     }
 

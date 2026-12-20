@@ -718,6 +718,8 @@ function ProviderSection({ onSaved }: { onSaved: () => void }) {
               <Plug className="w-4 h-4" />
             </button>
           </div>
+
+          <AdminLLMShareSection embeddedProvider={provider} />
         </form>
       )}
     </section>
@@ -739,8 +741,6 @@ export default function LLMConfigPage() {
         </div>
 
         <ProviderSection onSaved={() => setProviderVersion((version) => version + 1)} />
-
-        <AdminLLMShareSection />
 
         {(Object.keys(LLM_ROLES) as LLMRole[]).map((role) => (
           <LLMRoleForm key={`${role}-${providerVersion}`} role={role} title={LLM_ROLES[role].label} description={LLM_ROLES[role].description} />

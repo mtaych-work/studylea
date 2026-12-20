@@ -5,7 +5,7 @@ import {
   getSharedSystemProvidersForTutor,
   getTutorPrivateProviderStates,
   getTutorRoleAssignment,
-  hiddenProviders,
+  hiddenTutorProviders,
   saveTutorRoleAssignment,
   type TutorLLMSource,
 } from "@/lib/tutor-llm";
@@ -44,7 +44,7 @@ export async function GET(req: Request) {
     sharedSystemProviders,
     presets: PROVIDER_PRESETS,
     roles: LLM_ROLES,
-    hiddenProviders: hiddenProviders(),
+    hiddenProviders: hiddenTutorProviders(),
   });
 }
 
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     const model = typeof body.model === "string" ? body.model.trim() : "";
     const reviewModel = typeof body.reviewModel === "string" ? body.reviewModel.trim() : "";
 
-    if (!isProviderId(provider) || hiddenProviders().includes(provider)) {
+    if (!isProviderId(provider) || hiddenTutorProviders().includes(provider)) {
       return NextResponse.json({ error: "Choose a valid LLM provider." }, { status: 400 });
     }
     if (!model) {

@@ -16,7 +16,11 @@ type TutorOption = {
   email: string;
 };
 
-export default function AdminLLMShareSection() {
+export default function AdminLLMShareSection({
+  embeddedProvider,
+}: {
+  embeddedProvider?: ProviderId | null;
+}) {
   const [shares, setShares] = useState<ShareRow[]>([]);
   const [tutors, setTutors] = useState<TutorOption[]>([]);
   const [hidden, setHidden] = useState<ProviderId[]>([]);
@@ -29,7 +33,18 @@ export default function AdminLLMShareSection() {
 
   useEffect(() => {
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Sync automatically with the selected provider dropdown when embedded inside the Providers panel.
+  useEffect(() => {
+    if (!embeddedProvider) return;
+    setSelectedProvider(embeddedProvider);
+    setMessage(null);
+    const row = shares.find((s) => s.provider === embeddedProvider);
+    setIsShared(row?.isShared ?? false);
+    setRecipientIds(row?.recipientIds ?? []);
+  }, [embeddedProvider, shares]);
 
   async function load() {
     setLoading(true);
@@ -44,11 +59,13 @@ export default function AdminLLMShareSection() {
       setHidden(hiddenList);
       setShares(shareList);
       setTutors(data.tutors ?? []);
-      const first = shareList[0];
-      if (first) {
-        setSelectedProvider(first.provider);
-        setIsShared(first.isShared);
-        setRecipientIds(first.recipientIds);
+      const target = embeddedProvider
+        ? shareList.find((s) => s.provider === embeddedProvider)
+        : shareList[0];
+      if (target) {
+        setSelectedProvider(target.provider);
+        setIsShared(target.isShared);
+        setRecipientIds(target.recipientIds);
       }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Could not load sharing settings.", type: "error" });
@@ -72,7 +89,8 @@ export default function AdminLLMShareSection() {
   }
 
   async function save() {
-    if (!selectedProvider) return;
+    const targetProvider = embeddedProvider ?? selectedProvider;
+    if (!targetProvider) return;
     setSaving(true);
     setMessage(null);
     try {
@@ -80,7 +98,7 @@ export default function AdminLLMShareSection() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          provider: selectedProvider,
+          provider: targetProvider,
           isShared,
           recipientIds,
         }),
@@ -104,17 +122,26 @@ export default function AdminLLMShareSection() {
     }
   }
 
+  const activeProvider = embeddedProvider ?? selectedProvider;
   const visibleShares = shares.filter((s) => !hidden.includes(s.provider));
   const allTutorsSelected = tutors.length > 0 && tutors.every((t) => recipientIds.includes(t.id));
 
+  const wrapperClass = embeddedProvider
+    ? "mt-6 border-t border-gray-200 pt-5 dark:border-white/10"
+    : "rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800";
+
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
-      <div className="mb-2 flex items-center gap-2">
-        <Share2 className="h-5 w-5 text-teal-700 dark:text-teal-300" />
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Share System LLMs with Tutors</h2>
+    <div className={wrapperClass}>
+      <div className="mb-1.5 flex items-center gap-2">
+        <Share2 className="h-4 w-4 text-teal-700 dark:text-teal-300" />
+        <h3 className="text-base font-bold text-gray-900 dark:text-white">
+          Share with Tutors
+        </h3>
       </div>
-      <p className="mb-4 text-sm text-gray-600 dark:text-slate-300">
-        Toggle sharing for a configured provider and choose which tutors can select it under <strong>System Models</strong>. Unshared providers are hidden from tutors.
+      <p className="mb-4 text-xs text-gray-600 dark:text-slate-300">
+        Toggle sharing for{" "}
+        <strong>{activeProvider ? PROVIDER_PRESETS[activeProvider].label : "this provider"}</strong>{" "}
+        and select which tutors can use it under <strong>System Models</strong>. Unshared providers are hidden from tutors.
       </p>
 
       {message && (
@@ -134,30 +161,32 @@ export default function AdminLLMShareSection() {
         <p className="text-sm text-gray-600 dark:text-slate-400">Loading sharing settings…</p>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {visibleShares.map((row) => {
-              const active = row.provider === selectedProvider;
-              return (
-                <button
-                  key={row.provider}
-                  type="button"
-                  onClick={() => handleSelectProvider(row.provider)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? "border-teal-600 bg-teal-50 text-teal-900 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-200"
-                      : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300"
-                  }`}
-                >
-                  <span>{PROVIDER_PRESETS[row.provider].label}</span>
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      row.isShared && row.recipientIds.length > 0 ? "bg-emerald-500" : "bg-gray-300 dark:bg-slate-600"
+          {!embeddedProvider && (
+            <div className="flex flex-wrap gap-2">
+              {visibleShares.map((row) => {
+                const active = row.provider === selectedProvider;
+                return (
+                  <button
+                    key={row.provider}
+                    type="button"
+                    onClick={() => handleSelectProvider(row.provider)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "border-teal-600 bg-teal-50 text-teal-900 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-200"
+                        : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300"
                     }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
+                  >
+                    <span>{PROVIDER_PRESETS[row.provider].label}</span>
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        row.isShared && row.recipientIds.length > 0 ? "bg-emerald-500" : "bg-gray-300 dark:bg-slate-600"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-3 text-sm font-semibold text-gray-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
             <input
@@ -166,7 +195,7 @@ export default function AdminLLMShareSection() {
               onChange={(e) => setIsShared(e.target.checked)}
               className="h-4 w-4 rounded accent-teal-700"
             />
-            Share {selectedProvider ? PROVIDER_PRESETS[selectedProvider].label : "this LLM"} with selected tutors
+            Share {activeProvider ? PROVIDER_PRESETS[activeProvider].label : "this LLM"} with selected tutors
           </label>
 
           {tutors.length === 0 ? (
@@ -227,7 +256,7 @@ export default function AdminLLMShareSection() {
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={saving || !selectedProvider}
+              disabled={saving || !activeProvider}
               onClick={() => void save()}
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
             >
@@ -237,6 +266,6 @@ export default function AdminLLMShareSection() {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }
