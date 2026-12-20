@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import LessonRichText from "@/components/LessonRichText";
 import LessonSlideDeck from "@/components/LessonSlideDeck";
+import {
+  InteractiveFlashCardsWidget,
+  InteractiveQuickQuizWidget,
+  parseFlashCardsFromMarkdown,
+  parseQuickQuizFromMarkdown,
+} from "@/components/InteractiveLessonWidgets";
 import { parseLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
 
 function formatFileSize(bytes: number): string {
@@ -145,10 +151,16 @@ export function LessonPanelContent({ panel }: { panel: LessonPanel }) {
 
   if (panel.panelType === "markdown" || panel.panelType === "richtext") {
     const richTitle = panel.caption.trim() || (panel.panelType === "markdown" ? "Markdown Panel" : "Rich Text Panel");
+    const flashCards = parseFlashCardsFromMarkdown(panel.caption, panel.content);
+    const quizQuestions = !flashCards ? parseQuickQuizFromMarkdown(panel.caption, panel.content) : null;
     const isHtmlRich =
       panel.panelType === "richtext" && /<\/?(p|div|span|strong|em|b|i|u|h[1-6]|ul|ol|li|a|br|blockquote|code|pre)\b/i.test(panel.content);
 
-    const rendered = isHtmlRich ? (
+    const rendered = flashCards ? (
+      <InteractiveFlashCardsWidget cards={flashCards} />
+    ) : quizQuestions ? (
+      <InteractiveQuickQuizWidget questions={quizQuestions} />
+    ) : isHtmlRich ? (
       <div
         className="prose prose-slate max-w-none text-sm leading-relaxed dark:prose-invert"
         dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(panel.content) }}

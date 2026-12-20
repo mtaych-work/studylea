@@ -9,12 +9,12 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
-import { ArrowLeft, Brain, BookOpen, CheckCircle2, ClipboardCheck, Clock3, Target } from "lucide-react";
+import { ArrowLeft, Brain, BookOpen, CheckCircle2, ClipboardCheck, Clock3, Coins, Target } from "lucide-react";
 
 export default async function LearningActivityPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
-  const [history, completed, totalLessons, exploredCount, quizAttempts, challengesAnswered, challengesCorrect] = await Promise.all([
+  const [history, completed, totalLessons, exploredCount, quizAttempts, challengesAnswered, challengesCorrect, coinTransactions] = await Promise.all([
     prisma.progress.findMany({ where: { userId: session.user.id, lesson: { isPublished: true } }, include: { lesson: { include: { category: { select: { name: true } } } }, }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.progress.count({ where: { userId: session.user.id, completed: true, lesson: { isPublished: true } } }),
     prisma.lesson.count({ where: { isPublished: true } }),
@@ -22,8 +22,28 @@ export default async function LearningActivityPage() {
     prisma.quizAttempt.findMany({ where: { userId: session.user.id, lesson: { isPublished: true } }, select: { lessonId: true, score: true, totalQuestions: true, lesson: { select: { title: true, urlKey: true } } }, orderBy: { completedAt: "desc" } }),
     prisma.challengeAttempt.count({ where: { userId: session.user.id, OR: [{ brainBreakId: null }, { brainBreak: { lessonId: null } }, { brainBreak: { lesson: { isPublished: true } } }] } }),
     prisma.challengeAttempt.count({ where: { userId: session.user.id, correct: true, OR: [{ brainBreakId: null }, { brainBreak: { lessonId: null } }, { brainBreak: { lesson: { isPublished: true } } }] } }),
+    prisma.coinTransaction.findMany({ where: { userId: session.user.id }, include: { classroom: { select: { name: true } } }, orderBy: { createdAt: "desc" } }),
   ]);
   const percent = totalLessons ? Math.round((completed / totalLessons) * 100) : 0;
+
+  let totalCoins = 0;
+  let lessonCoinsEarned = 0;
+  let diyQuizCoinsEarned = 0;
+  let flashCardCoinsEarned = 0;
+  for (const tx of coinTransactions) {
+    totalCoins += tx.coins;
+    if (tx.source === "LESSON") lessonCoinsEarned += tx.coins;
+    else if (tx.source === "DIY_QUIZ") diyQuizCoinsEarned += tx.coins;
+    else if (tx.source === "FLASHCARD") flashCardCoinsEarned += tx.coins;
+  }
+  const coinSourceLabel = (source: string) =>
+    source === "LESSON"
+      ? "Lesson completed"
+      : source === "DIY_QUIZ"
+        ? "DIY practice quiz"
+        : source === "FLASHCARD"
+          ? "Flash cards"
+          : source;
 
   // One entry per quiz lesson with its best score; attempts are newest first, so ties keep the latest attempt.
   const quizBests = new Map<string, { title: string; urlKey: string; score: number; totalQuestions: number; attempts: number }>();
@@ -52,6 +72,49 @@ export default async function LearningActivityPage() {
           <div className="rounded-2xl border border-rose-400 bg-rose-200 p-5 dark:border-white/10 dark:bg-slate-800"><div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Brain className="h-4 w-4 text-rose-700 dark:text-rose-300"/>Challenges answered</div><p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{challengesAnswered}</p><p className="mt-1 text-sm text-gray-700 dark:text-slate-400">{challengesCorrect} correct</p></div>
           <div className="rounded-2xl border border-emerald-400 bg-emerald-200 p-5 dark:border-white/10 dark:bg-slate-800"><div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Target className="h-4 w-4 text-emerald-700 dark:text-emerald-300"/>Challenge accuracy</div><p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{accuracy}%</p></div>
         </div>
+        <section className="mb-8 rounded-3xl border border-amber-400 bg-amber-100 p-6 shadow-sm dark:border-amber-400/20 dark:bg-slate-800 sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2"><Coins className="h-5 w-5 text-amber-600 dark:text-amber-300"/><h2 className="text-xl font-black text-gray-900 dark:text-white">Coin collection status</h2></div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-200 px-3.5 py-1 text-sm font-black text-amber-950 dark:border-amber-400/40 dark:bg-amber-400/20 dark:text-amber-200">
+              <Coins className="h-4 w-4 text-amber-600 dark:text-amber-300" />
+              {totalCoins} {totalCoins === 1 ? "coin" : "coins"} total
+            </span>
+          </div>
+          <div className="mb-5 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Lessons</p>
+              <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{lessonCoinsEarned}</p>
+            </div>
+            <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From DIY Quizzes</p>
+              <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{diyQuizCoinsEarned}</p>
+            </div>
+            <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Flash Cards</p>
+              <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{flashCardCoinsEarned}</p>
+            </div>
+          </div>
+          {coinTransactions.length > 0 ? (
+            <div>
+              <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">Recent coin rewards</p>
+              <div className="divide-y divide-amber-300/60 dark:divide-white/10">
+                {coinTransactions.slice(0, 10).map((tx) => (
+                  <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-gray-900 dark:text-white">{coinSourceLabel(tx.source)}</span>
+                      <span className="ml-2 text-xs text-gray-600 dark:text-slate-400">{tx.classroom.name} · {new Date(tx.createdAt).toLocaleString()}</span>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-amber-300/80 px-2.5 py-0.5 text-xs font-black text-amber-950 dark:bg-amber-400/20 dark:text-amber-200">
+                      +{tx.coins} {tx.coins === 1 ? "coin" : "coins"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-gray-700 dark:bg-white/5 dark:text-slate-400">Complete lessons, DIY practice quizzes, or flash cards to start collecting coins.</p>
+          )}
+        </section>
         <section className="mb-8 rounded-3xl border border-violet-400 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8"><div className="mb-5 flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-violet-700 dark:text-violet-300"/><h2 className="text-xl font-black text-gray-900 dark:text-white">Quiz scores</h2></div>
           {quizList.length ? <div className="divide-y divide-gray-100 dark:divide-white/10">{quizList.map(([lessonId, quiz]) => <div key={lessonId} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"><div className="min-w-0"><p className="truncate font-semibold text-gray-900 dark:text-white"><Link className="underline underline-offset-2" href={`/lessons/${quiz.urlKey}`}>{quiz.title}</Link></p><p className="mt-1 text-sm text-gray-700 dark:text-slate-400">Best score · {quiz.attempts} {quiz.attempts === 1 ? "attempt" : "attempts"}</p></div><span className="shrink-0 rounded-full bg-violet-300 px-3 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{quiz.score}/{quiz.totalQuestions}</span></div>)}</div> : <p className="rounded-2xl bg-gray-50 p-6 text-center text-sm text-gray-700 dark:bg-white/5 dark:text-slate-400">Quiz scores will show here after you submit a lesson quiz.</p>}
         </section>

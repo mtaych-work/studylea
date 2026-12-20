@@ -244,8 +244,8 @@ export default function FlashCardsTab({
               key={deck.id}
               className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 sm:flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Layers className="h-4 w-4 text-teal-700 dark:text-teal-300" />
                     <h3 className="text-lg font-black text-navy dark:text-white">{deck.title}</h3>

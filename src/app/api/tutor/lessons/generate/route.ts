@@ -25,6 +25,20 @@ export type GeneratedShortLesson = {
   sections: { id: string; heading: string; body: string }[];
 };
 
+export type GeneratedFlashCard = {
+  id: string;
+  front: string;
+  back: string;
+};
+
+export type GeneratedQuizQuestion = {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+};
+
 function makeId(prefix: string, idx: number) {
   return `${prefix}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -138,9 +152,11 @@ export async function POST(request: Request) {
     const wantSlides = formats.includes("SLIDES");
     const wantCode = formats.includes("CODE_EXAMPLES");
     const wantShortLesson = formats.includes("SHORT_LESSON");
+    const wantFlashCards = formats.includes("FLASH_CARDS");
+    const wantQuiz = formats.includes("QUIZ");
 
     const systemPrompt =
-      "You are an expert curriculum designer for StudyLea. Return ONLY valid JSON with no markdown fences or extra commentary.";
+      "You are an expert curriculum designer for StudyLea. Return ONLY valid JSON with no markdown fences or extra commentary. Tightly integrate every generated resource with the provided existing lesson content and the tutor's instructions. Generate ONLY the requested resource types and leave unselected types empty (null or []).";
     const userPrompt = [
       `Topic: ${topic}`,
       `Subject: ${effectiveSubject}`,
@@ -153,11 +169,17 @@ export async function POST(request: Request) {
         ? '  "shortLesson": { "title": "string", "summary": "1-2 sentence summary", "sections": [{ "heading": "string", "body": "clear teaching paragraph" }] },'
         : '  "shortLesson": null,',
       wantSlides
-        ? `  "slides": [ /* ${slideCount} slides */ { "title": "string", "bulletPoints": ["point 1", "point 2", "point 3"], "speakerNotes": "string" } ],`
+        ? '  "slides": [ /* appropriate number of concise slides (typically 3-5) */ { "title": "string", "bulletPoints": ["point 1", "point 2", "point 3"], "speakerNotes": "string" } ],'
         : '  "slides": [],',
       wantCode
-        ? `  "codeExamples": [ /* ${codeExampleCount} examples */ { "title": "string", "language": "javascript", "code": "string", "explanation": "string" } ]`
-        : '  "codeExamples": []',
+        ? '  "codeExamples": [ /* appropriate number of practical examples (typically 1-3) */ { "title": "string", "language": "javascript", "code": "string", "explanation": "string" } ],'
+        : '  "codeExamples": [],',
+      wantFlashCards
+        ? '  "flashCards": [ /* 4-6 concise Q&A or term-definition cards */ { "front": "question or term", "back": "clear concise answer" } ],'
+        : '  "flashCards": [],',
+      wantQuiz
+        ? '  "quizQuestions": [ /* 3-5 multiple-choice quick-check questions */ { "prompt": "string", "options": ["A", "B", "C", "D"], "correctAnswer": 0, "explanation": "why this answer is correct" } ]'
+        : '  "quizQuestions": []',
       "}",
     ]
       .filter(Boolean)
@@ -178,6 +200,8 @@ export async function POST(request: Request) {
     let slides: GeneratedSlide[] = [];
     let codeExamples: GeneratedCodeExample[] = [];
     let shortLesson: GeneratedShortLesson | null = null;
+    let flashCards: GeneratedFlashCard[] = [];
+    let quizQuestions: GeneratedQuizQuestion[] = [];
 
     try {
       const llmReply = await callTutorLLM(
@@ -236,6 +260,40 @@ export async function POST(request: Request) {
               sections,
             };
           }
+        }
+
+        if (wantFlashCards && Array.isArray(parsed.flashCards)) {
+          flashCards = parsed.flashCards
+            .filter((fc): fc is Record<string, unknown> => Boolean(fc && typeof fc === "object"))
+            .map((fc, idx) => ({
+              id: makeId("fc", idx),
+              front: typeof fc.front === "string" ? fc.front.trim() : "",
+              back: typeof fc.back === "string" ? fc.back.trim() : "",
+            }))
+            .filter((fc) => fc.front.length > 0 && fc.back.length > 0);
+        }
+
+        if (wantQuiz && Array.isArray(parsed.quizQuestions)) {
+          quizQuestions = parsed.quizQuestions
+            .filter((q): q is Record<string, unknown> => Boolean(q && typeof q === "object"))
+            .map((q, idx) => {
+              const options = Array.isArray(q.options)
+                ? q.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 6)
+                : [];
+              const rawCorrect = Number(q.correctAnswer);
+              const correctAnswer =
+                Number.isInteger(rawCorrect) && rawCorrect >= 0 && rawCorrect < options.length
+                  ? rawCorrect
+                  : 0;
+              return {
+                id: makeId("quiz", idx),
+                prompt: typeof q.prompt === "string" ? q.prompt.trim() : "",
+                options,
+                correctAnswer,
+                explanation: typeof q.explanation === "string" ? q.explanation.trim() : "",
+              };
+            })
+            .filter((q) => q.prompt.length > 0 && q.options.length >= 2);
         }
       }
     } catch (err) {
@@ -296,6 +354,8 @@ export async function POST(request: Request) {
         shortLesson,
         slides,
         codeExamples,
+        flashCards,
+        quizQuestions,
       },
       usedLLM,
       warning,

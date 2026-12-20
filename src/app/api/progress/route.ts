@@ -1,6 +1,7 @@
 import { getActiveSession } from "@/lib/account-access";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { awardLessonCompletionCoins } from "@/lib/lesson-coins";
 
 export async function POST(req: Request) {
   const session = await getActiveSession();
@@ -22,7 +23,8 @@ export async function POST(req: Request) {
       create: { userId: session.user.id, lessonId, completed: true, completedAt: new Date() },
       update: { completed: true, completedAt: new Date() },
     });
-    return NextResponse.json({ progress });
+    const coinsEarned = await awardLessonCompletionCoins(session.user.id, lessonId);
+    return NextResponse.json({ progress, coinsEarned });
   } catch (error) {
     console.error("Save lesson progress error:", error);
     return NextResponse.json({ error: "Could not save lesson progress" }, { status: 500 });

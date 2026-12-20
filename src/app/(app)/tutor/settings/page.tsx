@@ -19,6 +19,7 @@ type SettingsState = {
   leaderboardFlashCardCoins: number;
   leaderboardFlashCardBatch: number;
   leaderboardDiyQuizCoins: number;
+  leaderboardLessonCoins: number;
 };
 
 export default function TutorSettingsPage() {
@@ -27,6 +28,7 @@ export default function TutorSettingsPage() {
     leaderboardFlashCardCoins: 10,
     leaderboardFlashCardBatch: 5,
     leaderboardDiyQuizCoins: 5,
+    leaderboardLessonCoins: 5,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -132,7 +134,7 @@ export default function TutorSettingsPage() {
                 </p>
               </div>
 
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
                   DIY Quiz Completion Coins
                   <input
@@ -183,11 +185,28 @@ export default function TutorSettingsPage() {
                     Number of coins awarded each time a student reaches the daily correct flash card target. Set to 0 to disable.
                   </span>
                 </label>
+
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
+                  Lesson Completion Coins
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={settings.leaderboardLessonCoins}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, leaderboardLessonCoins: Number(e.target.value) }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  />
+                  <span className="mt-1.5 block text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">
+                    Coins awarded the first time a student completes a lesson in your classroom. Set to 0 to disable.
+                  </span>
+                </label>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
                 <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-                  Current rule: <strong>{settings.leaderboardFlashCardCoins}</strong> coin{settings.leaderboardFlashCardCoins === 1 ? "" : "s"} per <strong>{settings.leaderboardFlashCardBatch}</strong> unique correct flash card{settings.leaderboardFlashCardBatch === 1 ? "" : "s"}/day · <strong>{settings.leaderboardDiyQuizCoins}</strong> coin{settings.leaderboardDiyQuizCoins === 1 ? "" : "s"} per completed DIY quiz
+                  Current rule: <strong>{settings.leaderboardDiyQuizCoins}</strong> coin{settings.leaderboardDiyQuizCoins === 1 ? "" : "s"} / DIY quiz · <strong>{settings.leaderboardFlashCardCoins}</strong> coin{settings.leaderboardFlashCardCoins === 1 ? "" : "s"} per <strong>{settings.leaderboardFlashCardBatch}</strong> correct card{settings.leaderboardFlashCardBatch === 1 ? "" : "s"}/day · <strong>{settings.leaderboardLessonCoins}</strong> coin{settings.leaderboardLessonCoins === 1 ? "" : "s"} / lesson
                 </p>
                 <button
                   type="submit"

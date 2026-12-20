@@ -64,6 +64,7 @@ type Props = {
   initialLesson: InitialLesson;
   classrooms: ClassroomOption[];
   categories: CategoryOption[];
+  mode?: "edit" | "create";
 };
 
 const STARTER_HTML = `<div style="font-family: system-ui, sans-serif; padding: 16px;">
@@ -148,8 +149,9 @@ function RichTextWysiwygEditor({
   );
 }
 
-export default function TutorLessonEditPage({ initialLesson, classrooms, categories }: Props) {
+export default function TutorLessonEditPage({ initialLesson, classrooms, categories, mode = "edit" }: Props) {
   const router = useRouter();
+  const isCreateMode = mode === "create";
   const [title, setTitle] = useState(initialLesson.title);
   const [subject, setSubject] = useState(initialLesson.subject);
   const [summary, setSummary] = useState(initialLesson.summary);
@@ -169,16 +171,18 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
 
   // Additional AI resource generation state
   const [showGenPanel, setShowGenPanel] = useState(false);
-  const [genFormats, setGenFormats] = useState<string[]>(["SHORT_LESSON", "SLIDES", "CODE_EXAMPLES"]);
+  const ALL_GEN_FORMATS = ["SHORT_LESSON", "SLIDES", "CODE_EXAMPLES", "FLASH_CARDS", "QUIZ"];
+  const [genAllFormats, setGenAllFormats] = useState(true);
+  const [genFormats, setGenFormats] = useState<string[]>([]);
   const [genPrompt, setGenPrompt] = useState("");
   const [genSupplied, setGenSupplied] = useState("");
   const [genFiles, setGenFiles] = useState<File[]>([]);
-  const [genSlideCount, setGenSlideCount] = useState(3);
-  const [genCodeCount, setGenCodeCount] = useState(2);
 
   const [genDraftLesson, setGenDraftLesson] = useState<GeneratedShortLesson | null>(null);
   const [genDraftSlides, setGenDraftSlides] = useState<GeneratedSlide[]>([]);
   const [genDraftCode, setGenDraftCode] = useState<GeneratedCodeExample[]>([]);
+  const [genDraftFlashCards, setGenDraftFlashCards] = useState<Array<{ id: string; front: string; back: string }>>([]);
+  const [genDraftQuiz, setGenDraftQuiz] = useState<Array<{ id: string; prompt: string; options: string[]; correctAnswer: number; explanation: string }>>([]);
   const [hasGenDraft, setHasGenDraft] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -186,10 +190,21 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  function selectAllGenFormats() {
+    setGenAllFormats(true);
+    setGenFormats([]);
+  }
+
   function toggleGenFormat(fmt: string) {
-    setGenFormats((curr) =>
-      curr.includes(fmt) ? (curr.length > 1 ? curr.filter((f) => f !== fmt) : curr) : [...curr, fmt],
-    );
+    setGenAllFormats(false);
+    setGenFormats((curr) => {
+      const next = curr.includes(fmt) ? curr.filter((f) => f !== fmt) : [...curr, fmt];
+      if (next.length === 0) {
+        setGenAllFormats(true);
+        return [];
+      }
+      return next;
+    });
   }
 
   function addPanel(panelType: LessonPanelType) {
@@ -295,22 +310,30 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/tutor/lessons/${initialLesson.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          subject: subject.trim(),
-          summary: summary.trim(),
-          difficulty,
-          isPublished,
-          classroomIds,
-          slides,
-          panels,
-        }),
-      });
+      const response = await fetch(
+        isCreateMode ? "/api/tutor/lessons" : `/api/tutor/lessons/${initialLesson.id}`,
+        {
+          method: isCreateMode ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title.trim(),
+            subject: subject.trim(),
+            summary: summary.trim(),
+            difficulty,
+            isPublished: isCreateMode ? classroomIds.length > 0 : isPublished,
+            classroomIds,
+            slides,
+            panels,
+          }),
+        },
+      );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save lesson.");
+      if (isCreateMode && data.lesson?.id) {
+        router.push(`/tutor/lessons/${data.lesson.id}/edit`);
+        router.refresh();
+        return;
+      }
       setNotice("Lesson panels and changes saved.");
       router.refresh();
     } catch (err) {
@@ -327,10 +350,11 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
     setNotice("");
     try {
       const existingText = panels
-        .filter((p) => p.panelType === "richtext")
-        .map((p) => p.content)
+        .filter((p) => p.panelType === "richtext" || p.panelType === "markdown" || p.panelType === "html")
+        .map((p) => (p.caption?.trim() ? `[${p.caption.trim()}]\n${p.content}` : p.content))
+        .filter((t) => t.trim().length > 0)
         .join("\n\n")
-        .slice(0, 4000);
+        .slice(0, 8000);
 
       const formData = new FormData();
       formData.append("topic", title.trim() || subject.trim() || "Lesson");
@@ -338,9 +362,8 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
       formData.append("difficulty", difficulty);
       formData.append("instructions", genPrompt || `Generate additional resources expanding on "${title.trim()}".`);
       formData.append("suppliedMaterials", [existingText, genSupplied].filter(Boolean).join("\n\n"));
-      formData.append("formats", JSON.stringify(genFormats));
-      formData.append("slideCount", String(genSlideCount));
-      formData.append("codeExampleCount", String(genCodeCount));
+      const effectiveFormats = genAllFormats || genFormats.length === 0 ? ALL_GEN_FORMATS : genFormats;
+      formData.append("formats", JSON.stringify(effectiveFormats));
       for (const f of genFiles) {
         formData.append("files", f);
       }
@@ -356,6 +379,8 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
       setGenDraftLesson(gen.shortLesson ?? null);
       setGenDraftSlides(Array.isArray(gen.slides) ? gen.slides : []);
       setGenDraftCode(Array.isArray(gen.codeExamples) ? gen.codeExamples : []);
+      setGenDraftFlashCards(Array.isArray(gen.flashCards) ? gen.flashCards : []);
+      setGenDraftQuiz(Array.isArray(gen.quizQuestions) ? gen.quizQuestions : []);
       setHasGenDraft(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate additional resources.");
@@ -399,6 +424,35 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
       });
     }
 
+    if (genDraftFlashCards.length > 0) {
+      const md = genDraftFlashCards
+        .map((fc, idx) => `**Card ${idx + 1}:** ${fc.front}\n\n- **Answer:** ${fc.back}`)
+        .join("\n\n---\n\n");
+      newPanels.push({
+        id: `gen-fc-${Date.now()}`,
+        panelType: "markdown",
+        caption: `Flash Cards (${genDraftFlashCards.length})`,
+        content: md,
+      });
+    }
+
+    if (genDraftQuiz.length > 0) {
+      const md = genDraftQuiz
+        .map((q, idx) => {
+          const opts = q.options
+            .map((o, i) => `- ${i === q.correctAnswer ? `**${o} (Correct)**` : o}`)
+            .join("\n");
+          return `**Q${idx + 1}. ${q.prompt}**\n\n${opts}${q.explanation ? `\n\n*Explanation:* ${q.explanation}` : ""}`;
+        })
+        .join("\n\n---\n\n");
+      newPanels.push({
+        id: `gen-quiz-${Date.now()}`,
+        panelType: "markdown",
+        caption: `Quick Quiz (${genDraftQuiz.length})`,
+        content: md,
+      });
+    }
+
     if (newPanels.length > 0) {
       setPanels((curr) => [...curr, ...newPanels]);
     }
@@ -419,6 +473,8 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
     setGenDraftLesson(null);
     setGenDraftSlides([]);
     setGenDraftCode([]);
+    setGenDraftFlashCards([]);
+    setGenDraftQuiz([]);
     setShowGenPanel(false);
     setNotice("Generated resources appended as panels/slides below. Click Save changes to persist.");
   }
@@ -483,7 +539,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
               <div>
                 <h2 className="text-lg font-black text-navy dark:text-white">Generate Additional Resources with AI</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Generate extra sections, slides, or code examples to append as panels to this lesson.
+                  Generate extra sections, slides, code examples, flash cards, or quiz questions to append as panels to this lesson.
                 </p>
               </div>
               <button type="button" onClick={() => setShowGenPanel(false)} aria-label="Close generator"><X className="h-5 w-5" /></button>
@@ -491,12 +547,25 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
 
             <form onSubmit={handleGenerateAdditional} className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={selectAllGenFormats}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    genAllFormats
+                      ? "border-teal-700 bg-teal-700 text-white"
+                      : "border-slate-300 bg-white text-slate-700 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                  }`}
+                >
+                  All
+                </button>
                 {[
                   { key: "SHORT_LESSON", label: "Lesson Sections" },
                   { key: "SLIDES", label: "Slides" },
                   { key: "CODE_EXAMPLES", label: "Code Examples" },
+                  { key: "FLASH_CARDS", label: "Flash Cards" },
+                  { key: "QUIZ", label: "Quiz" },
                 ].map((item) => {
-                  const active = genFormats.includes(item.key);
+                  const active = !genAllFormats && genFormats.includes(item.key);
                   return (
                     <button
                       key={item.key}
@@ -512,32 +581,6 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                     </button>
                   );
                 })}
-                {genFormats.includes("SLIDES") && (
-                  <label className="ml-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Slides:
-                    <input
-                      type="number"
-                      min={1}
-                      max={10}
-                      value={genSlideCount}
-                      onChange={(e) => setGenSlideCount(Math.max(1, Math.min(10, Number(e.target.value) || 3)))}
-                      className="w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                    />
-                  </label>
-                )}
-                {genFormats.includes("CODE_EXAMPLES") && (
-                  <label className="ml-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Code examples:
-                    <input
-                      type="number"
-                      min={1}
-                      max={6}
-                      value={genCodeCount}
-                      onChange={(e) => setGenCodeCount(Math.max(1, Math.min(6, Number(e.target.value) || 2)))}
-                      className="w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                    />
-                  </label>
-                )}
               </div>
 
               <textarea
@@ -632,6 +675,39 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                     ))}
                   </div>
                 )}
+
+                {genDraftFlashCards.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Flash Cards ({genDraftFlashCards.length})</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {genDraftFlashCards.map((fc) => (
+                        <div key={fc.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-white/10 dark:bg-slate-900">
+                          <p className="font-bold text-navy dark:text-white">Q: {fc.front}</p>
+                          <p className="mt-1 text-slate-600 dark:text-slate-300">A: {fc.back}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {genDraftQuiz.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Quiz Questions ({genDraftQuiz.length})</p>
+                    {genDraftQuiz.map((q, idx) => (
+                      <div key={q.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-white/10 dark:bg-slate-900">
+                        <p className="font-bold text-navy dark:text-white">{idx + 1}. {q.prompt}</p>
+                        <ul className="mt-1 list-disc pl-4 text-slate-600 dark:text-slate-300">
+                          {q.options.map((opt, i) => (
+                            <li key={i} className={i === q.correctAnswer ? "font-bold text-emerald-700 dark:text-emerald-300" : ""}>
+                              {opt}{i === q.correctAnswer ? " (Correct)" : ""}
+                            </li>
+                          ))}
+                        </ul>
+                        {q.explanation && <p className="mt-1 italic text-slate-500 dark:text-slate-400">{q.explanation}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -675,6 +751,29 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
             Summary
             <input maxLength={500} value={summary} onChange={(e) => setSummary(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
           </label>
+
+          <div>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Assign to Classroom(s)</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {classrooms.map((c) => {
+                const checked = classroomIds.includes(c.id);
+                return (
+                  <label key={c.id} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold dark:border-white/10 dark:bg-slate-900">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setClassroomIds((curr) =>
+                          checked ? curr.filter((x) => x !== c.id) : [...curr, c.id],
+                        )
+                      }
+                    />
+                    <span>{c.name} ({c.subject})</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Lesson Panels Editor */}
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03] sm:p-5">
@@ -993,99 +1092,6 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                 })}
               </div>
             )}
-          </div>
-
-          {/* Presentation Slides Editor */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-bold text-slate-800 dark:text-white">Presentation Slides ({slides.length})</p>
-              <div className="flex flex-wrap gap-2">
-                {slides.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => void downloadLessonSlidesPptx(title.trim() || "Lesson Slides", slides)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-teal-700 bg-white px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-900 dark:text-teal-200"
-                  >
-                    <Download className="h-3.5 w-3.5" /> Download .pptx
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlides((curr) => [
-                      ...curr,
-                      { id: `slide_${Date.now()}`, title: `Slide ${curr.length + 1}`, bulletPoints: ["Key point"], speakerNotes: "" },
-                    ])
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add slide
-                </button>
-              </div>
-            </div>
-
-            {slides.map((slide, idx) => (
-              <div key={slide.id ?? idx} className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
-                <div className="flex items-center justify-between gap-2">
-                  <input
-                    value={slide.title}
-                    onChange={(e) =>
-                      setSlides((curr) => curr.map((s, i) => (i === idx ? { ...s, title: e.target.value } : s)))
-                    }
-                    className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setSlides((curr) => curr.filter((_, i) => i !== idx))}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Remove
-                  </button>
-                </div>
-                <textarea
-                  rows={2}
-                  value={slide.bulletPoints.join("\n")}
-                  onChange={(e) =>
-                    setSlides((curr) =>
-                      curr.map((s, i) => (i === idx ? { ...s, bulletPoints: e.target.value.split("\n") } : s)),
-                    )
-                  }
-                  placeholder="One bullet point per line"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                />
-                <input
-                  value={slide.speakerNotes ?? ""}
-                  onChange={(e) =>
-                    setSlides((curr) => curr.map((s, i) => (i === idx ? { ...s, speakerNotes: e.target.value } : s)))
-                  }
-                  placeholder="Speaker notes (optional)"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-            ))}
-          </div>
-
-          <div>
-            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Assign to Classroom(s)</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {classrooms.map((c) => {
-                const checked = classroomIds.includes(c.id);
-                return (
-                  <label key={c.id} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold dark:border-white/10 dark:bg-slate-900">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setClassroomIds((curr) =>
-                          checked ? curr.filter((x) => x !== c.id) : [...curr, c.id],
-                        )
-                      }
-                    />
-                    <span>{c.name} ({c.subject})</span>
-                  </label>
-                );
-              })}
-            </div>
           </div>
 
           <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">

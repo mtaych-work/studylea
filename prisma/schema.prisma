@@ -64,6 +64,7 @@ model Classroom {
   leaderboardFlashCardCoins     Int     @default(10) // X coins awarded per Y unique correct flash cards in a day
   leaderboardFlashCardBatch     Int     @default(5)  // Y unique correct flash cards required per coin reward
   leaderboardDiyQuizCoins       Int     @default(5)  // Z coins awarded each time a student completes a DIY quiz
+  leaderboardLessonCoins        Int     @default(5)  // Coins awarded the first time a student completes a lesson
   createdAt                     DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -182,6 +183,9 @@ model Question {
   language         String?
   diagramSvg       String?
   diagramCaption   String?
+  imageUrl         String?
+  imageCaption     String?
+  optionImages     Json?
   explanation      String?
   sortOrder        Int          @default(0)
   createdAt        DateTime     @default(now())

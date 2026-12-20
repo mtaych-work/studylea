@@ -350,7 +350,7 @@ export async function generateQuizQuestionsWithLLM(
     "Each object MUST include: type, topic, prompt, and the fields for its type:",
     '- "MCQ_SINGLE": { "type":"MCQ_SINGLE", "topic": string, "prompt": string, "options": [4 strings], "correctAnswer": number (0-based index) }',
     '- "MCQ_MULTI": { "type":"MCQ_MULTI", "topic": string, "prompt": string, "options": [4 strings], "correctAnswers": number[] (2+ 0-based indices) }',
-    '- "FILL_BLANK": { "type":"FILL_BLANK", "topic": string, "prompt": string (use ___ for each blank), "blanks": string[] (exact expected answer for each blank in order), "acceptedKeywords": string[] (synonyms, alternate valid spellings, or equivalent answers accepted for grading; use [] only if no alternatives apply) }',
+    '- "FILL_BLANK": { "type":"FILL_BLANK", "topic": string, "prompt": string (use ___ for each blank), "blanks": string[] (exact expected answer for each blank in order), "acceptedKeywords": string[] (accepted alternatives — comma-separated per blank for multi-blank questions, or flat array for single-blank; synonyms, alternate valid spellings, or equivalent answers accepted for grading) }',
     '- "MATCHING": { "type":"MATCHING", "topic": string, "prompt": string, "pairs": [{ "left": string, "right": string }, ...] (3-5 pairs) }',
     '- "SHORT_ANSWER": { "type":"SHORT_ANSWER", "topic": string, "prompt": string, "expectedAnswer": string, "acceptedKeywords": string[] }',
     '- "CODE_REVIEW": { "type":"CODE_REVIEW", "topic": string, "prompt": string, "code": string, "language": string, "options": [4 strings], "correctAnswer": number } (or "expectedAnswer" + "acceptedKeywords" for tracing output)',
@@ -361,7 +361,7 @@ export async function generateQuizQuestionsWithLLM(
           'VISUALS (selective only): Only when a diagram genuinely helps answer the question (e.g. trees/BSTs, linked lists, graphs, stacks/queues, sorting passes, flowcharts, state machines, memory/pointer layouts), add "needsVisual": true and "visualSpec": string (exact nodes, edges, labels, and layout). Do NOT set needsVisual for definitions, Big-O recalls, syntax MCQs, or code-tracing questions.',
         ]
       : []),
-    'Optionally include "explanation": string.',
+    'REQUIRED: Include a clear, detailed "explanation": string explaining why the correct answer is right (and briefly why wrong options are wrong when applicable).',
   ].join("\n");
 
   const buildUserPrompt = (needed: number, quotaText: string, avoidPrompts: string[]) =>
@@ -460,9 +460,13 @@ export async function generateQuizQuestionsWithLLM(
           allocated += diff;
         }
       }
-      const topUpQuota = allocated === remaining && missingParts.length > 0
-        ? missingParts.join(", ")
-        : `${remaining} across ${formats.join(", ")}`;
+      const missingFormatNames = formats.filter((fmt) => (haveCounts.get(fmt) ?? 0) === 0);
+      const topUpQuota =
+        missingParts.length > 0 && allocated > 0
+          ? missingParts.join(", ")
+          : missingFormatNames.length > 0
+            ? `prioritize missing format(s): ${missingFormatNames.join(", ")} (total ${remaining})`
+            : `${remaining} across ${formats.join(", ")}`;
 
       const secondResponse = await invokeTextLLM(
         systemPrompt,

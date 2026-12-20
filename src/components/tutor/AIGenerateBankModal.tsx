@@ -424,7 +424,7 @@ export default function AIGenerateBankModal({
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">Cancel</button>
               <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
-                <Sparkles className="h-4 w-4" /> {busy ? "Generating…" : "Generate for review"}
+                <Sparkles className="h-4 w-4" /> {busy ? "Generating…" : "Generate Question(s)"}
               </button>
             </div>
           </form>

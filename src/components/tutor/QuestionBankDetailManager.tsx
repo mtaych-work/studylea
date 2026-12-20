@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, Copy, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Copy, Download, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
@@ -139,9 +139,17 @@ export default function QuestionBankDetailManager({
   }, [initialBank.id]);
 
   const availableTopics = useMemo(() => {
-    const topics = new Set(questions.map((q) => q.topic.trim() || "General"));
+    const topics = new Set<string>(["General"]);
+    for (const q of questions) {
+      const t = q.topic.trim();
+      if (t) topics.add(t);
+    }
     if (topicFilter !== "ALL") topics.add(topicFilter);
-    return Array.from(topics).sort((a, b) => a.localeCompare(b));
+    return Array.from(topics).sort((a, b) => {
+      if (a === "General") return -1;
+      if (b === "General") return 1;
+      return a.localeCompare(b);
+    });
   }, [questions, topicFilter]);
 
   const displayedQuestions = useMemo(() => {
@@ -412,15 +420,15 @@ export default function QuestionBankDetailManager({
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <section className="rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300 sm:text-sm">
                 {moduleCode || "Module"} · {activeCount}/{questions.length} active
               </p>
-              <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">{name}</h1>
+              <h1 className="mt-1 break-words text-2xl font-black tracking-tight text-gray-900 dark:text-white sm:text-3xl">{name}</h1>
               {description && <p className="mt-1 text-sm text-gray-700 dark:text-slate-300">{description}</p>}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
               <button
                 type="button"
                 disabled={questions.length === 0}
@@ -428,31 +436,32 @@ export default function QuestionBankDetailManager({
                   setPreviewTitle(`[${moduleCode}] ${name}`);
                   setPreviewQuestions(questions);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
-                <Eye className="h-4 w-4" /> Preview all
+                <Eye className="h-4 w-4 shrink-0" /> Preview all
               </button>
-              <Link
-                href={`/tutor/question-banks/ai?bankId=${initialBank.id}`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
+              <a
+                href={`/api/tutor/question-banks/${initialBank.id}/export`}
+                download
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
-                <Sparkles className="h-4 w-4" /> Question Management with AI
-              </Link>
+                <Download className="h-4 w-4 shrink-0" /> Export JSON
+              </a>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void saveChanges()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
               >
-                <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save changes"}
+                <Save className="h-4 w-4 shrink-0" /> {busy ? "Saving…" : "Save changes"}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void deleteBank()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:bg-slate-800 dark:text-red-300"
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-red-200 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:bg-slate-800 dark:text-red-300"
               >
-                <Trash2 className="h-4 w-4" /> Delete bank
+                <Trash2 className="h-4 w-4 shrink-0" /> Delete bank
               </button>
             </div>
           </div>
@@ -564,50 +573,44 @@ export default function QuestionBankDetailManager({
           )}
         </section>
 
-        {/* Question Management Section */}
-        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+        {/* Standalone Add New Question Panel (directly after Classroom Assignments) */}
+        <section className="space-y-4 rounded-3xl border border-teal-300/80 bg-white p-6 shadow-sm dark:border-teal-400/25 dark:bg-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-navy dark:text-white">Questions ({questions.length})</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Add, edit, delete, activate/deactivate, or preview individual questions.</p>
+              <h2 className="text-lg font-black text-navy dark:text-white">Add New Question</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Manually create a question (with optional image, code snippet, or diagram) and add it to this bank.
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setError("");
-                setShowAddPanel((open) => !open);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
-            >
-              {showAddPanel ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              {showAddPanel ? "Close add panel" : "Add question"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/tutor/question-banks/ai?bankId=${initialBank.id}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 bg-white px-4 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-900 dark:text-teal-200"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Question Generation with AI
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setShowAddPanel((open) => !open);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+              >
+                {showAddPanel ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {showAddPanel ? "Close add panel" : "Add question"}
+              </button>
+            </div>
           </div>
 
-          {/* Dedicated Add New Question Panel */}
           {showAddPanel && (
-            <div className="space-y-4 rounded-2xl border-2 border-teal-300/70 bg-teal-50/40 p-5 dark:border-teal-400/30 dark:bg-teal-950/20">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-black text-navy dark:text-white">Add New Question</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Choose the format, topic, prompt, and answers below, preview it, then add it to this bank.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddPanel(false)}
-                  aria-label="Close add new question panel"
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+            <div className="space-y-4 rounded-2xl border-2 border-teal-300/70 bg-teal-50/40 p-4 dark:border-teal-400/30 dark:bg-teal-950/20 sm:p-5">
               <QuizQuestionEditor
                 question={newQuestionDraft}
                 index={0}
                 titleOverride="New Question"
                 canDelete={false}
+                hideStatusBadge
                 topicSuggestions={availableTopics}
                 onChange={setNewQuestionDraft}
                 onDelete={() => undefined}
@@ -641,6 +644,14 @@ export default function QuestionBankDetailManager({
               </div>
             </div>
           )}
+        </section>
+
+        {/* Question Management Section */}
+        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
+          <div>
+            <h2 className="text-lg font-black text-navy dark:text-white">Questions ({questions.length})</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Edit, delete, activate/deactivate, copy/move, or preview individual questions.</p>
+          </div>
 
           {/* Sort & Filter Controls */}
           <div className="grid gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-5 dark:border-white/10 dark:bg-white/[0.03]">
@@ -786,36 +797,21 @@ export default function QuestionBankDetailManager({
               {displayedQuestions.map(({ question, originalIndex }) => {
                 const isSelected = selectedIds.includes(question.id);
                 return (
-                  <div
+                  <QuizQuestionEditor
                     key={question.id}
-                    className={`rounded-2xl transition ${isSelected ? "ring-2 ring-teal-500/70" : ""}`}
-                  >
-                    {otherBanks.length > 0 && (
-                      <div className="mb-1.5 flex items-center justify-between px-1">
-                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleSelectQuestion(question.id)}
-                            className="h-4 w-4 rounded accent-teal-700"
-                          />
-                          <span>Select Question {originalIndex + 1} to copy / move</span>
-                        </label>
-                      </div>
-                    )}
-                    <QuizQuestionEditor
-                      question={question}
-                      index={originalIndex}
-                      canDelete
-                      topicSuggestions={availableTopics}
-                      onPreview={() => {
-                        setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
-                        setPreviewQuestions([question]);
-                      }}
-                      onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
-                      onDelete={() => handleDeleteQuestion(originalIndex)}
-                    />
-                  </div>
+                    question={question}
+                    index={originalIndex}
+                    canDelete
+                    topicSuggestions={availableTopics}
+                    selected={otherBanks.length > 0 ? isSelected : undefined}
+                    onToggleSelect={otherBanks.length > 0 ? () => toggleSelectQuestion(question.id) : undefined}
+                    onPreview={() => {
+                      setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
+                      setPreviewQuestions([question]);
+                    }}
+                    onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
+                    onDelete={() => handleDeleteQuestion(originalIndex)}
+                  />
                 );
               })}
             </div>

@@ -26,6 +26,7 @@ import {
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
 
 export type FlashCardDeckOption = {
@@ -429,7 +430,7 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
         >
           {/* FRONT FACE */}
           <div
-            className={`space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-md [backface-visibility:hidden] dark:border-white/10 dark:bg-slate-800 sm:p-8 ${
+            className={`min-w-0 space-y-4 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-md [backface-visibility:hidden] dark:border-white/10 dark:bg-slate-800 sm:p-8 ${
               isFlipped ? "pointer-events-none absolute inset-0 overflow-hidden opacity-0" : ""
             }`}
           >
@@ -453,6 +454,12 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                   caption={currentCard.diagramCaption}
                 />
               )}
+              {currentCard.imageUrl && (
+                <QuestionImageBlock
+                  src={currentCard.imageUrl}
+                  caption={currentCard.imageCaption}
+                />
+              )}
               {parts.after && (
                 <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">
                   {parts.after}
@@ -467,10 +474,11 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                 <div className="space-y-2">
                   {(currentCard.options ?? []).map((option, oIdx) => {
                     const checked = answer === oIdx;
+                    const optImg = currentCard.optionImages?.[oIdx] ?? null;
                     return (
                       <label
                         key={oIdx}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 text-sm transition ${
+                        className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-2.5 text-sm transition ${
                           checked
                             ? "border-teal-600 bg-teal-50 font-semibold text-teal-950 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-100"
                             : "border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/[0.03]"
@@ -484,9 +492,12 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                             setAnswer(oIdx);
                             setInputError("");
                           }}
-                          className="h-4 w-4 accent-teal-700"
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
                         />
-                        <span>{option}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words">{option}</span>
+                          {optImg && <QuestionImageBlock src={optImg} caption={option} compact />}
+                        </span>
                       </label>
                     );
                   })}
@@ -499,10 +510,11 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                   {(currentCard.options ?? []).map((option, oIdx) => {
                     const arr = Array.isArray(answer) ? (answer as number[]) : [];
                     const checked = arr.includes(oIdx);
+                    const optImg = currentCard.optionImages?.[oIdx] ?? null;
                     return (
                       <label
                         key={oIdx}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 text-sm transition ${
+                        className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-2.5 text-sm transition ${
                           checked
                             ? "border-teal-600 bg-teal-50 font-semibold text-teal-950 dark:border-teal-400 dark:bg-teal-400/15 dark:text-teal-100"
                             : "border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/[0.03]"
@@ -518,9 +530,12 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                             setAnswer(next);
                             setInputError("");
                           }}
-                          className="h-4 w-4 rounded accent-teal-700"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded accent-teal-700"
                         />
-                        <span>{option}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words">{option}</span>
+                          {optImg && <QuestionImageBlock src={optImg} caption={option} compact />}
+                        </span>
                       </label>
                     );
                   })}
@@ -604,11 +619,11 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                                       {lIdx + 1}
                                     </span>
                                   )}
-                                  <span className="truncate">{left}</span>
+                                  <span className="break-words">{left}</span>
                                 </span>
                                 {matchedRight && pairStyle && (
                                   <span
-                                    className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold ${pairStyle.badge}`}
+                                    className={`max-w-full break-words rounded-lg px-2 py-0.5 text-[11px] font-bold ${pairStyle.badge}`}
                                   >
                                     → {matchedRight}
                                   </span>
@@ -640,13 +655,13 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                                   setSelectedLeft(null);
                                   setInputError("");
                                 }}
-                                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                                className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
                                   pairStyle
                                     ? pairStyle.card
                                     : "border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900"
                                 }`}
                               >
-                                <span className="truncate">{right}</span>
+                                <span className="min-w-0 break-words">{right}</span>
                                 {pairStyle && matchedLeftIdx !== undefined && (
                                   <span
                                     className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${pairStyle.badge}`}

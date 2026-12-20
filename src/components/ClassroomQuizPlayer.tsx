@@ -11,6 +11,7 @@ import { QUESTION_FORMAT_LABELS, gradeQuizQuestion, isQuestionAnswered, pickAndS
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
 
 export type StudentDeliveredQuestion = {
@@ -19,6 +20,7 @@ export type StudentDeliveredQuestion = {
   topic: string;
   prompt: string;
   options?: string[];
+  optionImages?: (string | null)[];
   blankCount?: number;
   leftItems?: string[];
   rightOptions?: string[];
@@ -26,6 +28,8 @@ export type StudentDeliveredQuestion = {
   language?: string;
   diagramSvg?: string;
   diagramCaption?: string;
+  imageUrl?: string;
+  imageCaption?: string;
   // Optional fields present in previewMode / practiceMode:
   correctAnswer?: number;
   correctAnswers?: number[];
@@ -74,6 +78,9 @@ function normalizeToDelivered(q: ClassroomQuizQuestion, idx: number): StudentDel
     language: rec.language,
     diagramSvg: rec.diagramSvg,
     diagramCaption: rec.diagramCaption,
+    imageUrl: rec.imageUrl,
+    imageCaption: rec.imageCaption,
+    optionImages: rec.optionImages,
     correctAnswer: rec.correctAnswer,
     correctAnswers: rec.correctAnswers,
     blanks: rec.blanks,
@@ -382,6 +389,9 @@ export default function ClassroomQuizPlayer({
                           {question.diagramSvg && (
                             <QuestionDiagramBlock svg={question.diagramSvg} caption={question.diagramCaption} />
                           )}
+                          {question.imageUrl && (
+                            <QuestionImageBlock src={question.imageUrl} caption={question.imageCaption} />
+                          )}
                           {parts.after && (
                             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                               {parts.after}
@@ -393,18 +403,24 @@ export default function ClassroomQuizPlayer({
 
                     {(question.type === "MCQ_SINGLE" || (question.type === "CODE_REVIEW" && question.options)) && question.options && (
                       <div className="space-y-2">
-                        {question.options.map((option, oIndex) => (
-                          <label key={oIndex} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
-                            <input
-                              type="radio"
-                              name={`quiz-${quizId}-${question.id}`}
-                              checked={answers[question.id] === oIndex}
-                              onChange={() => setAnswers({ ...answers, [question.id]: oIndex })}
-                              className="h-4 w-4 accent-teal-700"
-                            />
-                            <span>{option}</span>
-                          </label>
-                        ))}
+                        {question.options.map((option, oIndex) => {
+                          const optImg = question.optionImages?.[oIndex] ?? null;
+                          return (
+                            <label key={oIndex} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
+                              <input
+                                type="radio"
+                                name={`quiz-${quizId}-${question.id}`}
+                                checked={answers[question.id] === oIndex}
+                                onChange={() => setAnswers({ ...answers, [question.id]: oIndex })}
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block break-words">{option}</span>
+                                {optImg && <QuestionImageBlock src={optImg} caption={option} compact />}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -413,15 +429,19 @@ export default function ClassroomQuizPlayer({
                         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Select all that apply:</p>
                         {question.options.map((option, oIndex) => {
                           const selected = Array.isArray(answers[question.id]) && (answers[question.id] as number[]).includes(oIndex);
+                          const optImg = question.optionImages?.[oIndex] ?? null;
                           return (
-                            <label key={oIndex} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
+                            <label key={oIndex} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 hover:border-teal-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
                               <input
                                 type="checkbox"
                                 checked={selected}
                                 onChange={() => toggleMultiOption(question.id, oIndex)}
-                                className="h-4 w-4 rounded accent-teal-700"
+                                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-teal-700"
                               />
-                              <span>{option}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block break-words">{option}</span>
+                                {optImg && <QuestionImageBlock src={optImg} caption={option} compact />}
+                              </span>
                             </label>
                           );
                         })}

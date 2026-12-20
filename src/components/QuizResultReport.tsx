@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Clock, RotateCcw, XCircle } from "lucide-react";
 import { QUESTION_FORMAT_LABELS, type QuizAttemptDetails } from "@/lib/quiz-types";
+import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
+import QuestionImageBlock from "@/components/QuestionImageBlock";
 
 type Props = {
   classroomId: string;
@@ -198,25 +200,49 @@ export default function QuizResultReport({
                       </span>
                     </div>
 
-                    <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">{item.prompt}</p>
+                    <p className="mt-3 break-words text-sm font-bold text-slate-900 dark:text-white">{item.prompt}</p>
                     {item.code && (
-                      <pre className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-3 text-xs text-slate-100">
+                      <pre className="mt-2 max-w-full overflow-x-auto rounded-xl bg-slate-950 p-3 text-xs text-slate-100">
                         <code>{item.code}</code>
                       </pre>
+                    )}
+                    {item.diagramSvg && (
+                      <div className="mt-2.5">
+                        <QuestionDiagramBlock svg={item.diagramSvg} caption={item.diagramCaption} />
+                      </div>
+                    )}
+                    {item.imageUrl && (
+                      <div className="mt-2.5">
+                        <QuestionImageBlock src={item.imageUrl} caption={item.imageCaption} />
+                      </div>
                     )}
 
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-white/10 dark:bg-slate-900">
                         <p className="font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Your answer</p>
-                        <p className={`mt-1 font-semibold ${item.isCorrect ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>
+                        <p className={`mt-1 break-words font-semibold ${item.isCorrect ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>
                           {item.studentAnswer || "No answer provided"}
                         </p>
+                        {item.studentAnswerImages && item.studentAnswerImages.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {item.studentAnswerImages.map((src, i) => (
+                              <QuestionImageBlock key={i} src={src} compact caption={`Your answer image ${i + 1}`} />
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div className="rounded-xl border border-emerald-200 bg-white p-3 text-xs dark:border-emerald-400/20 dark:bg-slate-900">
                         <p className="font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Correct answer</p>
-                        <p className="mt-1 font-semibold text-emerald-800 dark:text-emerald-200">
+                        <p className="mt-1 break-words font-semibold text-emerald-800 dark:text-emerald-200">
                           {item.correctAnswer || "—"}
                         </p>
+                        {item.correctAnswerImages && item.correctAnswerImages.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {item.correctAnswerImages.map((src, i) => (
+                              <QuestionImageBlock key={i} src={src} compact caption={`Correct answer image ${i + 1}`} />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
 

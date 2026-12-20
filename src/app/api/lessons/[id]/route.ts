@@ -66,23 +66,23 @@ export async function GET(
   }
 
   // When opened from a module, students must have an ACTIVE membership in that
-  // module and the lesson must be assigned to it. The module's published
+  // classroom and the lesson must be assigned to it. The classroom's published
   // lessons then become the pool for next-lesson and learning-path progress.
   let moduleLessonIds: string[] | null = null;
   if (requestedModuleId) {
     if (session.user.role?.toUpperCase() === "STUDENT") {
-      const moduleMembership = await prisma.classMember.findFirst({
-        where: { classId: requestedModuleId, userId: session.user.id, status: "ACTIVE" },
+      const moduleMembership = await prisma.classroomMember.findFirst({
+        where: { classroomId: requestedModuleId, userId: session.user.id, status: "ACTIVE" },
         select: { id: true },
       });
       if (!moduleMembership) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
     const moduleLessons = await prisma.classroomLesson.findMany({
-      where: { classroom: { classId: requestedModuleId }, lesson: { isPublished: true } },
+      where: { classroomId: requestedModuleId, lesson: { isPublished: true } },
       select: { lessonId: true },
     });
     moduleLessonIds = moduleLessons.map((row) => row.lessonId);
-        if (session.user.role?.toUpperCase() === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
+    if (session.user.role?.toUpperCase() === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
       return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
   }

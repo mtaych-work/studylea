@@ -117,6 +117,7 @@ export function ModuleSpacesCards({
       flashCardCoins: number;
       flashCardBatch: number;
       diyQuizCoins: number;
+      lessonCoins?: number;
     };
   };
 }) {
@@ -124,6 +125,7 @@ export function ModuleSpacesCards({
   const fcCoins = counts.coinRules?.flashCardCoins ?? 10;
   const fcBatch = counts.coinRules?.flashCardBatch ?? 5;
   const diyCoins = counts.coinRules?.diyQuizCoins ?? 5;
+  const lessonCoins = counts.coinRules?.lessonCoins ?? 5;
 
   const quizAndFlashCardSpaces = [
     {
@@ -177,6 +179,7 @@ export function ModuleSpacesCards({
       count: `${counts.lessons} ${counts.lessons === 1 ? "lesson" : "lessons"}`,
       icon: BookOpen,
       style: "sky",
+      coinDescription: `Earn ${lessonCoins} coin${lessonCoins === 1 ? "" : "s"} the first time you complete each lesson in this classroom.`,
     },
     {
       href: moduleSpaceHref(classroomId, "paths"),

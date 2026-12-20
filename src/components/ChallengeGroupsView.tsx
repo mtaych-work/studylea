@@ -350,8 +350,8 @@ export default function ChallengeGroupsView({
                     : "border-slate-200 dark:border-white/10"
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-black text-navy dark:text-white">{group.name}</h3>
                       {isMember && (

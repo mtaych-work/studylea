@@ -135,6 +135,7 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
             flashCardCoins: classroom.leaderboardFlashCardCoins,
             flashCardBatch: classroom.leaderboardFlashCardBatch,
             diyQuizCoins: classroom.leaderboardDiyQuizCoins,
+            lessonCoins: classroom.leaderboardLessonCoins,
           },
         }}
       />

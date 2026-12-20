@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Database, Eye, Layers, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Database, Download, Eye, Layers, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import FlashCardsTab, { type FlashCardDeckItem } from "@/components/tutor/FlashCardsTab";
+import ImportQuestionBankModal from "@/components/tutor/ImportQuestionBankModal";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -134,6 +135,7 @@ export default function QuizzesTab() {
     questions: QuizQuestion[];
     durationMinutes?: number | null;
   } | null>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   async function load() {
     try {
@@ -389,8 +391,11 @@ export default function QuizzesTab() {
           {section === "banks" ? (
             <>
               <Link href="/tutor/question-banks/ai" className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200">
-                <Sparkles className="h-4 w-4" /> Question Management with AI
+                <Sparkles className="h-4 w-4" /> Question Generation with AI
               </Link>
+              <button type="button" onClick={() => setImportModalOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200">
+                <Upload className="h-4 w-4" /> Import
+              </button>
               <button type="button" onClick={openCreateBank} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800">
                 <Plus className="h-4 w-4" /> New question bank
               </button>
@@ -425,8 +430,8 @@ export default function QuizzesTab() {
               const activeCount = quiz.questions.filter((q) => q.isActive !== false).length;
               return (
                 <section key={quiz.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 sm:flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-lg font-black text-navy dark:text-white">{quiz.title}</h3>
                         {quiz.status !== "PUBLISHED" && (
@@ -526,8 +531,8 @@ export default function QuizzesTab() {
                 const topics = Array.from(new Set(bank.questions.map((q) => q.topic || "General")));
                 return (
                   <section key={bank.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 sm:flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">
                             {bank.moduleCode}
@@ -550,6 +555,13 @@ export default function QuizzesTab() {
                         >
                           <Eye className="h-4 w-4" /> Preview
                         </button>
+                        <a
+                          href={`/api/tutor/question-banks/${bank.id}/export`}
+                          download
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                        >
+                          <Download className="h-4 w-4" /> Export
+                        </a>
                         <Link href={`/tutor/question-banks/${bank.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200 dark:hover:bg-teal-300/10">
                           <Pencil className="h-4 w-4" /> Edit
                         </Link>
@@ -564,6 +576,17 @@ export default function QuizzesTab() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Question Bank Import Modal */}
+      {importModalOpen && (
+        <ImportQuestionBankModal
+          onClose={() => setImportModalOpen(false)}
+          onImported={async (message) => {
+            setNotice(message);
+            await load();
+          }}
+        />
       )}
 
       {/* QUIZ CREATE / EDIT MODAL (associates Question Banks) */}
@@ -819,7 +842,7 @@ export default function QuizzesTab() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/tutor/question-banks/ai?bankId=${editingBank.id}`} className="inline-flex items-center gap-1.5 rounded-xl border border-teal-700 px-3 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:text-teal-200">
-                        <Sparkles className="h-3.5 w-3.5" /> Question Management with AI
+                        <Sparkles className="h-3.5 w-3.5" /> Question Generation with AI
                       </Link>
                       <select value={addFormat} onChange={(e) => setAddFormat(e.target.value as QuestionFormat)} className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold dark:border-white/10 dark:bg-slate-900 dark:text-white">
                         {QUESTION_FORMATS.map((fmt) => <option key={fmt} value={fmt}>{QUESTION_FORMAT_LABELS[fmt]}</option>)}
