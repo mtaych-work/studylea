@@ -730,7 +730,7 @@ export default function QuizQuestionEditor({
                         }}
                       />
                     </label>
-                    {question.options.length > 2 && (
+                    {(question.options?.length ?? 0) > 2 && (
                       <button
                         type="button"
                         onClick={() => removeOption(oIndex)}
@@ -825,7 +825,7 @@ export default function QuizQuestionEditor({
                         }}
                       />
                     </label>
-                    {question.options.length > 2 && (
+                    {(question.options?.length ?? 0) > 2 && (
                       <button
                         type="button"
                         onClick={() => removeOption(oIndex)}

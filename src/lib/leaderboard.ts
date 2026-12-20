@@ -268,7 +268,7 @@ export async function computeClassroomLeaderboard(
     const quizMap = bestQuizScoreMap.get(m.userId);
     let quizBestScore = 0;
     if (quizMap) {
-      for (const s of quizMap.values()) quizBestScore += s;
+      quizMap.forEach((s) => { quizBestScore += s; });
     }
     const totalScore = coins + quizBestScore;
     const grp = userGroupMap.get(m.userId) ?? null;
