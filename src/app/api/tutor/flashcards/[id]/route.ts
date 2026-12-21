@@ -98,60 +98,75 @@ export async function PATCH(request: Request, { params }: Context) {
       ? body.classroomAssignments.filter((c: unknown): c is ClassroomAssignmentInput => Boolean(c && typeof c === "object" && typeof (c as ClassroomAssignmentInput).classroomId === "string"))
       : undefined;
 
-    const updated = await prisma.$transaction(async (tx) => {
-      if (questionBankIds !== undefined) {
-        const ownedBanks = await tx.questionBank.findMany({
-          where: {
-            id: { in: questionBankIds },
-            ...(isAdmin ? {} : { createdById: session.user.id }),
-          },
-          select: { id: true },
-        });
-        const validBankIds = ownedBanks.map((b) => b.id);
-        await tx.flashCardQuestionBank.deleteMany({ where: { flashCardDeckId: params.id } });
-        if (validBankIds.length > 0) {
-          await tx.flashCardQuestionBank.createMany({
-            data: validBankIds.map((questionBankId) => ({
+    const updatedId = await prisma.$transaction(
+      async (tx) => {
+        if (questionBankIds !== undefined) {
+          const ownedBanks = await tx.questionBank.findMany({
+            where: {
+              id: { in: questionBankIds },
+              ...(isAdmin ? {} : { createdById: session.user.id }),
+            },
+            select: { id: true },
+          });
+          const validBankIds = ownedBanks.map((b) => b.id);
+          await tx.flashCardQuestionBank.deleteMany({ where: { flashCardDeckId: params.id } });
+          if (validBankIds.length > 0) {
+            await tx.flashCardQuestionBank.createMany({
+              data: validBankIds.map((questionBankId) => ({
+                flashCardDeckId: params.id,
+                questionBankId,
+              })),
+            });
+          }
+        }
+
+        if (classroomAssignments !== undefined) {
+          const ownedClassrooms =
+            classroomAssignments.length > 0
+              ? await tx.classroom.findMany({
+                  where: {
+                    id: { in: classroomAssignments.map((c) => c.classroomId) },
+                    ...(isAdmin ? {} : { createdById: session.user.id }),
+                  },
+                  select: { id: true },
+                })
+              : [];
+          const validClassroomSet = new Set(ownedClassrooms.map((c) => c.id));
+          await tx.classroomFlashCard.deleteMany({ where: { flashCardDeckId: params.id } });
+          const toCreate = classroomAssignments
+            .filter((a) => validClassroomSet.has(a.classroomId))
+            .map((a) => ({
               flashCardDeckId: params.id,
-              questionBankId,
-            })),
+              classroomId: a.classroomId,
+              isActive: a.isActive !== false,
+              availableFrom: parseDateOrNull(a.availableFrom),
+              availableUntil: parseDateOrNull(a.availableUntil),
+            }));
+          if (toCreate.length > 0) {
+            await tx.classroomFlashCard.createMany({ data: toCreate });
+          }
+        }
+
+        if (Object.keys(data).length > 0) {
+          await tx.flashCardDeck.update({
+            where: { id: params.id },
+            data,
+            select: { id: true },
           });
         }
-      }
+        return params.id;
+      },
+      { timeout: 20000 },
+    );
 
-      if (classroomAssignments !== undefined) {
-        const ownedClassrooms =
-          classroomAssignments.length > 0
-            ? await tx.classroom.findMany({
-                where: {
-                  id: { in: classroomAssignments.map((c) => c.classroomId) },
-                  ...(isAdmin ? {} : { createdById: session.user.id }),
-                },
-                select: { id: true },
-              })
-            : [];
-        const validClassroomSet = new Set(ownedClassrooms.map((c) => c.id));
-        await tx.classroomFlashCard.deleteMany({ where: { flashCardDeckId: params.id } });
-        const toCreate = classroomAssignments
-          .filter((a) => validClassroomSet.has(a.classroomId))
-          .map((a) => ({
-            flashCardDeckId: params.id,
-            classroomId: a.classroomId,
-            isActive: a.isActive !== false,
-            availableFrom: parseDateOrNull(a.availableFrom),
-            availableUntil: parseDateOrNull(a.availableUntil),
-          }));
-        if (toCreate.length > 0) {
-          await tx.classroomFlashCard.createMany({ data: toCreate });
-        }
-      }
-
-      return tx.flashCardDeck.update({
-        where: { id: params.id },
-        data,
-        include: deckInclude,
-      });
+    // Fetch full details outside the transaction so large question banks cannot cause a TX timeout.
+    const updated = await prisma.flashCardDeck.findUnique({
+      where: { id: updatedId },
+      include: deckInclude,
     });
+    if (!updated) {
+      return NextResponse.json({ error: "Flash card deck not found." }, { status: 404 });
+    }
 
     return NextResponse.json({
       flashCardDeck: {
@@ -178,7 +193,11 @@ export async function PATCH(request: Request, { params }: Context) {
     });
   } catch (err) {
     console.error("Update flash card deck error:", err);
-    return NextResponse.json({ error: "Could not update flash card deck." }, { status: 500 });
+    const detail = err instanceof Error ? err.message : "";
+    return NextResponse.json(
+      { error: detail ? `Could not update flash card deck: ${detail}` : "Could not update flash card deck." },
+      { status: 500 },
+    );
   }
 }
 

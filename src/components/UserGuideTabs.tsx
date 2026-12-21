@@ -141,7 +141,7 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         steps: [
           "Open Progress Reports to see consolidated lesson completion, quiz participation, and average quiz scores across classrooms.",
           "Click View student breakdown to drill into individual students, or use Reset Progress to clear student lesson and quiz attempt records for a classroom.",
-          "Open Tutor Settings & Leaderboards to configure Coin Reward Rules globally across all classrooms (DIY Quiz Coins, Flash Card batch & reward coins, Lesson Completion Coins).",
+          "Open Leaderboard and Coin Rules to configure Coin Reward Rules globally across all classrooms (DIY Quiz Coins, Flash Card batch & reward coins, Lesson Completion Coins).",
           "From each classroom row, view Top 5 Leaderboards, manage Challenge Groups, or click Reset Coins & Challenges (clears coins and flash card attempts while keeping challenge groups intact).",
         ],
       },

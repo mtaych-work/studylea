@@ -164,6 +164,9 @@ export default function FlashCardsTab({
           availableUntil: draft.availableUntil ? new Date(draft.availableUntil).toISOString() : null,
         }));
 
+      // When creating a new flash card deck with classrooms assigned, automatically publish it.
+      const effectiveStatus = !editing && classroomAssignments.length > 0 ? "PUBLISHED" : status;
+
       const res = await fetch(
         editing ? `/api/tutor/flashcards/${editing.id}` : "/api/tutor/flashcards",
         {
@@ -172,7 +175,7 @@ export default function FlashCardsTab({
           body: JSON.stringify({
             title: title.trim(),
             description: description.trim(),
-            status,
+            status: effectiveStatus,
             questionBankIds,
             topics,
             classroomAssignments,
@@ -182,7 +185,13 @@ export default function FlashCardsTab({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not save flash card deck.");
       setModalOpen(false);
-      setNotice(editing ? "Flash card updated." : "Flash card created.");
+      setNotice(
+        editing
+          ? "Flash card updated."
+          : effectiveStatus === "PUBLISHED" && status === "DRAFT"
+            ? "Flash card published automatically because a classroom was assigned."
+            : "Flash card created.",
+      );
       await onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save flash card deck.");

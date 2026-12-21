@@ -116,7 +116,7 @@ export default function TutorSettingsPage() {
           >
             <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
           </Link>
-          <span className="min-w-0 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">Tutor Settings &amp; Leaderboards</span>
+          <span className="min-w-0 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">Leaderboard and Coin Rules</span>
           <div className="shrink-0"><ThemeToggle /></div>
         </div>
       </header>

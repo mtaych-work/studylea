@@ -189,25 +189,27 @@ export async function POST(request: Request) {
         : [];
     const validClassroomSet = new Set(ownedClassrooms.map((c) => c.id));
 
+    const validAssignments = classroomAssignments.filter((a) => validClassroomSet.has(a.classroomId));
+    // Auto-publish when creating a new flash card deck that is assigned to at least one classroom.
+    const effectiveStatus = validAssignments.length > 0 ? "PUBLISHED" : status;
+
     const created = await prisma.flashCardDeck.create({
       data: {
         title,
         description: description || null,
-        status,
+        status: effectiveStatus,
         topics: topics.length > 0 ? topics : [],
         createdById: session.user.id,
         questionBanks: {
           create: validBankIds.map((questionBankId) => ({ questionBankId })),
         },
         classrooms: {
-          create: classroomAssignments
-            .filter((a) => validClassroomSet.has(a.classroomId))
-            .map((a) => ({
-              classroomId: a.classroomId,
-              isActive: a.isActive !== false,
-              availableFrom: parseDateOrNull(a.availableFrom),
-              availableUntil: parseDateOrNull(a.availableUntil),
-            })),
+          create: validAssignments.map((a) => ({
+            classroomId: a.classroomId,
+            isActive: a.isActive !== false,
+            availableFrom: parseDateOrNull(a.availableFrom),
+            availableUntil: parseDateOrNull(a.availableUntil),
+          })),
         },
       },
       include: deckInclude,
