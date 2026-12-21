@@ -199,7 +199,7 @@ export default function LeaderboardView({
           <div>
             <h2 className="text-xl font-black text-navy dark:text-white">Individual Leaderboard (Top 5)</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Ranked by total score (Coins + Best Tutor-Assigned Quiz Scores). Displays Student ID only.
+              Ranked by total score (Coins + Best Tutor-Assigned Quiz Scores).
             </p>
           </div>
 
@@ -228,7 +228,9 @@ export default function LeaderboardView({
                         </span>
                         <div>
                           <p className="font-black text-slate-900 dark:text-white">
-                            {entry.studentId}
+                            {entry.name && entry.name !== entry.studentId
+                              ? `${entry.name} (${entry.studentId})`
+                              : entry.studentId}
                             {isMe && <span className="ml-2 text-xs font-bold text-teal-700 dark:text-teal-300">(You)</span>}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -250,7 +252,7 @@ export default function LeaderboardView({
 
               {data.viewerRole === "STUDENT" && data.myEntry && data.myEntry.rank > 5 && (
                 <div className="mt-4 rounded-2xl border border-dashed border-teal-400 bg-teal-50/40 px-4 py-3 text-xs font-bold text-teal-900 dark:border-teal-400/40 dark:bg-teal-400/10 dark:text-teal-100">
-                  Your position: #{data.myEntry.rank} ({data.myEntry.studentId}) — {data.myEntry.totalScore} pts ({data.myEntry.coins} coins + {data.myEntry.quizBestScore} quiz pts)
+                  Your position: #{data.myEntry.rank} ({data.myEntry.name && data.myEntry.name !== data.myEntry.studentId ? `${data.myEntry.name} (${data.myEntry.studentId})` : data.myEntry.studentId}) — {data.myEntry.totalScore} pts ({data.myEntry.coins} coins + {data.myEntry.quizBestScore} quiz pts)
                 </div>
               )}
             </div>

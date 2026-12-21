@@ -13,6 +13,7 @@ export type IndividualLeaderboardEntry = {
   rank: number;
   userId: string;
   studentId: string;
+  name: string;
   coins: number;
   flashCardCoins: number;
   diyQuizCoins: number;
@@ -273,10 +274,12 @@ export async function computeClassroomLeaderboard(
     const totalScore = coins + quizBestScore;
     const grp = userGroupMap.get(m.userId) ?? null;
 
+    const displayStudentId = formatStudentDisplayId(m.user.studentId, m.userId);
     return {
       rank: 0,
       userId: m.userId,
-      studentId: formatStudentDisplayId(m.user.studentId, m.userId),
+      studentId: displayStudentId,
+      name: m.user.name?.trim() || displayStudentId,
       coins,
       flashCardCoins: fcCoins,
       diyQuizCoins: diyCoins,
