@@ -102,12 +102,10 @@ export async function PATCH(request: Request, { params }: Context) {
             },
           },
         });
-        const blockingQuiz = links.find(
-          (l) => l.quiz.status === "PUBLISHED" || l.quiz.classrooms.length > 0 || l.quiz._count.attempts > 0,
-        );
+        const blockingQuiz = links.find((l) => l.quiz._count.attempts > 0);
         if (blockingQuiz) {
           return NextResponse.json({
-            error: `Cannot delete questions while this question bank is associated with active quiz or student activities ("${blockingQuiz.quiz.title}"). Disable the question to Draft instead.`,
+            error: `Cannot delete questions while this question bank has student quiz attempts in "${blockingQuiz.quiz.title}". Disable the question to Draft instead.`,
           }, { status: 400 });
         }
       }

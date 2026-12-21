@@ -22,6 +22,8 @@ type Assignment = {
 } | null;
 
 type Message = { text: string; type: "success" | "error" };
+type ModelCheck = { purpose: "generation"; model: string; ok: boolean; message: string };
+type ScanAttempt = { model: string; ok: boolean; message: string };
 
 export default function TutorLLMConfigPage() {
   const [presets, setPresets] = useState<Record<ProviderId, ProviderPreset> | null>(null);
@@ -42,6 +44,7 @@ export default function TutorLLMConfigPage() {
   const [providerBusy, setProviderBusy] = useState(false);
   const [providerMessage, setProviderMessage] = useState<Message | null>(null);
   const [testedModels, setTestedModels] = useState<string[] | null>(null);
+  const [providerVersion, setProviderVersion] = useState(0);
 
   async function load() {
     setLoading(true);
@@ -104,6 +107,7 @@ export default function TutorLLMConfigPage() {
         curr.map((p) => (p.provider === activeProvider ? data.provider : p)),
       );
       setApiKey("");
+      setProviderVersion((v) => v + 1);
       setProviderMessage({
         text: `${presets?.[activeProvider]?.label ?? activeProvider} private settings saved.`,
         type: "success",
@@ -131,6 +135,7 @@ export default function TutorLLMConfigPage() {
       setProviders((curr) =>
         curr.map((p) => (p.provider === activeProvider ? data.provider : p)),
       );
+      setProviderVersion((v) => v + 1);
       setProviderMessage({ text: "Private API key removed.", type: "success" });
     } catch (err) {
       setProviderMessage({
@@ -356,6 +361,7 @@ export default function TutorLLMConfigPage() {
               configuredPrivate={configuredPrivate}
               sharedSystem={sharedSystem}
               presets={presets}
+              providerVersion={providerVersion}
               onSaved={(next) => setAssignments((curr) => ({ ...curr, text: next }))}
             />
 
@@ -367,6 +373,7 @@ export default function TutorLLMConfigPage() {
               configuredPrivate={configuredPrivate}
               sharedSystem={sharedSystem}
               presets={presets}
+              providerVersion={providerVersion}
               onSaved={(next) => setAssignments((curr) => ({ ...curr, image: next }))}
             />
           </>
@@ -384,6 +391,7 @@ function TutorRoleAssignmentCard({
   configuredPrivate,
   sharedSystem,
   presets,
+  providerVersion,
   onSaved,
 }: {
   role: LLMRole;
@@ -393,6 +401,7 @@ function TutorRoleAssignmentCard({
   configuredPrivate: ProviderState[];
   sharedSystem: SharedSystemProvider[];
   presets: Record<ProviderId, ProviderPreset>;
+  providerVersion: number;
   onSaved: (next: Assignment) => void;
 }) {
   const initialSelection = assignment
@@ -405,7 +414,11 @@ function TutorRoleAssignmentCard({
 
   const [selection, setSelection] = useState(initialSelection);
   const [model, setModel] = useState(assignment?.model || "");
-  const [saving, setSaving] = useState(false);
+  const [models, setModels] = useState<string[] | null>(null);
+  const [modelChecks, setModelChecks] = useState<ModelCheck[] | null>(null);
+  const [scanAttempts, setScanAttempts] = useState<ScanAttempt[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState("");
   const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
@@ -423,15 +436,62 @@ function TutorRoleAssignmentCard({
     }
   }, [initialSelection, model, presets, selection, sharedSystem]);
 
+  // Automatically load the selected provider's live model list on mount, provider switch, or after saving provider credentials.
+  useEffect(() => {
+    if (!selection) {
+      setModels(null);
+      return;
+    }
+    const [source, provider] = selection.split(":") as ["private" | "system", ProviderId];
+    let cancelled = false;
+    fetch("/api/tutor/llm-config/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source, provider, listOnly: true }),
+    })
+      .then((res) => res.json())
+      .then((result) => {
+        if (cancelled) return;
+        if (Array.isArray(result.models) && result.models.length > 0) {
+          setModels(result.models);
+          setModel((curr) => (curr && result.models.includes(curr) ? curr : curr || result.models[0]));
+        } else {
+          setModels(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setModels(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selection, providerVersion]);
+
   const noProviders = configuredPrivate.length === 0 && sharedSystem.length === 0;
 
-  async function save(e: FormEvent) {
+  async function run(label: string, action: () => Promise<string | void>) {
+    setBusy(true);
+    setBusyLabel(label);
+    setMessage(null);
+    try {
+      const result = await action();
+      if (result) setMessage({ text: result, type: "success" });
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : "Something went wrong.",
+        type: "error",
+      });
+    } finally {
+      setBusy(false);
+      setBusyLabel("");
+    }
+  }
+
+  function save(e: FormEvent) {
     e.preventDefault();
     if (!selection || !model.trim()) return;
     const [source, provider] = selection.split(":") as ["private" | "system", ProviderId];
-    setSaving(true);
-    setMessage(null);
-    try {
+    void run("Saving assignment…", async () => {
       const res = await fetch("/api/tutor/llm-config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -440,16 +500,66 @@ function TutorRoleAssignmentCard({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not save model assignment.");
       onSaved(data.assignment);
-      setMessage({ text: "Model assignment saved.", type: "success" });
-    } catch (err) {
-      setMessage({
-        text: err instanceof Error ? err.message : "Could not save model assignment.",
-        type: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
+      return "Model assignment saved.";
+    });
   }
+
+  function testConnection() {
+    if (!selection) return;
+    const [source, provider] = selection.split(":") as ["private" | "system", ProviderId];
+    setModelChecks(null);
+    setScanAttempts(null);
+    void run("Testing selected model…", async () => {
+      const res = await fetch("/api/tutor/llm-config/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source, provider, model: model.trim() }),
+      });
+      const result = await res.json();
+      if (!result.models && !result.ok) throw new Error(result.error ?? "Connection failed.");
+      const list: string[] = result.models ?? [];
+      if (list.length > 0) setModels(list);
+
+      const checks: ModelCheck[] = result.checks ?? [];
+      setModelChecks(checks);
+      if (!result.ok) {
+        const failure = checks.find((check) => !check.ok);
+        throw new Error(
+          failure
+            ? `Please choose a usable model. Model “${failure.model}”: ${failure.message}`
+            : result.error ?? "Model test failed.",
+        );
+      }
+      return `Selected model is ready. ${list.length} model(s) available.`;
+    });
+  }
+
+  function findWorkingModel() {
+    if (!selection) return;
+    const [source, provider] = selection.split(":") as ["private" | "system", ProviderId];
+    setModelChecks(null);
+    setScanAttempts(null);
+    void run("Checking available models…", async () => {
+      const res = await fetch("/api/tutor/llm-config/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source, provider, model: model.trim(), scanModels: true }),
+      });
+      const result = await res.json();
+      if (Array.isArray(result.models) && result.models.length > 0) {
+        setModels(result.models);
+      }
+      setScanAttempts(result.attempts ?? []);
+      if (!result.ok || !result.workingModel) {
+        throw new Error(result.error ?? "No usable model was found.");
+      }
+      setModel(result.workingModel);
+      return `Found a responding model: ${result.workingModel}. It is selected — click Save to keep it.`;
+    });
+  }
+
+  const inputClass =
+    "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white";
 
   return (
     <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
@@ -466,13 +576,18 @@ function TutorRoleAssignmentCard({
         <form onSubmit={save} className="space-y-4">
           {message && (
             <div
-              className={`rounded-xl px-4 py-2.5 text-xs font-semibold ${
+              className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-medium ${
                 message.type === "success"
                   ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200"
                   : "bg-red-50 text-red-700 dark:bg-red-400/15 dark:text-red-200"
               }`}
             >
-              {message.text}
+              {message.type === "success" ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              ) : (
+                <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              )}
+              <span>{message.text}</span>
             </div>
           )}
 
@@ -484,6 +599,10 @@ function TutorRoleAssignmentCard({
                 onChange={(e) => {
                   const next = e.target.value;
                   setSelection(next);
+                  setModels(null);
+                  setModelChecks(null);
+                  setScanAttempts(null);
+                  setMessage(null);
                   const [src, prov] = next.split(":");
                   if (src === "system") {
                     const s = sharedSystem.find((item) => item.provider === prov);
@@ -492,7 +611,7 @@ function TutorRoleAssignmentCard({
                     setModel(presets[prov as ProviderId]?.model || "");
                   }
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                className={inputClass}
               >
                 {configuredPrivate.length > 0 && (
                   <optgroup label="My Models">
@@ -516,25 +635,145 @@ function TutorRoleAssignmentCard({
             </label>
 
             <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-              Model name
-              <input
-                required
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder="e.g. gpt-4o-mini"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
+              Model
+              {models && models.length > 0 ? (
+                <select
+                  value={model}
+                  onChange={(e) => {
+                    setModel(e.target.value);
+                    setModelChecks(null);
+                    setScanAttempts(null);
+                  }}
+                  required
+                  className={inputClass}
+                >
+                  {model && !models.includes(model) && (
+                    <option value={model}>{model} (not listed)</option>
+                  )}
+                  {models.map((id) => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  required
+                  value={model}
+                  onChange={(e) => {
+                    setModel(e.target.value);
+                    setModelChecks(null);
+                    setScanAttempts(null);
+                  }}
+                  placeholder="e.g. gpt-4o-mini"
+                  className={inputClass}
+                />
+              )}
+              {!models && (
+                <span className="mt-1 block text-xs font-normal text-slate-500 dark:text-slate-400">
+                  Click Test connection to load the provider&apos;s model list, or type a model name.
+                </span>
+              )}
             </label>
           </div>
 
-          <div className="flex justify-end">
+          {modelChecks && modelChecks.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5" aria-live="polite">
+              <h3 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Selected model check</h3>
+              <div className="space-y-2">
+                {modelChecks.map((check, index) => (
+                  <div
+                    key={`${check.purpose}-${index}`}
+                    className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${
+                      check.ok
+                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200"
+                        : "bg-red-50 text-red-800 dark:bg-red-400/10 dark:text-red-200"
+                    }`}
+                  >
+                    {check.ok ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    ) : (
+                      <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    )}
+                    <span>
+                      <strong>{check.model}</strong>
+                      <br />
+                      {check.message}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {modelChecks.some((check) => !check.ok) && (
+                <p className="mt-3 text-xs font-semibold text-red-700 dark:text-red-200">
+                  The selected model could not complete a request. Choose another model and test again before saving.
+                </p>
+              )}
+            </div>
+          )}
+
+          {scanAttempts && scanAttempts.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5" aria-live="polite">
+              <h3 className="mb-1 text-sm font-bold text-slate-900 dark:text-white">Model discovery results</h3>
+              <p className="mb-3 text-xs text-slate-600 dark:text-slate-300">
+                Checked up to 8 models with short inference requests.
+              </p>
+              <div className="space-y-2">
+                {scanAttempts.map((attempt) => (
+                  <div
+                    key={attempt.model}
+                    className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${
+                      attempt.ok
+                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200"
+                        : "bg-red-50 text-red-800 dark:bg-red-400/10 dark:text-red-200"
+                    }`}
+                  >
+                    {attempt.ok ? (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    ) : (
+                      <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    )}
+                    <span>
+                      <strong>{attempt.model}</strong>
+                      <br />
+                      {attempt.message}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-2">
             <button
               type="submit"
-              disabled={saving || !selection || !model.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+              disabled={busy || !selection || !model.trim()}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
             >
-              <Save className="h-3.5 w-3.5" /> {saving ? "Saving…" : "Save assignment"}
+              {busy && busyLabel.startsWith("Saving") ? "Saving…" : "Save"}
+              <Save className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              disabled={busy || !selection}
+              onClick={testConnection}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-violet-400 bg-violet-300 py-3 text-sm font-semibold text-violet-900 hover:bg-violet-400/60 disabled:opacity-70 dark:border-violet-400/60 dark:bg-violet-500/35 dark:text-violet-100 dark:hover:bg-violet-500/50"
+            >
+              {busy && busyLabel.startsWith("Testing") ? "Testing…" : "Test connection"}
+              <Plug className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={busy || !selection}
+              onClick={findWorkingModel}
+              className="w-full rounded-xl border border-amber-400 bg-amber-200 py-3 text-sm font-semibold text-amber-900 hover:bg-amber-300 disabled:opacity-70 dark:border-amber-300/30 dark:bg-amber-300/10 dark:text-amber-100 dark:hover:bg-amber-300/20"
+            >
+              {busy && busyLabel.startsWith("Checking") ? "Checking models…" : "Find a working model"}
+            </button>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Sends small test requests to up to 8 listed models. This may use a small amount of API quota. The first responding model is selected; click Save to keep it.
+            </p>
           </div>
         </form>
       )}

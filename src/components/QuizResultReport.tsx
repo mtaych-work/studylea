@@ -6,6 +6,7 @@ import { CheckCircle2, Clock, RotateCcw, XCircle } from "lucide-react";
 import { QUESTION_FORMAT_LABELS, type QuizAttemptDetails } from "@/lib/quiz-types";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 import QuestionImageBlock from "@/components/QuestionImageBlock";
+import QuestionPromptText from "@/components/QuestionPromptText";
 
 type Props = {
   classroomId: string;
@@ -200,7 +201,10 @@ export default function QuizResultReport({
                       </span>
                     </div>
 
-                    <p className="mt-3 break-words text-sm font-bold text-slate-900 dark:text-white">{item.prompt}</p>
+                    <QuestionPromptText
+                      text={item.prompt}
+                      className="mt-3 text-sm font-bold text-slate-900 dark:text-white"
+                    />
                     {item.code && (
                       <pre className="mt-2 max-w-full overflow-x-auto rounded-xl bg-slate-950 p-3 text-xs text-slate-100">
                         <code>{item.code}</code>

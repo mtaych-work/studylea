@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRightLeft, Copy, Download, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
+import DuplicateQuestionModal from "@/components/tutor/DuplicateQuestionModal";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
+import { findSimilarQuestion } from "@/lib/question-similarity";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -104,6 +106,21 @@ export default function QuestionBankDetailManager({
 
   const [previewQuestions, setPreviewQuestions] = useState<QuizQuestion[] | null>(null);
   const [previewTitle, setPreviewTitle] = useState("");
+  const [duplicateConflict, setDuplicateConflict] = useState<{
+    existingQuestion: QuizQuestion;
+    newQuestion: QuizQuestion;
+    matchType: "exact" | "similar";
+    score: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!previewQuestions) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setPreviewQuestions(null);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewQuestions]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetBankId, setTargetBankId] = useState<string>(otherBanks[0]?.id ?? "");
   const [migrateBusy, setMigrateBusy] = useState(false);
@@ -240,6 +257,25 @@ export default function QuestionBankDetailManager({
     setFilterSnapshot(buildFilterSnapshot(questions));
   }
 
+  function applyNewQuestion(created: QuizQuestion, replaceExistingId?: string) {
+    const nextQuestions = replaceExistingId
+      ? questions.map((q) => (q.id === replaceExistingId ? { ...created, id: q.id } : q))
+      : [created, ...questions];
+    setQuestions(nextQuestions);
+    setFilterSnapshot(buildFilterSnapshot(nextQuestions));
+    setSearchQuery("");
+    setTopicFilter("ALL");
+    setFormatFilter("ALL");
+    setStatusFilter("ALL");
+    setNewQuestionDraft(createEmptyQuestion(created.type, created.topic));
+    setShowAddPanel(false);
+    setNotice(
+      replaceExistingId
+        ? "Replaced existing question. Click Save changes to persist."
+        : "Added new question at the top. Click Save changes to persist.",
+    );
+  }
+
   function handleAddQuestionFromPanel() {
     if (!newQuestionDraft.prompt.trim()) {
       setError("Please enter a question prompt before adding it to the bank.");
@@ -251,23 +287,27 @@ export default function QuestionBankDetailManager({
       id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       topic: newQuestionDraft.topic.trim() || "General",
     };
-    const nextQuestions = [created, ...questions];
-    setQuestions(nextQuestions);
-    setFilterSnapshot(buildFilterSnapshot(nextQuestions));
-    setSearchQuery("");
-    setTopicFilter("ALL");
-    setFormatFilter("ALL");
-    setStatusFilter("ALL");
-    setNewQuestionDraft(createEmptyQuestion(created.type, created.topic));
-    setShowAddPanel(false);
-    setNotice("Added new question at the top. Click Save changes to persist.");
+    const match = findSimilarQuestion(created, questions);
+    if (match) {
+      setDuplicateConflict({
+        existingQuestion: match.question,
+        newQuestion: created,
+        matchType: match.matchType,
+        score: match.score,
+      });
+      return;
+    }
+    applyNewQuestion(created);
   }
 
   function handleDeleteQuestion(index: number) {
     if (!window.confirm(`Delete Question ${index + 1}?`)) return;
     const removed = questions[index];
-    setQuestions((curr) => curr.filter((_, idx) => idx !== index));
+    const nextQuestions = questions.filter((_, idx) => idx !== index);
+    setQuestions(nextQuestions);
+    setFilterSnapshot(buildFilterSnapshot(nextQuestions));
     if (removed) setSelectedIds((curr) => curr.filter((id) => id !== removed.id));
+    setNotice("Removed question from list. Click Save changes to persist.");
   }
 
   function toggleSelectQuestion(id: string) {
@@ -817,6 +857,9 @@ export default function QuestionBankDetailManager({
             </div>
           )}
 
+          {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
+          {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
+
           <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-white/10">
             <button
               type="button"
@@ -832,23 +875,58 @@ export default function QuestionBankDetailManager({
 
       {/* Preview Modal */}
       {previewQuestions && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-[#f5f7f2] p-6 shadow-xl dark:bg-slate-900">
-            <div className="mb-3 flex justify-end">
-              <button type="button" onClick={() => setPreviewQuestions(null)} aria-label="Close preview">
-                <X className="h-5 w-5" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview: ${previewTitle}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewQuestions(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f5f7f2] shadow-xl dark:bg-slate-900">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3.5 dark:border-white/10 dark:bg-slate-900">
+              <span className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                Student Preview
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewQuestions(null)}
+                aria-label="Close preview"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
+              >
+                <X className="h-4 w-4" /> Close preview
               </button>
             </div>
-            <ClassroomQuizPlayer
-              quizId={initialBank.id}
-              title={previewTitle}
-              questions={previewQuestions}
-              previewMode
-              initialOpen
-              onClose={() => setPreviewQuestions(null)}
-            />
+            <div className="overflow-y-auto p-6">
+              <ClassroomQuizPlayer
+                quizId={initialBank.id}
+                title={previewTitle}
+                questions={previewQuestions}
+                previewMode
+                initialOpen
+                onClose={() => setPreviewQuestions(null)}
+              />
+            </div>
           </div>
         </div>
+      )}
+      {duplicateConflict && (
+        <DuplicateQuestionModal
+          existingQuestion={duplicateConflict.existingQuestion}
+          newQuestion={duplicateConflict.newQuestion}
+          matchType={duplicateConflict.matchType}
+          score={duplicateConflict.score}
+          onReplace={() => {
+            const { newQuestion, existingQuestion } = duplicateConflict;
+            setDuplicateConflict(null);
+            applyNewQuestion(newQuestion, existingQuestion.id);
+          }}
+          onKeepExisting={() => {
+            setDuplicateConflict(null);
+            setNotice("Kept existing question. New question was not added.");
+          }}
+        />
       )}
     </main>
   );

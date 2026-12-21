@@ -11,6 +11,7 @@ import {
 import type { StudentDeliveredQuestion } from "@/components/ClassroomQuizPlayer";
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
+import QuestionPromptText, { hasInlineTableBlanks } from "@/components/QuestionPromptText";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
@@ -469,11 +470,36 @@ export default function StudentQuizExperience({
 
                 {(() => {
                   const parts = extractQuestionCodeParts(currentQuestion.prompt, currentQuestion.code, currentQuestion.language);
+                  const inlineTable = currentQuestion.type === "FILL_BLANK" && hasInlineTableBlanks(parts.before);
                   return (
                     <>
-                      <p className="break-words text-base font-bold leading-relaxed text-slate-900 dark:text-white">
-                        {parts.before}
-                      </p>
+                      <QuestionPromptText
+                        text={parts.before}
+                        className="text-base font-bold leading-relaxed text-slate-900 dark:text-white"
+                        renderBlank={
+                          inlineTable
+                            ? (bIdx) => {
+                                const currentArr = Array.isArray(answers[currentQuestion.id])
+                                  ? (answers[currentQuestion.id] as string[])
+                                  : [];
+                                return (
+                                  <input
+                                    type="text"
+                                    value={currentArr[bIdx] ?? ""}
+                                    onChange={(e) => {
+                                      const next = [...currentArr];
+                                      next[bIdx] = e.target.value;
+                                      setAnswers((curr) => ({ ...curr, [currentQuestion.id]: next }));
+                                    }}
+                                    placeholder={`Blank ${bIdx + 1}`}
+                                    aria-label={`Blank ${bIdx + 1}`}
+                                    className="w-full min-w-[84px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-white/15 dark:bg-slate-800 dark:text-white sm:text-sm"
+                                  />
+                                );
+                              }
+                            : undefined
+                        }
+                      />
                       {parts.code && (
                         <QuestionCodeBlock code={parts.code} language={parts.language} />
                       )}
@@ -484,9 +510,10 @@ export default function StudentQuizExperience({
                         <QuestionImageBlock src={currentQuestion.imageUrl} caption={currentQuestion.imageCaption} />
                       )}
                       {parts.after && (
-                        <p className="break-words text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">
-                          {parts.after}
-                        </p>
+                        <QuestionPromptText
+                          text={parts.after}
+                          className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200"
+                        />
                       )}
                     </>
                   );
@@ -565,8 +592,11 @@ export default function StudentQuizExperience({
                 )}
 
                 {/* FILL_BLANK */}
-                {currentQuestion.type === "FILL_BLANK" && (
-                  <div className="space-y-3">
+                {currentQuestion.type === "FILL_BLANK" &&
+                  !hasInlineTableBlanks(
+                    extractQuestionCodeParts(currentQuestion.prompt, currentQuestion.code, currentQuestion.language).before,
+                  ) && (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {Array.from({ length: currentQuestion.blankCount ?? 1 }).map((_, bIdx) => {
                       const currentArr = Array.isArray(answers[currentQuestion.id])
                         ? (answers[currentQuestion.id] as string[])

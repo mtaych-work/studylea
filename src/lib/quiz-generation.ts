@@ -53,6 +53,90 @@ function normalizeKey(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+function normalizeOptionText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/^\s*(?:[a-f][.)]|[-*•])\s+/, "")
+    .replace(/[^a-z0-9\s]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function optionSimilarity(line: string, option: string): number {
+  const a = normalizeOptionText(line);
+  const b = normalizeOptionText(option);
+  if (!a || !b) return 0;
+  if (a === b || a.includes(b) || b.includes(a)) return 1;
+  const wordsA = new Set(a.split(" ").filter((w) => w.length > 2));
+  const wordsB = new Set(b.split(" ").filter((w) => w.length > 2));
+  if (wordsA.size === 0 || wordsB.size === 0) return 0;
+  let overlap = 0;
+  for (const w of Array.from(wordsA)) {
+    if (wordsB.has(w)) overlap++;
+  }
+  return overlap / Math.min(wordsA.size, wordsB.size);
+}
+
+/**
+ * Strips duplicated answer-choice lines that an LLM occasionally appends to `prompt`
+ * for MCQ_SINGLE, MCQ_MULTI, or option-based CODE_REVIEW questions.
+ */
+export function stripDuplicatedOptionsFromPrompt(prompt: string, options?: string[]): string {
+  if (!options || options.length < 2) return prompt;
+  const cleaned = prompt.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
+
+  const isOptionLikeLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (options.some((opt) => optionSimilarity(trimmed, opt) >= 0.5)) return true;
+    if (/^[A-Fa-f][.)]\s+\S/.test(trimmed)) return true;
+    return false;
+  };
+
+  // Case 1: Stem separated from a trailing option block by a blank line.
+  // Handles cases where the LLM slightly rephrased one of the middle duplicated lines.
+  const paragraphs = cleaned.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  if (paragraphs.length >= 2) {
+    const lastLines = paragraphs[paragraphs.length - 1]
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lastLines.length >= 2 && lastLines.length <= options.length + 2) {
+      const matchCount = lastLines.filter(isOptionLikeLine).length;
+      if (matchCount >= 2 && matchCount / lastLines.length >= 0.4) {
+        const stem = paragraphs.slice(0, -1).join("\n\n").trim();
+        if (stem.length >= 10) return stem;
+      }
+    }
+  }
+
+  // Case 2: No blank line before the trailing option lines — walk backwards.
+  const lines = cleaned.split(/\r?\n/);
+  if (lines.length < 3) return cleaned;
+
+  let end = lines.length;
+  let matchedCount = 0;
+  while (end > 1) {
+    const raw = lines[end - 1].trim();
+    if (!raw) {
+      end--;
+      continue;
+    }
+    if (isOptionLikeLine(raw)) {
+      matchedCount++;
+      end--;
+      continue;
+    }
+    break;
+  }
+
+  if (matchedCount >= 2) {
+    const stem = lines.slice(0, end).join("\n").trim();
+    if (stem.length >= 10) return stem;
+  }
+  return cleaned;
+}
+
 /** Reads quiz-type lesson contents and converts them into tutor quiz question shape. */
 export function extractLessonQuizQuestions(lessons: QuizSourceLesson[]): QuizQuestion[] {
   const questions: QuizQuestion[] = [];
@@ -350,11 +434,14 @@ export async function generateQuizQuestionsWithLLM(
     "Each object MUST include: type, topic, prompt, and the fields for its type:",
     '- "MCQ_SINGLE": { "type":"MCQ_SINGLE", "topic": string, "prompt": string, "options": [4 strings], "correctAnswer": number (0-based index) }',
     '- "MCQ_MULTI": { "type":"MCQ_MULTI", "topic": string, "prompt": string, "options": [4 strings], "correctAnswers": number[] (2+ 0-based indices) }',
+    'IMPORTANT: For MCQ_SINGLE, MCQ_MULTI, and option-based CODE_REVIEW, put ONLY the question stem in "prompt" — NEVER list, repeat, or duplicate the answer choices inside "prompt" (they must appear ONLY in the "options" array).',
     '- "FILL_BLANK": { "type":"FILL_BLANK", "topic": string, "prompt": string (use ___ for each blank), "blanks": string[] (exact expected answer for each blank in order), "acceptedKeywords": string[] (accepted alternatives — comma-separated per blank for multi-blank questions, or flat array for single-blank; synonyms, alternate valid spellings, or equivalent answers accepted for grading) }',
     '- "MATCHING": { "type":"MATCHING", "topic": string, "prompt": string, "pairs": [{ "left": string, "right": string }, ...] (3-5 pairs) }',
     '- "SHORT_ANSWER": { "type":"SHORT_ANSWER", "topic": string, "prompt": string, "expectedAnswer": string, "acceptedKeywords": string[] }',
     '- "CODE_REVIEW": { "type":"CODE_REVIEW", "topic": string, "prompt": string, "code": string, "language": string, "options": [4 strings], "correctAnswer": number } (or "expectedAnswer" + "acceptedKeywords" for tracing output)',
     'IMPORTANT: For ANY code-tracing or code-snippet question (regardless of type, including FILL_BLANK, MCQ_SINGLE, SHORT_ANSWER, or CODE_REVIEW), ALWAYS place the formatted multi-line code inside the "code" field and its language in "language" — NEVER embed raw code inline inside "prompt".',
+    'IMPORTANT: Self-contained function headers — students will NOT have access to any attached source files during the quiz, so NEVER reference an attachment filename (e.g., "In hashTable.js...") as if the student can open it. Whenever a question references ANY custom module, data structure, helper function, or API defined in attached source code (e.g., linked list, hash table, queue, stack, tree), ALWAYS populate the "code" field (with "language") containing a brief comment block listing the relevant function headers/signatures and a short 1-line description for each (e.g., "// Linked-node operations (taught in class)\\nnode(value, next)    // create a node; next is optional\\ngetValue(node)       // value stored in the node"). EXCEPTION for FILL_BLANK questions that ask the student to fill in a function name: do NOT reveal the blanked function name in the header block — mask it (e.g., "___(key)  // checks whether a key exists") or omit that specific line while still listing the other headers for context.',
+    'IMPORTANT: Formatting in "prompt" — separate intro instructions, paragraphs, and any table block with a blank line (real JSON newline characters, NOT double-escaped literal backslash-n). Put each pipe-delimited table row on its own line. For table-based FILL_BLANK questions, place "[Blank 1]", "[Blank 2]", etc. inside the exact table cells to be filled (matching the order of the "blanks" array) so students can type answers directly inside the table.',
     'IMPORTANT: For FILL_BLANK, SHORT_ANSWER, and text-based CODE_REVIEW answers, keep expected answers/blanks concise and canonical (e.g., "O(log n)" instead of "O(log n) time complexity"), and populate "acceptedKeywords" with common equivalent spellings, synonyms, and notation variants (e.g., ["O(logn)", "O(log_2 n)", "logarithmic"] for Big-O).',
     ...(options.includeDiagrams
       ? [
@@ -393,6 +480,14 @@ export async function generateQuizQuestionsWithLLM(
         collected.length,
       );
       if (!normalized || !allowedFormats.has(normalized.type)) continue;
+      if (
+        (normalized.type === "MCQ_SINGLE" ||
+          normalized.type === "MCQ_MULTI" ||
+          (normalized.type === "CODE_REVIEW" && normalized.options?.length)) &&
+        normalized.options
+      ) {
+        normalized.prompt = stripDuplicatedOptionsFromPrompt(normalized.prompt, normalized.options);
+      }
       const key = normalizeKey(normalized.prompt);
       if (existingPrompts.has(key)) continue;
       existingPrompts.add(key);

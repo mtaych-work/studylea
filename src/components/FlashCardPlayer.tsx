@@ -25,6 +25,7 @@ import {
 } from "@/lib/quiz-types";
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
+import QuestionPromptText from "@/components/QuestionPromptText";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
@@ -442,9 +443,10 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
             </div>
 
             <div className="space-y-3">
-              <p className="text-lg font-bold leading-relaxed text-slate-900 dark:text-white">
-                {parts.before}
-              </p>
+              <QuestionPromptText
+                text={parts.before}
+                className="text-lg font-bold leading-relaxed text-slate-900 dark:text-white"
+              />
               {parts.code && (
                 <QuestionCodeBlock code={parts.code} language={parts.language} />
               )}
@@ -461,9 +463,10 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
                 />
               )}
               {parts.after && (
-                <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">
-                  {parts.after}
-                </p>
+                <QuestionPromptText
+                  text={parts.after}
+                  className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200"
+                />
               )}
             </div>
 

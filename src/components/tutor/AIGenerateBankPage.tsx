@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Loader2, Paperclip, Pencil, Play, Sparkles, Trash2, X, XCircle } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import QuizQuestionEditor, { TopicCombobox } from "@/components/tutor/QuizQuestionEditor";
+import DuplicateQuestionModal from "@/components/tutor/DuplicateQuestionModal";
+import QuestionPromptText from "@/components/QuestionPromptText";
+import { findSimilarQuestion } from "@/lib/question-similarity";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -110,6 +113,21 @@ export default function AIGenerateBankPage({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [duplicateConflict, setDuplicateConflict] = useState<{
+    itemId: string;
+    newQuestion: QuizQuestion;
+    existingQuestion: QuizQuestion;
+    matchType: "exact" | "similar";
+    score: number;
+    pendingQueue?: {
+      itemId: string;
+      newQuestion: QuizQuestion;
+      existingQuestion: QuizQuestion;
+      matchType: "exact" | "similar";
+      score: number;
+    }[];
+  } | null>(null);
+  const [conflictBusy, setConflictBusy] = useState(false);
 
   useEffect(() => {
     fetch("/api/tutor/llm", { cache: "no-store" })
@@ -459,7 +477,7 @@ export default function AIGenerateBankPage({
       formData.append("name", bankName);
       formData.append("topic", topic);
       formData.append("instructions", prompt);
-      formData.append("questionCount", String(questionCount));
+      formData.append("questionCount", String(Math.max(1, Math.min(30, questionCount || 5))));
       const effectiveFormats = allFormats || formats.length === 0 ? QUESTION_FORMATS : formats;
       formData.append("formats", JSON.stringify(effectiveFormats));
       formData.append("includeDiagrams", String(includeDiagrams));
@@ -506,10 +524,20 @@ export default function AIGenerateBankPage({
     }
   }
 
-  async function approveOne(itemId: string) {
-    const item = reviewItems.find((entry) => entry.question.id === itemId);
-    if (!item || item.saving) return;
+  async function fetchTargetBankQuestions(bankId: string): Promise<QuizQuestion[]> {
+    if (!bankId) return [];
+    try {
+      const res = await fetch(`/api/tutor/question-banks/${bankId}`, { cache: "no-store" });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.questionBank?.questions) ? data.questionBank.questions : [];
+    } catch {
+      return [];
+    }
+  }
 
+  async function commitApproveOne(item: ReviewItem, duplicateAction: DuplicateAction, existingId?: string) {
+    const itemId = item.question.id;
     setReviewItems((curr) =>
       curr.map((entry) => (entry.question.id === itemId ? { ...entry, saving: true } : entry)),
     );
@@ -526,8 +554,8 @@ export default function AIGenerateBankPage({
           items: [
             {
               question: item.question,
-              duplicateAction: item.existingId ? item.duplicateAction : "add",
-              existingId: item.existingId,
+              duplicateAction: existingId ? duplicateAction : "add",
+              existingId,
             },
           ],
         }),
@@ -544,11 +572,17 @@ export default function AIGenerateBankPage({
         );
       }
 
-      const remaining = reviewItems.filter((entry) => entry.question.id !== itemId);
-      setReviewItems(remaining);
+      setReviewItems((curr) => {
+        const remaining = curr.filter((entry) => entry.question.id !== itemId);
+        void syncDraftQueue(remaining, data.questionBank?.id);
+        return remaining;
+      });
       setSavedTotal((c) => c + 1);
-      setNotice(data.overwritten ? "Question overwritten in question bank and removed from review queue." : "Question added to question bank and removed from review queue.");
-      void syncDraftQueue(remaining, data.questionBank?.id);
+      setNotice(
+        data.overwritten
+          ? "Replaced existing question in question bank and removed from review queue."
+          : "Question added to question bank and removed from review queue.",
+      );
     } catch (err) {
       setReviewItems((curr) =>
         curr.map((entry) => (entry.question.id === itemId ? { ...entry, saving: false } : entry)),
@@ -557,55 +591,113 @@ export default function AIGenerateBankPage({
     }
   }
 
+  async function approveOne(itemId: string) {
+    const item = reviewItems.find((entry) => entry.question.id === itemId);
+    if (!item || item.saving) return;
+
+    if (targetBankId) {
+      const bankQuestions = await fetchTargetBankQuestions(targetBankId);
+      const match = findSimilarQuestion(item.question, bankQuestions);
+      if (match) {
+        setDuplicateConflict({
+          itemId,
+          newQuestion: item.question,
+          existingQuestion: match.question,
+          matchType: match.matchType,
+          score: match.score,
+        });
+        return;
+      }
+    }
+
+    await commitApproveOne(item, item.existingId ? item.duplicateAction : "add", item.existingId);
+  }
+
   async function approveAllPending() {
-    const pendingIndexes = reviewItems
-      .map((item, idx) => (item.decision === "pending" ? idx : -1))
-      .filter((idx) => idx !== -1);
-    if (pendingIndexes.length === 0) return;
+    const pendingItems = reviewItems.filter((item) => item.decision === "pending");
+    if (pendingItems.length === 0) return;
 
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/tutor/question-banks/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "approve",
-          ...(targetBankId ? { questionBankId: targetBankId } : {}),
-          moduleCode,
-          name: bankName,
-          items: pendingIndexes.map((idx) => {
-            const item = reviewItems[idx];
-            return {
+      const bankQuestions = targetBankId ? await fetchTargetBankQuestions(targetBankId) : [];
+      const nonConflicts: ReviewItem[] = [];
+      const conflicts: {
+        itemId: string;
+        newQuestion: QuizQuestion;
+        existingQuestion: QuizQuestion;
+        matchType: "exact" | "similar";
+        score: number;
+      }[] = [];
+
+      for (const item of pendingItems) {
+        const match = bankQuestions.length > 0 ? findSimilarQuestion(item.question, bankQuestions) : null;
+        if (match) {
+          conflicts.push({
+            itemId: item.question.id,
+            newQuestion: item.question,
+            existingQuestion: match.question,
+            matchType: match.matchType,
+            score: match.score,
+          });
+        } else {
+          nonConflicts.push(item);
+        }
+      }
+
+      if (nonConflicts.length > 0) {
+        const response = await fetch("/api/tutor/question-banks/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "approve",
+            ...(targetBankId ? { questionBankId: targetBankId } : {}),
+            moduleCode,
+            name: bankName,
+            items: nonConflicts.map((item) => ({
               question: item.question,
               duplicateAction: item.existingId ? item.duplicateAction : "add",
               existingId: item.existingId,
-            };
+            })),
           }),
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save approved questions.");
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not save approved questions.");
 
-      if (data.questionBank && !targetBankId) {
-        setTargetBankId(data.questionBank.id);
-        setBankOptions((curr) =>
-          curr.some((b) => b.id === data.questionBank.id)
-            ? curr
-            : [...curr, { id: data.questionBank.id, name: data.questionBank.name, moduleCode: data.questionBank.moduleCode }],
+        if (data.questionBank && !targetBankId) {
+          setTargetBankId(data.questionBank.id);
+          setBankOptions((curr) =>
+            curr.some((b) => b.id === data.questionBank.id)
+              ? curr
+              : [...curr, { id: data.questionBank.id, name: data.questionBank.name, moduleCode: data.questionBank.moduleCode }],
+          );
+        }
+
+        const savedIds = new Set(nonConflicts.map((i) => i.question.id));
+        setReviewItems((curr) => {
+          const remaining = curr.filter((entry) => !savedIds.has(entry.question.id));
+          void syncDraftQueue(remaining, data.questionBank?.id);
+          return remaining;
+        });
+        setSavedTotal((c) => c + nonConflicts.length);
+        const parts = [
+          data.added ? `${data.added} added` : "",
+          data.overwritten ? `${data.overwritten} overwritten` : "",
+        ].filter(Boolean);
+        setNotice(
+          conflicts.length > 0
+            ? `Saved ${parts.join(", ") || "updated"}. Please review ${conflicts.length} existing/similar question(s).`
+            : `Saved to question bank (${parts.join(", ") || "updated"}).`,
         );
       }
 
-      const pendingSet = new Set(pendingIndexes);
-      const remaining = reviewItems.filter((_, idx) => !pendingSet.has(idx));
-      setReviewItems(remaining);
-      setSavedTotal((c) => c + pendingIndexes.length);
-      void syncDraftQueue(remaining, data.questionBank?.id);
-      const parts = [
-        data.added ? `${data.added} added` : "",
-        data.overwritten ? `${data.overwritten} overwritten` : "",
-      ].filter(Boolean);
-      setNotice(`Saved to question bank (${parts.join(", ") || "updated"}).`);
+      if (conflicts.length > 0) {
+        const [first, ...rest] = conflicts;
+        setDuplicateConflict({
+          ...first,
+          pendingQueue: rest,
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save approved questions.");
     } finally {
@@ -857,7 +949,27 @@ export default function AIGenerateBankPage({
               </div>
               <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
                 Number of questions to generate
-                <input type="number" min={1} max={30} value={questionCount} onChange={(e) => setQuestionCount(Math.max(1, Math.min(30, Number(e.target.value) || 5)))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={questionCount === 0 ? "" : questionCount}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === "") {
+                      setQuestionCount(0);
+                      return;
+                    }
+                    const parsed = Number.parseInt(raw, 10);
+                    if (Number.isFinite(parsed)) {
+                      setQuestionCount(Math.min(30, Math.max(0, parsed)));
+                    }
+                  }}
+                  onBlur={() => {
+                    setQuestionCount((curr) => Math.max(1, Math.min(30, curr || 5)));
+                  }}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
               </label>
             </div>
 
@@ -1170,7 +1282,7 @@ export default function AIGenerateBankPage({
                     />
                   ) : (
                     <div className="space-y-2 rounded-xl bg-white p-3.5 text-sm dark:bg-slate-900">
-                      <p className="font-bold text-slate-900 dark:text-white">{q.prompt}</p>
+                      <QuestionPromptText text={q.prompt} className="font-bold text-slate-900 dark:text-white" />
                       {q.code && (
                         <pre className="overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-100">
                           <code>{q.code}</code>
@@ -1245,6 +1357,48 @@ export default function AIGenerateBankPage({
           </section>
         )}
       </div>
+      {duplicateConflict && (
+        <DuplicateQuestionModal
+          existingQuestion={duplicateConflict.existingQuestion}
+          newQuestion={duplicateConflict.newQuestion}
+          matchType={duplicateConflict.matchType}
+          score={duplicateConflict.score}
+          busy={conflictBusy}
+          onReplace={async () => {
+            const current = duplicateConflict;
+            const targetItem = reviewItems.find((entry) => entry.question.id === current.itemId);
+            setConflictBusy(true);
+            try {
+              if (targetItem) {
+                await commitApproveOne(targetItem, "overwrite", current.existingQuestion.id);
+              }
+              if (current.pendingQueue && current.pendingQueue.length > 0) {
+                const [next, ...rest] = current.pendingQueue;
+                setDuplicateConflict({ ...next, pendingQueue: rest });
+              } else {
+                setDuplicateConflict(null);
+              }
+            } finally {
+              setConflictBusy(false);
+            }
+          }}
+          onKeepExisting={() => {
+            const current = duplicateConflict;
+            setReviewItems((curr) => {
+              const remaining = curr.filter((entry) => entry.question.id !== current.itemId);
+              void syncDraftQueue(remaining);
+              return remaining;
+            });
+            setNotice("Kept existing question and removed duplicate from review queue.");
+            if (current.pendingQueue && current.pendingQueue.length > 0) {
+              const [next, ...rest] = current.pendingQueue;
+              setDuplicateConflict({ ...next, pendingQueue: rest });
+            } else {
+              setDuplicateConflict(null);
+            }
+          }}
+        />
+      )}
     </main>
   );
 }
