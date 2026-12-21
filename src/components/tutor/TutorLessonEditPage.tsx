@@ -34,9 +34,20 @@ import {
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import LessonRichText from "@/components/LessonRichText";
+import LessonCoverHeader from "@/components/LessonCoverHeader";
+import LessonReader from "@/components/LessonReader";
 import { LessonPanelContent } from "@/components/LessonPanelView";
+import { compressImageFileToDataUrl } from "@/lib/image-utils";
+import {
+  COVER_COLORS,
+  COVER_PATTERNS,
+  formatCoverPreset,
+  parseCoverPreset,
+  type CoverColorKey,
+  type CoverPatternKey,
+} from "@/lib/lesson-cover";
 import { downloadLessonSlidesPptx, type LessonSlideItem } from "@/lib/pptx-export";
-import type { LessonPanel, LessonPanelType } from "@/lib/lesson-panels";
+import { serializeLessonPanel, type LessonPanel, type LessonPanelType } from "@/lib/lesson-panels";
 import type {
   GeneratedCodeExample,
   GeneratedShortLesson,
@@ -55,6 +66,7 @@ type InitialLesson = {
   content: string;
   difficulty: string;
   isPublished: boolean;
+  coverImageUrl?: string | null;
   classroomIds: string[];
   slides: LessonSlideItem[];
   panels: LessonPanel[];
@@ -157,6 +169,9 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
   const [summary, setSummary] = useState(initialLesson.summary);
   const [difficulty, setDifficulty] = useState(initialLesson.difficulty || "beginner");
   const [isPublished, setIsPublished] = useState(initialLesson.isPublished);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(initialLesson.coverImageUrl ?? null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverError, setCoverError] = useState("");
   const [classroomIds, setClassroomIds] = useState<string[]>(initialLesson.classroomIds);
   const [slides, setSlides] = useState<LessonSlideItem[]>(initialLesson.slides);
   const [panels, setPanels] = useState<LessonPanel[]>(
@@ -168,6 +183,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
   const [panelUploadErrors, setPanelUploadErrors] = useState<Record<string, string>>({});
   const [wideWidth, setWideWidth] = useState(false);
+  const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
 
   // Additional AI resource generation state
   const [showGenPanel, setShowGenPanel] = useState(false);
@@ -321,6 +337,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
             summary: summary.trim(),
             difficulty,
             isPublished: isCreateMode ? classroomIds.length > 0 : isPublished,
+            coverImageUrl,
             classroomIds,
             slides,
             panels,
@@ -329,12 +346,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save lesson.");
-      if (isCreateMode && data.lesson?.id) {
-        router.push(`/tutor/lessons/${data.lesson.id}/edit`);
-        router.refresh();
-        return;
-      }
-      setNotice("Lesson panels and changes saved.");
+      router.push("/tutor/lessons/management");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save lesson.");
@@ -511,12 +523,13 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                 <MoveHorizontal className="h-4 w-4" />
                 {wideWidth ? "Standard Width" : "Fit Screen Width"}
               </button>
-              <Link
-                href={`/lessons/${initialLesson.urlKey}`}
+              <button
+                type="button"
+                onClick={() => setStudentPreviewOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
                 <Eye className="h-4 w-4" /> Student View
-              </Link>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowGenPanel((v) => !v)}
@@ -751,6 +764,157 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
             Summary
             <input maxLength={500} value={summary} onChange={(e) => setSummary(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
           </label>
+
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-slate-900/50">
+            {(() => {
+              const activePreset = parseCoverPreset(coverImageUrl);
+              const isUploadedImage = Boolean(coverImageUrl && !activePreset);
+              const selectedColor: CoverColorKey | "auto" = activePreset?.color ?? "auto";
+              const selectedPattern: CoverPatternKey | "auto" = activePreset?.pattern ?? "auto";
+              return (
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 sm:w-56">
+                    <LessonCoverHeader
+                      title={title || "Lesson Title"}
+                      categoryName={subject || "General"}
+                      categoryColor={null}
+                      coverImageUrl={coverImageUrl}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div>
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">Card Cover Style</p>
+                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                        Pick a color theme and pattern, leave on Auto, or upload your own PNG, JPG, or WebP cover image.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Color</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverError("");
+                            setCoverImageUrl(formatCoverPreset("auto", selectedPattern));
+                          }}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                            !isUploadedImage && selectedColor === "auto"
+                              ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-400/20 dark:text-teal-200"
+                              : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          Auto
+                        </button>
+                        {COVER_COLORS.map((c) => {
+                          const active = !isUploadedImage && selectedColor === c.key;
+                          return (
+                            <button
+                              key={c.key}
+                              type="button"
+                              title={c.label}
+                              aria-label={`${c.label} color`}
+                              onClick={() => {
+                                setCoverError("");
+                                setCoverImageUrl(formatCoverPreset(c.key, selectedPattern));
+                              }}
+                              className={`h-6 w-6 rounded-full border-2 transition ${
+                                active
+                                  ? "scale-110 border-slate-900 ring-2 ring-teal-500/50 dark:border-white"
+                                  : "border-white/70 hover:scale-105 dark:border-slate-900"
+                              }`}
+                              style={{ backgroundColor: c.hex }}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pattern</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverError("");
+                            setCoverImageUrl(formatCoverPreset(selectedColor, "auto"));
+                          }}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                            !isUploadedImage && selectedPattern === "auto"
+                              ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-400/20 dark:text-teal-200"
+                              : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          Auto
+                        </button>
+                        {COVER_PATTERNS.map((p) => {
+                          const active = !isUploadedImage && selectedPattern === p.key;
+                          return (
+                            <button
+                              key={p.key}
+                              type="button"
+                              onClick={() => {
+                                setCoverError("");
+                                setCoverImageUrl(formatCoverPreset(selectedColor, p.key));
+                              }}
+                              className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                                active
+                                  ? "border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-400/20 dark:text-teal-200"
+                                  : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-300"
+                              }`}
+                            >
+                              {p.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-teal-600 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200">
+                        {coverUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                        {coverUploading ? "Uploading..." : isUploadedImage ? "Replace image" : "Upload cover"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="hidden"
+                          disabled={coverUploading}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (!file) return;
+                            setCoverError("");
+                            setCoverUploading(true);
+                            try {
+                              const dataUrl = await compressImageFileToDataUrl(file, 1200);
+                              setCoverImageUrl(dataUrl);
+                            } catch (err) {
+                              setCoverError(err instanceof Error ? err.message : "Could not load image.");
+                            } finally {
+                              setCoverUploading(false);
+                            }
+                          }}
+                        />
+                      </label>
+                      {coverImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverImageUrl(null);
+                            setCoverError("");
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-red-500" /> Reset to Auto
+                        </button>
+                      )}
+                    </div>
+                    {coverError && <p className="text-xs font-semibold text-red-600 dark:text-red-300">{coverError}</p>}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
 
           <div>
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Assign to Classroom(s)</p>
@@ -1094,7 +1258,13 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
             )}
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
+          <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
+            <Link
+              href="/tutor/lessons/management"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </Link>
             <button
               type="submit"
               disabled={saving}
@@ -1105,6 +1275,75 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
           </div>
         </form>
       </div>
+
+      {studentPreviewOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+          onClick={() => setStudentPreviewOpen(false)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-[#f5f7f2] shadow-2xl dark:border-white/10 dark:bg-[#101a1a]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#172625]">
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                  Student View Preview
+                </p>
+                <h3 className="truncate text-base font-black text-navy dark:text-white">
+                  {title || "Untitled Lesson"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStudentPreviewOpen(false)}
+                aria-label="Close preview"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              <LessonReader
+                lesson={{
+                  id: initialLesson.id || "preview",
+                  title: title || "Untitled Lesson",
+                  description: summary || null,
+                  category: { name: subject || "General", color: null },
+                  coverImageUrl,
+                  contents: [
+                    ...panels.map((panel, index) => ({
+                      id: panel.id || `panel-${index}`,
+                      type: "panel",
+                      content: serializeLessonPanel(panel),
+                      order: index,
+                    })),
+                    ...(slides.length > 0
+                      ? [
+                          {
+                            id: "preview-slides",
+                            type: "slides",
+                            content: JSON.stringify(slides),
+                            order: panels.length,
+                          },
+                        ]
+                      : []),
+                  ],
+                }}
+              />
+            </div>
+            <div className="flex justify-end border-t border-slate-200 bg-white px-5 py-3 dark:border-white/10 dark:bg-[#172625]">
+              <button
+                type="button"
+                onClick={() => setStudentPreviewOpen(false)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

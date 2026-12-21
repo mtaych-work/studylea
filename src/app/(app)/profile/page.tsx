@@ -36,13 +36,26 @@ import { colorHex, readableTextColor } from "@/lib/presentation";
 import { sourceDisplayName } from "@/lib/source-display";
 import { SUPPORT_SUMMARY } from "@/lib/support";
 import {
+  ACCENT_OPTIONS,
+  ACCENT_STORAGE_KEY,
+  applyAppearanceSettings,
   applyFontSettings,
+  CARD_PATTERN_OPTIONS,
+  CARD_PATTERN_STORAGE_KEY,
   FONT_FAMILY_OPTIONS,
   FONT_FAMILY_STORAGE_KEY,
   FONT_SIZE_OPTIONS,
   FONT_SIZE_STORAGE_KEY,
+  SURFACE_OPTIONS,
+  SURFACE_STORAGE_KEY,
+  WALLPAPER_OPTIONS,
+  WALLPAPER_STORAGE_KEY,
+  type AccentOption,
+  type CardPatternOption,
   type FontFamilyOption,
   type FontSizeOption,
+  type SurfaceOption,
+  type WallpaperOption,
 } from "@/lib/theme";
 
 type Category = { id: string; name: string; color: string; _count: { lessons: number } };
@@ -72,6 +85,17 @@ export default function ProfilePage() {
   const [brainBreaksEnabled, setBrainBreaksEnabled] = useState(true);
   const [fontSize, setFontSize] = useState<FontSizeOption>("md");
   const [fontFamily, setFontFamily] = useState<FontFamilyOption>("sans");
+  const [accent, setAccent] = useState<AccentOption>("teal");
+  const [surface, setSurface] = useState<SurfaceOption>("standard");
+  const [wallpaper, setWallpaper] = useState<WallpaperOption>("none");
+  const [cardPattern, setCardPattern] = useState<CardPatternOption>("none");
+  const [savedAppearance, setSavedAppearance] = useState<{
+    accent: AccentOption;
+    surface: SurfaceOption;
+    wallpaper: WallpaperOption;
+    cardPattern: CardPatternOption;
+  }>({ accent: "teal", surface: "standard", wallpaper: "none", cardPattern: "none" });
+  const [appearanceMessage, setAppearanceMessage] = useState("");
   const [mySubmissions, setMySubmissions] = useState<MySubmission[]>([]);
 
   useEffect(() => {
@@ -84,6 +108,24 @@ export default function ProfilePage() {
     if (savedFamily === "sans" || savedFamily === "serif" || savedFamily === "mono" || savedFamily === "readable") {
       setFontFamily(savedFamily);
     }
+    const savedAccent = window.localStorage.getItem(ACCENT_STORAGE_KEY) as AccentOption | null;
+    const savedSurface = window.localStorage.getItem(SURFACE_STORAGE_KEY) as SurfaceOption | null;
+    const savedWallpaper = window.localStorage.getItem(WALLPAPER_STORAGE_KEY) as WallpaperOption | null;
+    const savedCardPattern = window.localStorage.getItem(CARD_PATTERN_STORAGE_KEY) as CardPatternOption | null;
+    const initAccent: AccentOption = savedAccent && ACCENT_OPTIONS.some((o) => o.value === savedAccent) ? savedAccent : "teal";
+    const initSurface: SurfaceOption = savedSurface && SURFACE_OPTIONS.some((o) => o.value === savedSurface) ? savedSurface : "standard";
+    const initWallpaper: WallpaperOption = savedWallpaper && WALLPAPER_OPTIONS.some((o) => o.value === savedWallpaper) ? savedWallpaper : "none";
+    const initCardPattern: CardPatternOption = savedCardPattern && CARD_PATTERN_OPTIONS.some((o) => o.value === savedCardPattern) ? savedCardPattern : "none";
+    setAccent(initAccent);
+    setSurface(initSurface);
+    setWallpaper(initWallpaper);
+    setCardPattern(initCardPattern);
+    setSavedAppearance({
+      accent: initAccent,
+      surface: initSurface,
+      wallpaper: initWallpaper,
+      cardPattern: initCardPattern,
+    });
     fetch("/api/profile")
       .then(async (response) => {
         const data = await response.json();
@@ -125,9 +167,74 @@ export default function ProfilePage() {
     applyFontSettings(fontSize, nextFamily);
   }
 
+  const appearanceDirty =
+    accent !== savedAppearance.accent ||
+    surface !== savedAppearance.surface ||
+    wallpaper !== savedAppearance.wallpaper ||
+    cardPattern !== savedAppearance.cardPattern;
+
+  function updateAccent(next: AccentOption) {
+    setAccent(next);
+    setAppearanceMessage("");
+    applyAppearanceSettings(next, surface, wallpaper, cardPattern);
+  }
+
+  function updateSurface(next: SurfaceOption) {
+    setSurface(next);
+    setAppearanceMessage("");
+    applyAppearanceSettings(accent, next, wallpaper, cardPattern);
+  }
+
+  function updateWallpaper(next: WallpaperOption) {
+    setWallpaper(next);
+    setAppearanceMessage("");
+    applyAppearanceSettings(accent, surface, next, cardPattern);
+  }
+
+  function updateCardPattern(next: CardPatternOption) {
+    setCardPattern(next);
+    setAppearanceMessage("");
+    applyAppearanceSettings(accent, surface, wallpaper, next);
+  }
+
+  function saveAppearanceSettings() {
+    window.localStorage.setItem(ACCENT_STORAGE_KEY, accent);
+    window.localStorage.setItem(SURFACE_STORAGE_KEY, surface);
+    window.localStorage.setItem(WALLPAPER_STORAGE_KEY, wallpaper);
+    window.localStorage.setItem(CARD_PATTERN_STORAGE_KEY, cardPattern);
+    setSavedAppearance({ accent, surface, wallpaper, cardPattern });
+    applyAppearanceSettings(accent, surface, wallpaper, cardPattern);
+    setAppearanceMessage("Appearance changes saved.");
+  }
+
+  function discardAppearanceChanges() {
+    setAccent(savedAppearance.accent);
+    setSurface(savedAppearance.surface);
+    setWallpaper(savedAppearance.wallpaper);
+    setCardPattern(savedAppearance.cardPattern);
+    applyAppearanceSettings(
+      savedAppearance.accent,
+      savedAppearance.surface,
+      savedAppearance.wallpaper,
+      savedAppearance.cardPattern,
+    );
+    setAppearanceMessage("");
+  }
+
   function resetFontSettings() {
     updateFontSize("md");
     updateFontFamily("sans");
+    setAccent("teal");
+    setSurface("standard");
+    setWallpaper("none");
+    setCardPattern("none");
+    window.localStorage.setItem(ACCENT_STORAGE_KEY, "teal");
+    window.localStorage.setItem(SURFACE_STORAGE_KEY, "standard");
+    window.localStorage.setItem(WALLPAPER_STORAGE_KEY, "none");
+    window.localStorage.setItem(CARD_PATTERN_STORAGE_KEY, "none");
+    setSavedAppearance({ accent: "teal", surface: "standard", wallpaper: "none", cardPattern: "none" });
+    applyAppearanceSettings("teal", "standard", "none", "none");
+    setAppearanceMessage("Reset to default appearance.");
   }
 
   function toggleInterest(id: string) {
@@ -238,19 +345,6 @@ export default function ProfilePage() {
         </section>
         )}
 
-        {profile?.role !== "ADMIN" && (
-        <section className="mt-6 flex flex-col gap-5 rounded-[2rem] border border-violet-100 bg-violet-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-200 text-violet-700 dark:bg-violet-300/15 dark:text-violet-200"><Sparkles className="h-5 w-5" /></span>
-            <div><p className="text-sm font-extrabold uppercase tracking-[.15em] text-violet-900 dark:text-violet-300">Learning extras</p><h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Quick Brain Breaks</h2><p className="mt-1 max-w-xl text-base leading-6 text-gray-600 dark:text-slate-300">Occasional short challenges can appear after you finish a lesson. This preference is saved in this browser.</p></div>
-          </div>
-          <button type="button" role="switch" aria-checked={brainBreaksEnabled} onClick={toggleBrainBreaks} className={`inline-flex shrink-0 items-center gap-3 rounded-full border-2 px-4 py-2.5 text-sm font-bold transition ${brainBreaksEnabled ? "border-violet-700 bg-violet-700 text-white dark:border-violet-300 dark:bg-violet-300 dark:text-slate-950" : "border-gray-300 bg-gray-50 text-gray-700 dark:border-white/20 dark:bg-white/5 dark:text-slate-200"}`}>
-            <span className={`relative h-5 w-9 rounded-full transition ${brainBreaksEnabled ? "bg-white/30 dark:bg-slate-950/20" : "bg-gray-300 dark:bg-white/20"}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all dark:bg-slate-100 ${brainBreaksEnabled ? "left-[18px]" : "left-0.5"}`} /></span>
-            {brainBreaksEnabled ? "On" : "Off"}
-          </button>
-        </section>
-        )}
-
         <section className="mt-6 rounded-[2rem] border border-sky-200 bg-sky-100 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -265,7 +359,7 @@ export default function ProfilePage() {
                 </p>
               </div>
             </div>
-            {(fontSize !== "md" || fontFamily !== "sans") && (
+            {(fontSize !== "md" || fontFamily !== "sans" || accent !== "teal" || surface !== "standard" || wallpaper !== "none" || cardPattern !== "none") && (
               <button
                 type="button"
                 onClick={resetFontSettings}
@@ -319,6 +413,125 @@ export default function ProfilePage() {
               </div>
             </div>
           </div>
+
+          <div className="mt-6 space-y-5 border-t border-white/40 pt-5 dark:border-white/10">
+            <div>
+              <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Accent Color</p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {ACCENT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.label}
+                    onClick={() => updateAccent(opt.value)}
+                    className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-xs font-bold transition ${
+                      accent === opt.value
+                        ? "border-slate-900 bg-white text-slate-900 shadow-sm dark:border-white dark:bg-slate-900 dark:text-white"
+                        : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
+                    }`}
+                  >
+                    <span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ backgroundColor: opt.swatch }} />
+                    <span>{opt.label.replace(" (Default)", "")}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Surface Mood</p>
+                <div className="grid gap-2">
+                  {SURFACE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => updateSurface(opt.value)}
+                      className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition ${
+                        surface === opt.value
+                          ? "border-sky-600 bg-white text-sky-900 shadow-sm dark:border-sky-300 dark:bg-sky-300/15 dark:text-sky-100"
+                          : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
+                      }`}
+                    >
+                      <span className="block">{opt.label}</span>
+                      <span className="text-[11px] font-normal opacity-75">{opt.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">WALLPAPER</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {WALLPAPER_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => updateWallpaper(opt.value)}
+                        className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold transition ${
+                          wallpaper === opt.value
+                            ? "border-sky-600 bg-white text-sky-900 shadow-sm dark:border-sky-300 dark:bg-sky-300/15 dark:text-sky-100"
+                            : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">CARD CORNER DESIGN</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CARD_PATTERN_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => updateCardPattern(opt.value)}
+                        className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold transition ${
+                          cardPattern === opt.value
+                            ? "border-sky-600 bg-white text-sky-900 shadow-sm dark:border-sky-300 dark:bg-sky-300/15 dark:text-sky-100"
+                            : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/40 pt-4 dark:border-white/10">
+              <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                {appearanceDirty ? (
+                  <span className="text-amber-700 dark:text-amber-300">Unsaved preview — click Save changes to keep it.</span>
+                ) : appearanceMessage ? (
+                  <span className="text-emerald-700 dark:text-emerald-300">{appearanceMessage}</span>
+                ) : (
+                  <span>Preview updates live. Click Save changes to persist in this browser.</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {appearanceDirty && (
+                  <button
+                    type="button"
+                    onClick={discardAppearanceChanges}
+                    className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Discard
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={saveAppearanceSettings}
+                  disabled={!appearanceDirty}
+                  className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                >
+                  Save changes
+                </button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className="mt-6 rounded-[2rem] border border-amber-400 bg-amber-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-9">
@@ -332,10 +545,14 @@ export default function ProfilePage() {
             <Link href="/support" className="font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-600 dark:text-indigo-300">
               Learn more
             </Link>
+            {" · "}
+            <Link href="/guide" className="font-semibold text-teal-700 underline underline-offset-2 hover:text-teal-600 dark:text-teal-300">
+              User Guide
+            </Link>
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.7</dd>
+            <dd>0.1.8</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

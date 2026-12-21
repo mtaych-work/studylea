@@ -669,6 +669,7 @@ model Lesson {
   timesShared       Int      @default(0) // lifetime count of share links created for this lesson; not reduced when links are deleted
   sourceId          String?  @map("bookId") // Source whose shared card header this lesson uses; null for lessons without a source
   headerSource      String? // book = copy of the book's shared header; custom = the admin's own header for this lesson; null when there is no header
+  coverImageUrl     String? // optional uploaded PNG/JPG/WebP cover image for lesson cards (data URL or https URL)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -859,4 +860,18 @@ model StudyGroupMember {
   @@unique([classroomId, userId])
   @@unique([groupId, userId])
   @@index([groupId])
+}
+
+model TutorTrashItem {
+  id         String   @id @default(cuid())
+  ownerId    String
+  itemType   String   // LESSON | QUIZ | FLASHCARD | QUESTION_BANK
+  originalId String
+  title      String
+  summary    String?
+  snapshot   String   // JSON snapshot of item + relations for restore
+  deletedAt  DateTime @default(now())
+
+  @@index([ownerId, deletedAt])
+  @@index([ownerId, itemType])
 }

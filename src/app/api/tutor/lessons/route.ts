@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { ensureLessonCategory, getTutorSession, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
 import { buildPlainLessonContentFromPanels, serializeLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
+import { isValidCoverValue } from "@/lib/lesson-cover";
 
 const lessonInclude = {
   category: { select: { id: true, name: true } },
@@ -24,6 +25,7 @@ function serializeLesson(lesson: {
   content: string;
   difficulty: string;
   isPublished: boolean;
+  coverImageUrl?: string | null;
   category: { id: string; name: string };
   classrooms: { classroom: { id: string; name: string } }[];
   updatedAt: Date;
@@ -37,6 +39,7 @@ function serializeLesson(lesson: {
     content: lesson.content,
     difficulty: lesson.difficulty,
     isPublished: lesson.isPublished,
+    coverImageUrl: lesson.coverImageUrl ?? null,
     categoryId: lesson.category.id,
     categoryName: lesson.category.name,
     classrooms: lesson.classrooms.map((item) => item.classroom),
@@ -69,7 +72,8 @@ export async function POST(request: Request) {
     const rawDifficulty = typeof body.difficulty === "string" ? body.difficulty.toLowerCase() : "beginner";
     const difficulty = ["beginner", "intermediate", "advanced"].includes(rawDifficulty) ? rawDifficulty : "beginner";
     const classroomIds = normalizeClassroomIds(body.classroomIds);
-    const isPublished = typeof body.isPublished === "boolean" ? body.isPublished : true;
+    const isPublished = typeof body.isPublished === "boolean" ? body.isPublished : false;
+    const coverImageUrl = isValidCoverValue(body.coverImageUrl) ? body.coverImageUrl.trim() : null;
     const hasPanels = Array.isArray(body.panels) && body.panels.length > 0;
     const cleanPanels: LessonPanel[] = hasPanels
       ? (body.panels as unknown[])
@@ -134,6 +138,7 @@ export async function POST(request: Request) {
           categoryId: category.id,
           difficulty,
           isPublished,
+          coverImageUrl,
           createdById: session.user.id,
           contents: {
             create: [

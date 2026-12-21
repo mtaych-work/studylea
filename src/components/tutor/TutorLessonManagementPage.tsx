@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, BookOpen, Check, Download, Eye, Loader2, Pape
 import ThemeToggle from "@/components/ThemeToggle";
 import LessonsTab from "@/components/tutor/LessonsTab";
 import { LessonPanelContent } from "@/components/LessonPanelView";
+import LessonCoverStylePicker from "@/components/tutor/LessonCoverStylePicker";
 import { downloadLessonSlidesPptx } from "@/lib/pptx-export";
 import type {
   GeneratedCodeExample,
@@ -54,6 +55,7 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
   const [reviewSubject, setReviewSubject] = useState("");
   const [reviewDifficulty, setReviewDifficulty] = useState<"beginner" | "intermediate" | "advanced">("beginner");
   const [reviewSummary, setReviewSummary] = useState("");
+  const [reviewCoverImageUrl, setReviewCoverImageUrl] = useState<string | null>(null);
   const [shortLesson, setShortLesson] = useState<GeneratedShortLesson | null>(null);
   const [slides, setSlides] = useState<GeneratedSlide[]>([]);
   const [codeExamples, setCodeExamples] = useState<GeneratedCodeExample[]>([]);
@@ -504,6 +506,7 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
           panels,
           slides,
           difficulty: reviewDifficulty,
+          coverImageUrl: reviewCoverImageUrl,
           isPublished: assignClassroomIds.length > 0,
           classroomIds: assignClassroomIds,
         }),
@@ -514,6 +517,7 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
       setSavedLessonUrlKey(data.lesson?.urlKey ?? null);
       setSavedLessonId(data.lesson?.id ?? null);
       setHasReviewDraft(false);
+      setReviewCoverImageUrl(null);
       setShortLesson(null);
       setSlides([]);
       setCodeExamples([]);
@@ -1127,6 +1131,14 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
                     ))}
                   </div>
                 )}
+
+                {/* Card Cover Style */}
+                <LessonCoverStylePicker
+                  title={reviewTitle}
+                  subject={reviewSubject}
+                  value={reviewCoverImageUrl}
+                  onChange={setReviewCoverImageUrl}
+                />
 
                 {/* Classroom Assignment */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">

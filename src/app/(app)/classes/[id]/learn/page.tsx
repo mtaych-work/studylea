@@ -63,7 +63,7 @@ export default async function ModuleLearnPage({ params }: { params: { id: string
         </h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
           {randomMode
-            ? "Explore ideas from every topic assigned to this module."
+            ? "Explore lessons from every topic assigned to this module."
             : interests.length
               ? "Recommendations lean toward the topics you chose, limited to this module's lessons."
               : "Choose interests in your profile to tune these recommendations."}

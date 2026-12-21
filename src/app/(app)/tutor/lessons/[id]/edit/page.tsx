@@ -68,6 +68,7 @@ export default async function TutorLessonEditRoute({
         content: lesson.content,
         difficulty: lesson.difficulty,
         isPublished: lesson.isPublished,
+        coverImageUrl: lesson.coverImageUrl ?? null,
         classroomIds: lesson.classrooms.map((c) => c.classroomId),
         slides,
         panels,

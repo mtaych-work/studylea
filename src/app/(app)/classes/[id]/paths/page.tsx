@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Route } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { colorHex } from "@/lib/presentation";
+import { coverColorHex, parseCoverPreset } from "@/lib/lesson-cover";
 import { ModuleShell } from "@/components/ModuleShell";
 import { getActiveStudentModule, moduleLessonsWhere } from "@/lib/student-modules";
 
@@ -30,7 +31,7 @@ export default async function ModulePathsPage({ params }: { params: { id: string
         lessons: {
           where: moduleLessonsWhere(params.id),
           orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-          select: { id: true, urlKey: true, title: true },
+          select: { id: true, urlKey: true, title: true, coverImageUrl: true },
         },
       },
     }),
@@ -66,7 +67,10 @@ export default async function ModulePathsPage({ params }: { params: { id: string
             const done = category.lessons.filter((lesson) => completedIds.has(lesson.id)).length;
             const percent = Math.round((done / category.lessons.length) * 100);
             const next = category.lessons.find((lesson) => !completedIds.has(lesson.id)) ?? category.lessons[0];
-            const color = colorHex(category.color);
+            const firstPreset = category.lessons
+              .map((lesson) => parseCoverPreset(lesson.coverImageUrl))
+              .find((preset) => preset && preset.color !== "auto");
+            const color = firstPreset && firstPreset.color !== "auto" ? coverColorHex(firstPreset.color) : colorHex(category.color);
             return (
               <article
                 key={category.id}

@@ -5,6 +5,7 @@ export const DEFAULT_WEBSITE_URL = "https://studylea.vercel.app";
 export const DEFAULT_SUPPORT_URL = "/support";
 export const DEFAULT_TERMS_URL = "/terms";
 export const DEFAULT_PRIVACY_URL = "/privacy";
+export const DEFAULT_GUIDE_URL = "/guide";
 
 export type SiteContactSettings = {
   supportEmail: string;
@@ -12,6 +13,7 @@ export type SiteContactSettings = {
   supportUrl: string;
   termsUrl: string;
   privacyUrl: string;
+  guideUrl: string;
 };
 
 let ensured = false;
@@ -35,6 +37,9 @@ async function ensureSiteContactColumns() {
       `ALTER TABLE "AppSettings" ADD COLUMN IF NOT EXISTS "privacyUrl" TEXT NOT NULL DEFAULT '/privacy';`,
     );
     await prisma.$executeRawUnsafe(
+      `ALTER TABLE "AppSettings" ADD COLUMN IF NOT EXISTS "guideUrl" TEXT NOT NULL DEFAULT '/guide';`,
+    );
+    await prisma.$executeRawUnsafe(
       `ALTER TABLE "AppSettings" ADD COLUMN IF NOT EXISTS "landingPageUrl" TEXT NOT NULL DEFAULT '/';`,
     );
     ensured = true;
@@ -54,9 +59,10 @@ export async function getSiteContactSettings(): Promise<SiteContactSettings> {
         supportUrl: string | null;
         termsUrl: string | null;
         privacyUrl: string | null;
+        guideUrl: string | null;
       }>
     >(
-      `SELECT "supportEmail", "websiteUrl", "landingPageUrl", "supportUrl", "termsUrl", "privacyUrl" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
+      `SELECT "supportEmail", "websiteUrl", "landingPageUrl", "supportUrl", "termsUrl", "privacyUrl", "guideUrl" FROM "AppSettings" WHERE "id" = 1 LIMIT 1`,
     );
     const row = rows[0];
     const fallbackWebsite =
@@ -69,6 +75,7 @@ export async function getSiteContactSettings(): Promise<SiteContactSettings> {
       supportUrl: row?.supportUrl?.trim() || DEFAULT_SUPPORT_URL,
       termsUrl: row?.termsUrl?.trim() || DEFAULT_TERMS_URL,
       privacyUrl: row?.privacyUrl?.trim() || DEFAULT_PRIVACY_URL,
+      guideUrl: row?.guideUrl?.trim() || DEFAULT_GUIDE_URL,
     };
   } catch {
     return {
@@ -77,6 +84,7 @@ export async function getSiteContactSettings(): Promise<SiteContactSettings> {
       supportUrl: DEFAULT_SUPPORT_URL,
       termsUrl: DEFAULT_TERMS_URL,
       privacyUrl: DEFAULT_PRIVACY_URL,
+      guideUrl: DEFAULT_GUIDE_URL,
     };
   }
 }
@@ -90,6 +98,7 @@ export async function saveSiteContactSettings(
   const supportUrl = input.supportUrl.trim() || DEFAULT_SUPPORT_URL;
   const termsUrl = input.termsUrl.trim() || DEFAULT_TERMS_URL;
   const privacyUrl = input.privacyUrl.trim() || DEFAULT_PRIVACY_URL;
+  const guideUrl = input.guideUrl.trim() || DEFAULT_GUIDE_URL;
 
   await prisma.appSettings.upsert({
     where: { id: 1 },
@@ -97,12 +106,13 @@ export async function saveSiteContactSettings(
     update: {},
   });
   await prisma.$executeRawUnsafe(
-    `UPDATE "AppSettings" SET "supportEmail" = $1, "websiteUrl" = $2, "landingPageUrl" = $2, "supportUrl" = $3, "termsUrl" = $4, "privacyUrl" = $5, "updatedAt" = NOW() WHERE "id" = 1`,
+    `UPDATE "AppSettings" SET "supportEmail" = $1, "websiteUrl" = $2, "landingPageUrl" = $2, "supportUrl" = $3, "termsUrl" = $4, "privacyUrl" = $5, "guideUrl" = $6, "updatedAt" = NOW() WHERE "id" = 1`,
     supportEmail,
     websiteUrl,
     supportUrl,
     termsUrl,
     privacyUrl,
+    guideUrl,
   );
-  return { supportEmail, websiteUrl, supportUrl, termsUrl, privacyUrl };
+  return { supportEmail, websiteUrl, supportUrl, termsUrl, privacyUrl, guideUrl };
 }

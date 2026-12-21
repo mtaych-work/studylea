@@ -7,6 +7,7 @@ import { normalizeTopicCounts } from "@/lib/quiz-types";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { moveTutorQuizToTrash } from "@/lib/tutor-trash";
 import { serializeQuiz } from "@/lib/quiz-serialization";
 
 type Context = { params: { id: string } };
@@ -203,8 +204,9 @@ export async function DELETE(_request: Request, { params }: Context) {
   }
 
   try {
-    await prisma.quiz.delete({ where: { id: params.id } });
-    return NextResponse.json({ success: true });
+    const moved = await moveTutorQuizToTrash(params.id, session.user.id);
+    if (!moved) return NextResponse.json({ error: "Quiz not found." }, { status: 404 });
+    return NextResponse.json({ success: true, trashed: true });
   } catch (error) {
     console.error("Delete tutor quiz error:", error);
     return NextResponse.json({ error: "Could not delete quiz." }, { status: 500 });

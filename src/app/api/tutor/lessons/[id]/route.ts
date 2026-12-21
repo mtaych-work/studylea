@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { ensureLessonCategory, getTutorSession, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
 import { buildPlainLessonContentFromPanels, serializeLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
+import { isValidCoverValue } from "@/lib/lesson-cover";
+import { moveTutorLessonToTrash } from "@/lib/tutor-trash";
 
 type Context = { params: { id: string } };
 
@@ -26,6 +28,7 @@ function serializeLesson(lesson: {
   content: string;
   difficulty: string;
   isPublished: boolean;
+  coverImageUrl?: string | null;
   category: { id: string; name: string };
   classrooms: { classroom: { id: string; name: string } }[];
   updatedAt: Date;
@@ -39,6 +42,7 @@ function serializeLesson(lesson: {
     content: lesson.content,
     difficulty: lesson.difficulty,
     isPublished: lesson.isPublished,
+    coverImageUrl: lesson.coverImageUrl ?? null,
     categoryId: lesson.category.id,
     categoryName: lesson.category.name,
     classrooms: lesson.classrooms.map((item) => item.classroom),
@@ -71,6 +75,7 @@ export async function PATCH(request: Request, { params }: Context) {
       difficulty?: string;
       categoryId?: string;
       isPublished?: boolean;
+      coverImageUrl?: string | null;
     } = {};
     const hasClassroomIds = Object.prototype.hasOwnProperty.call(body, "classroomIds");
     const classroomIds = hasClassroomIds ? normalizeClassroomIds(body.classroomIds) : [];
@@ -89,6 +94,15 @@ export async function PATCH(request: Request, { params }: Context) {
     }
     if (typeof body.isPublished === "boolean") {
       data.isPublished = body.isPublished;
+    }
+    if (Object.prototype.hasOwnProperty.call(body, "coverImageUrl")) {
+      if (body.coverImageUrl === null || body.coverImageUrl === "") {
+        data.coverImageUrl = null;
+      } else if (isValidCoverValue(body.coverImageUrl)) {
+        data.coverImageUrl = body.coverImageUrl.trim();
+      } else {
+        return NextResponse.json({ error: "Invalid cover image URL or file format." }, { status: 400 });
+      }
     }
     if (typeof body.subject === "string" && body.subject.trim()) {
       const category = await ensureLessonCategory(body.subject);
@@ -207,8 +221,9 @@ export async function DELETE(_request: Request, { params }: Context) {
   }
 
   try {
-    await prisma.lesson.delete({ where: { id: params.id } });
-    return NextResponse.json({ success: true });
+    const moved = await moveTutorLessonToTrash(params.id, session.user.id);
+    if (!moved) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+    return NextResponse.json({ success: true, trashed: true });
   } catch (error) {
     console.error("Delete tutor lesson error:", error);
     return NextResponse.json({ error: "Could not delete lesson." }, { status: 500 });

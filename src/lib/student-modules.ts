@@ -57,6 +57,7 @@ export async function getModuleLessonCards(classroomId: string): Promise<ModuleL
       estimatedMinutes: true,
       order: true,
       categoryId: true,
+      coverImageUrl: true,
       category: { select: { name: true, color: true } },
       source: { select: { author: true } },
       contents: {
@@ -78,6 +79,7 @@ export async function getModuleLessonCards(classroomId: string): Promise<ModuleL
     order: lesson.order,
     categoryName: lesson.category.name,
     categoryColor: lesson.category.color,
+    coverImageUrl: lesson.coverImageUrl,
     visualSvg: lessonCardArt(lesson.contents),
     source: lesson.contents.find((item) => item.type === "source")?.content ?? null,
     sourceAuthor: lesson.source?.author ?? null,

@@ -148,7 +148,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 200) : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, 1000) : "";
-    const status = body.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
+    const status = body.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
     const topics = parseTopics(body.topics);
     const questionBankIds: string[] = Array.isArray(body.questionBankIds)
       ? Array.from(new Set(body.questionBankIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)))

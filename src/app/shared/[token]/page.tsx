@@ -8,7 +8,7 @@
  */
 import type { Metadata } from "next";
 import { Leaf } from "lucide-react";
-import LessonReader from "@/components/LessonReader";
+import SharedLessonViewer from "@/components/SharedLessonViewer";
 import ThemeToggle from "@/components/ThemeToggle";
 import { loadSharedLesson } from "@/lib/lesson-sharing";
 import { getLandingPageUrl } from "@/lib/landing-url";
@@ -47,10 +47,7 @@ export default async function SharedLessonPage({ params }: { params: { token: st
 
   return (
     <main className="min-h-screen bg-[#f5f7f2] pb-24 dark:bg-[#101a1a]">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-end border-b border-gray-200 bg-white/85 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90 sm:px-6"><ThemeToggle /></header>
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <LessonReader lesson={{ ...lesson, id: "shared" }} />
-      </div>
+      <SharedLessonViewer lesson={{ ...lesson, id: "shared" }} />
       <StatusBar landingPageUrl={landingPageUrl} />
     </main>
   );
