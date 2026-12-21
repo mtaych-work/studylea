@@ -369,14 +369,20 @@ export default function QuizQuestionEditor({
   }
 
   return (
-    <div className={`space-y-3 rounded-2xl border p-4 transition ${
+    <div className={`overflow-hidden rounded-2xl border shadow-sm transition ${
       selected
         ? "border-teal-500 bg-teal-50/40 ring-2 ring-teal-500/40 dark:border-teal-400/60 dark:bg-teal-950/20"
         : question.isActive
-          ? "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.03]"
-          : "border-amber-300/60 bg-amber-50/40 opacity-80 dark:border-amber-300/20 dark:bg-amber-300/5"
+          ? "border-slate-300 bg-slate-50/70 dark:border-white/15 dark:bg-white/[0.03]"
+          : "border-amber-300/70 bg-amber-50/40 opacity-90 dark:border-amber-300/25 dark:bg-amber-300/5"
     }`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 ${
+        selected
+          ? "border-emerald-700/40 bg-gradient-to-r from-emerald-600 to-teal-600 text-white"
+          : question.isActive
+            ? "border-teal-800/40 bg-gradient-to-r from-teal-700 to-cyan-700 text-white dark:from-teal-600 dark:to-cyan-700"
+            : "border-amber-700/40 bg-gradient-to-r from-amber-600 to-orange-600 text-white"
+      }`}>
         <div className="flex flex-wrap items-center gap-2">
           {onToggleSelect && (
             <input
@@ -385,15 +391,25 @@ export default function QuizQuestionEditor({
               onChange={onToggleSelect}
               aria-label={`Select ${titleOverride ?? `Question ${index + 1}`} to copy or move`}
               title="Select question to copy or move"
-              className="h-4 w-4 cursor-pointer rounded accent-teal-700"
+              className="h-4 w-4 cursor-pointer rounded border-white/60 accent-white"
             />
           )}
-          <span className="text-sm font-black text-navy dark:text-white">{titleOverride ?? `Question ${index + 1}`}</span>
+          <span className="inline-flex items-center rounded-lg bg-white px-2.5 py-1 text-xs font-black tracking-wide text-slate-900 shadow-sm">
+            {titleOverride ?? `Question ${index + 1}`}
+          </span>
+          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/30">
+            {QUESTION_FORMAT_LABELS[question.type]}
+          </span>
+          {question.topic && (
+            <span className="rounded-full bg-slate-950/25 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25">
+              {question.topic}
+            </span>
+          )}
           {!hideStatusBadge && (
-            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
               question.isActive && question.status !== "DRAFT"
-                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
-                : "bg-amber-200 text-amber-900 dark:bg-amber-300/20 dark:text-amber-200"
+                ? "bg-emerald-300 text-emerald-950"
+                : "bg-amber-200 text-amber-950"
             }`}>
               {question.isActive && question.status !== "DRAFT" ? "Published" : "Draft"}
             </span>
@@ -404,7 +420,7 @@ export default function QuizQuestionEditor({
             <button
               type="button"
               onClick={onPreview}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-white/5"
+              className="inline-flex items-center gap-1 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-800 shadow-sm hover:bg-white"
             >
               <Eye className="h-3.5 w-3.5" /> Preview question
             </button>
@@ -415,18 +431,20 @@ export default function QuizQuestionEditor({
               const nextActive = !question.isActive;
               onChange({ ...question, isActive: nextActive, status: nextActive ? "PUBLISHED" : "DRAFT" });
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+            className="inline-flex items-center gap-1 rounded-lg bg-white/20 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-white/35 hover:bg-white/30"
           >
             {question.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             {question.isActive ? "Disable" : "Publish"}
           </button>
           {canDelete && (
-            <button type="button" onClick={onDelete} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300">
+            <button type="button" onClick={onDelete} className="inline-flex items-center gap-1 rounded-lg bg-rose-600/90 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-white/25 hover:bg-rose-600">
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </button>
           )}
         </div>
       </div>
+
+      <div className="space-y-3 p-4">
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -455,11 +473,11 @@ export default function QuizQuestionEditor({
         Question {question.type === "FILL_BLANK" && <span className="font-normal text-slate-400">(use ___ for each blank)</span>}
         <textarea
           required
-          rows={2}
+          rows={6}
           maxLength={2000}
           value={question.prompt}
           onChange={(e) => onChange({ ...question, prompt: e.target.value })}
-          className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+          className="mt-1 min-h-[140px] w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
         />
       </label>
 
@@ -625,11 +643,11 @@ export default function QuizQuestionEditor({
             </button>
           </div>
           <textarea
-            rows={4}
+            rows={10}
             value={question.code ?? ""}
             onChange={(e) => onChange({ ...question, code: e.target.value })}
             placeholder="Paste code to show inside a formatted code panel..."
-            className="w-full rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 dark:border-white/10"
+            className="min-h-[220px] w-full resize-y rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 dark:border-white/10"
           />
         </div>
       )}
@@ -661,11 +679,11 @@ export default function QuizQuestionEditor({
             </button>
           </div>
           <textarea
-            rows={4}
+            rows={10}
             value={question.code ?? ""}
             onChange={(e) => onChange({ ...question, code: e.target.value })}
             placeholder="Paste code to review or trace..."
-            className="w-full rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 dark:border-white/10"
+            className="min-h-[220px] w-full resize-y rounded-xl border border-slate-300 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 dark:border-white/10"
           />
         </div>
       )}
@@ -1044,7 +1062,7 @@ export default function QuizQuestionEditor({
           </label>
         </div>
       )}
-
+      </div>
     </div>
   );
 }

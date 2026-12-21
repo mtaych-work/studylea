@@ -6,33 +6,12 @@ import { resolveTutorLLMConfig } from "@/lib/tutor-llm";
 import { QUESTION_FORMATS, isQuestionFormat, normalizeQuizQuestion, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { parseBankQuestions, parseStoredQuestions, quizQuestionToRowData, serializeQuestionBank, type StoredQuestionRow } from "@/lib/quiz-serialization";
 import { extractTextFromUploadedFile } from "@/lib/material-extractor";
+import { buildDuplicateMatches } from "@/lib/question-similarity";
 
 const bankInclude = {
   _count: { select: { quizzes: true } },
   questionItems: { orderBy: { sortOrder: "asc" as const } },
 } as const;
-
-function normalizePromptKey(prompt: string): string {
-  return prompt.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-function buildDuplicateMatches(
-  generated: QuizQuestion[],
-  existingQuestions: QuizQuestion[],
-): Record<string, { existingId: string; existingPrompt: string }> {
-  const existingByPrompt = new Map<string, QuizQuestion>();
-  for (const q of existingQuestions) {
-    existingByPrompt.set(normalizePromptKey(q.prompt), q);
-  }
-  const duplicateMatches: Record<string, { existingId: string; existingPrompt: string }> = {};
-  for (const q of generated) {
-    const match = existingByPrompt.get(normalizePromptKey(q.prompt));
-    if (match) {
-      duplicateMatches[q.id] = { existingId: match.id, existingPrompt: match.prompt };
-    }
-  }
-  return duplicateMatches;
-}
 
 export async function POST(request: Request) {
   const session = await getTutorSession();

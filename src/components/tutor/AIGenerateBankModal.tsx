@@ -140,7 +140,7 @@ export default function AIGenerateBankModal({
       formData.append("name", bankName);
       formData.append("topic", topic);
       formData.append("instructions", prompt);
-      formData.append("questionCount", String(questionCount));
+      formData.append("questionCount", String(Math.max(1, Math.min(30, questionCount || 5))));
       formData.append("formats", JSON.stringify(formats));
       formData.append("lessonIds", JSON.stringify(selectedLessonIds));
       formData.append("previewOnly", "true");
@@ -342,7 +342,27 @@ export default function AIGenerateBankModal({
               </label>
               <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
                 Number of questions to generate
-                <input type="number" min={1} max={30} value={questionCount} onChange={(e) => setQuestionCount(Math.max(1, Math.min(30, Number(e.target.value) || 5)))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={questionCount === 0 ? "" : questionCount}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === "") {
+                      setQuestionCount(0);
+                      return;
+                    }
+                    const parsed = Number.parseInt(raw, 10);
+                    if (Number.isFinite(parsed)) {
+                      setQuestionCount(Math.min(30, Math.max(0, parsed)));
+                    }
+                  }}
+                  onBlur={() => {
+                    setQuestionCount((curr) => Math.max(1, Math.min(30, curr || 5)));
+                  }}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
               </label>
             </div>
 

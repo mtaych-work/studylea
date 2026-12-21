@@ -10,6 +10,7 @@ import Link from "next/link";
 import { QUESTION_FORMAT_LABELS, gradeQuizQuestion, isQuestionAnswered, pickAndShuffleQuizQuestions, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { extractQuestionCodeParts } from "@/lib/code-display";
 import QuestionCodeBlock from "@/components/QuestionCodeBlock";
+import QuestionPromptText, { hasInlineTableBlanks } from "@/components/QuestionPromptText";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
@@ -370,18 +371,51 @@ export default function ClassroomQuizPlayer({
               {activeQuestions.map((question, qIndex) => {
                 const formatLabel = QUESTION_FORMAT_LABELS[question.type] || question.type;
                 return (
-                  <fieldset key={question.id} className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                        {question.topic} · {formatLabel}
-                      </span>
+                  <fieldset key={question.id} className="overflow-hidden rounded-2xl border border-slate-300 bg-slate-50/70 shadow-sm dark:border-white/15 dark:bg-white/[0.03]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-teal-800/40 bg-gradient-to-r from-teal-700 to-cyan-700 px-4 py-3 text-white dark:from-teal-600 dark:to-cyan-700">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center rounded-lg bg-white px-2.5 py-1 text-xs font-black tracking-wide text-slate-900 shadow-sm">
+                          Question {qIndex + 1}
+                        </span>
+                        <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/30">
+                          {formatLabel}
+                        </span>
+                        {question.topic && (
+                          <span className="rounded-full bg-slate-950/25 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25">
+                            {question.topic}
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    <div className="space-y-3 p-4">
                     {(() => {
                       const parts = extractQuestionCodeParts(question.prompt, question.code, question.language);
+                      const inlineTable = question.type === "FILL_BLANK" && hasInlineTableBlanks(parts.before);
                       return (
                         <>
-                          <legend className="text-sm font-bold text-slate-900 dark:text-white">
-                            {qIndex + 1}. {parts.before}
+                          <legend className="w-full text-sm font-bold text-slate-900 dark:text-white">
+                            <QuestionPromptText
+                              text={parts.before}
+                              renderBlank={
+                                inlineTable
+                                  ? (bIdx) => {
+                                      const currentVal = Array.isArray(answers[question.id])
+                                        ? ((answers[question.id] as string[])[bIdx] ?? "")
+                                        : "";
+                                      return (
+                                        <input
+                                          type="text"
+                                          value={currentVal}
+                                          onChange={(e) => updateBlank(question.id, bIdx, question.blankCount ?? 1, e.target.value)}
+                                          placeholder={`Blank ${bIdx + 1}`}
+                                          aria-label={`Blank ${bIdx + 1}`}
+                                          className="w-full min-w-[84px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-white/15 dark:bg-slate-800 dark:text-white sm:text-sm"
+                                        />
+                                      );
+                                    }
+                                  : undefined
+                              }
+                            />
                           </legend>
                           {parts.code && (
                             <QuestionCodeBlock code={parts.code} language={parts.language} />
@@ -393,9 +427,10 @@ export default function ClassroomQuizPlayer({
                             <QuestionImageBlock src={question.imageUrl} caption={question.imageCaption} />
                           )}
                           {parts.after && (
-                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                              {parts.after}
-                            </p>
+                            <QuestionPromptText
+                              text={parts.after}
+                              className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+                            />
                           )}
                         </>
                       );
@@ -448,8 +483,11 @@ export default function ClassroomQuizPlayer({
                       </div>
                     )}
 
-                    {question.type === "FILL_BLANK" && (
-                      <div className="grid gap-2.5 sm:grid-cols-2">
+                    {question.type === "FILL_BLANK" &&
+                      !hasInlineTableBlanks(
+                        extractQuestionCodeParts(question.prompt, question.code, question.language).before,
+                      ) && (
+                      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                         {Array.from({ length: question.blankCount ?? 1 }).map((_, bIdx) => {
                           const currentVal = Array.isArray(answers[question.id]) ? ((answers[question.id] as string[])[bIdx] ?? "") : "";
                           return (
@@ -566,14 +604,28 @@ export default function ClassroomQuizPlayer({
                         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                       />
                     )}
+                    </div>
                   </fieldset>
                 );
               })}
 
               {error && <p className="text-sm font-semibold text-red-700 dark:text-red-300">{error}</p>}
-              <button type="submit" disabled={busy} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
-                {busy ? "Submitting…" : previewMode ? "Check preview answers" : "Submit quiz"}
-              </button>
+              <div className={`flex flex-wrap items-center gap-3 ${previewMode ? "justify-end" : ""}`}>
+                {!previewMode && (
+                  <button type="submit" disabled={busy} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50">
+                    {busy ? "Submitting…" : "Submit quiz"}
+                  </button>
+                )}
+                {onClose && (
+                  <button
+                    type="button"
+                    onClick={closeQuiz}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
+                  >
+                    Close preview
+                  </button>
+                )}
+              </div>
             </form>
           )}
         </div>

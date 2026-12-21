@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Save, Search, Trash2, X } from "lucide-react";
@@ -81,6 +81,15 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
   });
 
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setPreviewOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewOpen]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -604,23 +613,41 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
 
       {/* Preview Modal */}
       {previewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-[#f5f7f2] p-6 shadow-xl dark:bg-slate-900">
-            <div className="mb-3 flex justify-end">
-              <button type="button" onClick={() => setPreviewOpen(false)} aria-label="Close preview">
-                <X className="h-5 w-5" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview: ${title}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f5f7f2] shadow-xl dark:bg-slate-900">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3.5 dark:border-white/10 dark:bg-slate-900">
+              <span className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                Student Preview
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                aria-label="Close preview"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
+              >
+                <X className="h-4 w-4" /> Close preview
               </button>
             </div>
-            <ClassroomQuizPlayer
-              quizId={initialQuiz.id}
-              title={title}
-              description={description}
-              questions={effectivePool}
-              durationMinutes={durationMinutes.trim() ? Number(durationMinutes) : null}
-              previewMode
-              initialOpen
-              onClose={() => setPreviewOpen(false)}
-            />
+            <div className="overflow-y-auto p-6">
+              <ClassroomQuizPlayer
+                quizId={initialQuiz.id}
+                title={title}
+                description={description}
+                questions={effectivePool}
+                durationMinutes={durationMinutes.trim() ? Number(durationMinutes) : null}
+                previewMode
+                initialOpen
+                onClose={() => setPreviewOpen(false)}
+              />
+            </div>
           </div>
         </div>
       )}
