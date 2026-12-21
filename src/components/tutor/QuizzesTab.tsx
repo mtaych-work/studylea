@@ -7,6 +7,7 @@ import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import FlashCardsTab, { type FlashCardDeckItem } from "@/components/tutor/FlashCardsTab";
 import ImportQuestionBankModal from "@/components/tutor/ImportQuestionBankModal";
+import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -667,34 +668,22 @@ export default function QuizzesTab() {
               </div>
 
               {Object.keys(selectedBanksTopicSummary).length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-                  <p className="text-sm font-bold text-slate-800 dark:text-white">Random questions per topic (optional)</p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Configure how many random questions to draw from each topic across the selected question banks.
-                  </p>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {Object.entries(selectedBanksTopicSummary).map(([topic, info]) => (
-                      <label key={topic} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold dark:border-white/10 dark:bg-slate-900">
-                        <span className="truncate text-slate-700 dark:text-slate-200">{topic} ({info.active} active)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={info.active}
-                          value={quizForm.topicCounts[topic] ?? ""}
-                          onChange={(e) => {
-                            const val = Math.floor(Number(e.target.value));
-                            const next = { ...quizForm.topicCounts };
-                            if (!e.target.value || val <= 0) delete next[topic];
-                            else next[topic] = val;
-                            setQuizForm({ ...quizForm, topicCounts: next });
-                          }}
-                          placeholder="Auto"
-                          className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
+                <TopicMultiSelectPanel
+                  title="Select topics for quiz (optional)"
+                  options={Object.entries(selectedBanksTopicSummary).map(([topic, info]) => ({
+                    topic,
+                    activeCount: info.active,
+                  }))}
+                  selectedTopics={Object.keys(quizForm.topicCounts).filter((t) => (quizForm.topicCounts[t] ?? 0) > 0)}
+                  onChange={(nextSelected) => {
+                    const nextCounts: Record<string, number> = {};
+                    for (const t of nextSelected) {
+                      const info = selectedBanksTopicSummary[t];
+                      nextCounts[t] = Math.max(1, info?.active ?? 1);
+                    }
+                    setQuizForm({ ...quizForm, topicCounts: nextCounts });
+                  }}
+                />
               )}
 
               <div>

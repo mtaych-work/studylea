@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Calendar, Layers, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/quiz-types";
+import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
 
 export type FlashCardBankInput = {
   id: string;
@@ -425,79 +426,15 @@ export default function FlashCardsTab({
               )}
             </div>
 
-            {/* Allowed Topics (matches Quiz topic panel layout) */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-bold text-slate-800 dark:text-white">
-                    Select topics for flash cards (optional)
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {topics.length > 0
-                      ? `Showing ${topics.length} selected topic${topics.length === 1 ? "" : "s"} across the selected question banks.`
-                      : "Leave all unchecked to include every active topic across the selected question banks."}
-                  </p>
-                </div>
-                {availableTopics.length > 0 && (
-                  <div className="flex items-center gap-3 text-xs font-bold">
-                    <button
-                      type="button"
-                      onClick={() => setTopics(availableTopics.map(([topicName]) => topicName))}
-                      className="text-teal-700 hover:underline dark:text-teal-300"
-                    >
-                      Select all
-                    </button>
-                    {topics.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setTopics([])}
-                        className="text-slate-600 hover:underline dark:text-slate-300"
-                      >
-                        Clear (allow all)
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-              {availableTopics.length === 0 ? (
-                <p className="mt-3 rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
-                  Select a question bank above to see its topics.
-                </p>
-              ) : (
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {availableTopics.map(([topicName, count]) => {
-                    const selected = topics.includes(topicName);
-                    return (
-                      <label
-                        key={topicName}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                          selected
-                            ? "border-teal-500 bg-teal-50 text-teal-900 dark:border-teal-400/50 dark:bg-teal-400/15 dark:text-teal-100"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-white/20"
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={() =>
-                              setTopics((curr) =>
-                                selected ? curr.filter((t) => t !== topicName) : [...curr, topicName],
-                              )
-                            }
-                            className="h-4 w-4 shrink-0 rounded accent-teal-700"
-                          />
-                          <span className="truncate">{topicName}</span>
-                        </span>
-                        <span className="shrink-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          {count} active
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <TopicMultiSelectPanel
+              title="Select topics for flash cards (optional)"
+              options={availableTopics.map(([topicName, count]) => ({
+                topic: topicName,
+                activeCount: count,
+              }))}
+              selectedTopics={topics}
+              onChange={setTopics}
+            />
 
             {/* Classrooms & Active Period */}
             <div className="space-y-2">

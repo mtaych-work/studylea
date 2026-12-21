@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, Save, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, Eye, Save, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
+import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
 import type { QuizQuestion } from "@/lib/quiz-types";
 
 type QuestionBankOption = {
@@ -63,9 +64,6 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
   const [questionCount, setQuestionCount] = useState(
     initialQuiz.questionCount ? String(initialQuiz.questionCount) : "",
   );
-  const [topicSearch, setTopicSearch] = useState("");
-  const [topicDropdown, setTopicDropdown] = useState("ALL");
-  const [topicSelectionFilter, setTopicSelectionFilter] = useState<"ALL" | "SELECTED" | "UNSELECTED">("ALL");
   const [topicCounts, setTopicCounts] = useState<Record<string, number>>(initialQuiz.topicCounts ?? {});
   const [questionBankIds, setQuestionBankIds] = useState<string[]>(initialQuiz.questionBankIds);
   const [classroomAssignments, setClassroomAssignments] = useState<Record<string, AssignmentDraft>>(() => {
@@ -294,202 +292,24 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
               </div>
             )}
 
-            {Object.keys(topicSummary).length > 0 && (() => {
-              const allTopicEntries = Object.entries(topicSummary).sort((a, b) => a[0].localeCompare(b[0]));
-              const qLower = topicSearch.trim().toLowerCase();
-              const filteredTopics = allTopicEntries.filter(([topic]) => {
-                if (topicDropdown !== "ALL" && topic.toLowerCase() !== topicDropdown.toLowerCase()) return false;
-                if (qLower && !topic.toLowerCase().includes(qLower)) return false;
-                const isSelected = (topicCounts[topic] ?? 0) > 0;
-                if (topicSelectionFilter === "SELECTED" && !isSelected) return false;
-                if (topicSelectionFilter === "UNSELECTED" && isSelected) return false;
-                return true;
-              });
-              const allVisibleSelected =
-                filteredTopics.length > 0 && filteredTopics.every(([t]) => (topicCounts[t] ?? 0) > 0);
-
-              return (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-bold text-slate-800 dark:text-white">Topic categories &amp; question counts (optional)</p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Select topics and set how many questions to pick per topic, or leave all unselected to draw randomly across every topic.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = { ...topicCounts };
-                        if (allVisibleSelected) {
-                          for (const [t] of filteredTopics) delete next[t];
-                        } else {
-                          for (const [t, info] of filteredTopics) {
-                            if (!next[t]) next[t] = Math.min(5, Math.max(1, info.active));
-                          }
-                        }
-                        setTopicCounts(next);
-                      }}
-                      className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
-                    >
-                      {allVisibleSelected ? "Clear all" : "Select all topics"}
-                    </button>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <div className="relative min-w-[200px] flex-1">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                      <input
-                        type="text"
-                        value={topicSearch}
-                        onChange={(e) => setTopicSearch(e.target.value)}
-                        placeholder="Search topics…"
-                        className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-8 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                      />
-                      {topicSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setTopicSearch("")}
-                          aria-label="Clear topic search"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <select
-                      aria-label="Filter by topic"
-                      value={topicDropdown}
-                      onChange={(e) => setTopicDropdown(e.target.value)}
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                    >
-                      <option value="ALL">All topics</option>
-                      {allTopicEntries.map(([topic, info]) => (
-                        <option key={topic} value={topic}>
-                          {topic} ({info.active})
-                        </option>
-                      ))}
-                    </select>
-                    <div className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5 dark:border-white/10 dark:bg-slate-900">
-                      {([
-                        { key: "ALL", label: "All" },
-                        { key: "SELECTED", label: "Selected" },
-                        { key: "UNSELECTED", label: "Unselected" },
-                      ] as const).map((tab) => (
-                        <button
-                          key={tab.key}
-                          type="button"
-                          onClick={() => setTopicSelectionFilter(tab.key)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                            topicSelectionFilter === tab.key
-                              ? "bg-teal-700 text-white"
-                              : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-2 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
-                    <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-slate-50 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-                        <tr className="border-b border-slate-200 dark:border-white/10">
-                          <th className="w-10 px-3 py-2.5">
-                            <input
-                              type="checkbox"
-                              aria-label="Select all visible topics"
-                              checked={allVisibleSelected}
-                              onChange={() => {
-                                const next = { ...topicCounts };
-                                if (allVisibleSelected) {
-                                  for (const [t] of filteredTopics) delete next[t];
-                                } else {
-                                  for (const [t, info] of filteredTopics) {
-                                    if (!next[t]) next[t] = Math.min(5, Math.max(1, info.active));
-                                  }
-                                }
-                                setTopicCounts(next);
-                              }}
-                              className="h-4 w-4 rounded border-slate-300 accent-teal-700"
-                            />
-                          </th>
-                          <th className="px-3 py-2.5 font-bold uppercase tracking-wider">Topic</th>
-                          <th className="px-3 py-2.5 text-right font-bold uppercase tracking-wider">Published</th>
-                          <th className="w-32 px-3 py-2.5 text-right font-bold uppercase tracking-wider">Questions to Pick</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-white/10">
-                        {filteredTopics.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="px-3 py-4 text-center text-slate-500 dark:text-slate-400">
-                              No topics match the current filter.
-                            </td>
-                          </tr>
-                        ) : (
-                          filteredTopics.map(([topic, info]) => {
-                            const selected = (topicCounts[topic] ?? 0) > 0;
-                            return (
-                              <tr
-                                key={topic}
-                                onClick={() => {
-                                  const next = { ...topicCounts };
-                                  if (selected) delete next[topic];
-                                  else next[topic] = Math.min(5, Math.max(1, info.active));
-                                  setTopicCounts(next);
-                                }}
-                                className={`cursor-pointer transition ${
-                                  selected
-                                    ? "bg-teal-50/70 dark:bg-teal-400/10"
-                                    : "hover:bg-slate-50 dark:hover:bg-white/[0.03]"
-                                }`}
-                              >
-                                <td className="px-3 py-2.5">
-                                  <input
-                                    type="checkbox"
-                                    checked={selected}
-                                    onChange={() => {
-                                      const next = { ...topicCounts };
-                                      if (selected) delete next[topic];
-                                      else next[topic] = Math.min(5, Math.max(1, info.active));
-                                      setTopicCounts(next);
-                                    }}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="h-4 w-4 rounded border-slate-300 accent-teal-700"
-                                  />
-                                </td>
-                                <td className="px-3 py-2.5 font-semibold text-slate-900 dark:text-white">{topic}</td>
-                                <td className="px-3 py-2.5 text-right font-bold text-slate-600 dark:text-slate-300">
-                                  {info.active}
-                                </td>
-                                <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    max={info.active}
-                                    value={topicCounts[topic] ?? ""}
-                                    onChange={(e) => {
-                                      const val = Math.floor(Number(e.target.value));
-                                      const next = { ...topicCounts };
-                                      if (!e.target.value || val <= 0) delete next[topic];
-                                      else next[topic] = val;
-                                      setTopicCounts(next);
-                                    }}
-                                    placeholder="Auto"
-                                    className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-xs dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                                  />
-                                </td>
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              );
-            })()}
+            {Object.keys(topicSummary).length > 0 && (
+              <TopicMultiSelectPanel
+                title="Select topics for quiz (optional)"
+                options={Object.entries(topicSummary).map(([topic, info]) => ({
+                  topic,
+                  activeCount: info.active,
+                }))}
+                selectedTopics={Object.keys(topicCounts).filter((t) => (topicCounts[t] ?? 0) > 0)}
+                onChange={(nextSelected) => {
+                  const nextCounts: Record<string, number> = {};
+                  for (const t of nextSelected) {
+                    const info = topicSummary[t];
+                    nextCounts[t] = Math.max(1, info?.active ?? 1);
+                  }
+                  setTopicCounts(nextCounts);
+                }}
+              />
+            )}
           </section>
 
           {/* 3. Classroom Assignment & Availability */}
