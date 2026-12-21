@@ -437,6 +437,7 @@ model AccountDeletionLog {
 model AppSettings {
   id                            Int      @id @default(1)
   trialDays                     Int? // null means unlimited access for newly created learner accounts
+  defaultPassword               String   @default("00000") // default temporary password for created/imported/restored accounts
   trashRetentionDays            Int      @default(30) // trashed lessons older than this are purged
   debugGenerationPrompts        Boolean  @default(false) // admin opt-in: prints model prompts and replies to the server console
   // Contribution blurb settings for login page

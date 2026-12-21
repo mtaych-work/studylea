@@ -12,6 +12,7 @@ type DeletionLog = {
   method: string;
   deletedAt: string;
   hasSnapshot?: boolean;
+  dependentCount?: number;
 };
 
 export default function DeletionLogsPage() {
@@ -59,8 +60,8 @@ export default function DeletionLogsPage() {
     const basicCount = targets.filter((l) => !l.hasSnapshot).length;
     const confirmMsg =
       basicCount > 0
-        ? `Restore ${ids.length} account${ids.length === 1 ? "" : "s"}?\n\n${basicCount} older record${basicCount === 1 ? " has" : "s have"} no saved snapshot and will be recreated with temporary password "0123" (must change on sign-in).`
-        : `Restore ${ids.length} account${ids.length === 1 ? "" : "s"} with their saved profile and password?`;
+        ? `Restore ${ids.length} account${ids.length === 1 ? "" : "s"}?\n\n${basicCount} older record${basicCount === 1 ? " has" : "s have"} no saved snapshot and will be recreated with the configured default password (must change on sign-in).`
+        : `Restore ${ids.length} account${ids.length === 1 ? "" : "s"} along with their saved profile, password, and linked records?`;
     if (!window.confirm(confirmMsg)) return;
 
     setRestoring(true);
@@ -76,7 +77,8 @@ export default function DeletionLogsPage() {
 
       const parts: string[] = [];
       if (data.restoredFull > 0) parts.push(`${data.restoredFull} restored from snapshot`);
-      if (data.restoredBasic > 0) parts.push(`${data.restoredBasic} recreated (temp password: 0123, must change on login)`);
+      if (data.restoredDependents > 0) parts.push(`${data.restoredDependents} linked record(s) restored`);
+      if (data.restoredBasic > 0) parts.push(`${data.restoredBasic} recreated (default password: ${data.defaultPasswordUsed || "configured default"}, must change on login)`);
       if (Array.isArray(data.skipped) && data.skipped.length > 0) {
         parts.push(
           `skipped ${data.skipped.length}: ${data.skipped.map((s: { email: string; reason: string }) => `${s.email} (${s.reason})`).join(", ")}`,
@@ -136,7 +138,7 @@ export default function DeletionLogsPage() {
           <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-700 dark:text-teal-300">Accounts &amp; access</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">Deletion Records</h1>
           <p className="mt-2 text-base text-gray-600 dark:text-slate-300">
-            Each record shows a deleted account&apos;s email, role, time of deletion, and method. Click <strong>Restore</strong> to recover an account — records with a saved snapshot restore the original profile and password, while older records without a snapshot recreate the account with temporary password <code>0123</code> (forced change on sign-in). Records are removed automatically 3 months after deletion.
+            Each record shows a deleted account&apos;s email, role, time of deletion, and method. Click <strong>Restore</strong> to recover an account — records with a saved snapshot restore the original profile, password, and dependent table records, while older records without a snapshot recreate the account with the default password configured in User Management (forced change on sign-in). Records are removed automatically 3 months after deletion.
           </p>
         </div>
 
@@ -211,7 +213,11 @@ export default function DeletionLogsPage() {
                       : "bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-200"
                   }`}
                 >
-                  {log.hasSnapshot ? "Full snapshot" : "Basic restore"}
+                  {log.hasSnapshot
+                    ? log.dependentCount && log.dependentCount > 0
+                      ? `Full snapshot (${log.dependentCount} linked)`
+                      : "Full snapshot"
+                    : "Basic restore"}
                 </span>
                 <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-slate-800 dark:bg-white/10 dark:text-slate-200">
                   {log.role ?? "Unknown role"}

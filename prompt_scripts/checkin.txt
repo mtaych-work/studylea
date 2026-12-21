@@ -1,0 +1,5 @@
+sync dev db to prod db, check in and merge all enhancements, branches to main. 
+change version to Version 0.1.9. 
+Update version.txt and about studylea panel.
+push, tag github. 
+remove all merged branches. 

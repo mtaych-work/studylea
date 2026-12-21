@@ -7,6 +7,7 @@ import prisma from "@/lib/prisma";
 import { getActiveSession, newLearnerTrialEndsAt } from "@/lib/account-access";
 import { studentPlaceholderEmail } from "@/lib/student-csv";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/tutor-classrooms";
+import { getDefaultPassword } from "@/lib/default-password";
 
 /**
  * Returns the active administrator session, or null when the request is not
@@ -150,7 +151,7 @@ export async function POST(request: Request) {
       }, { status: 409 });
     }
 
-    const plainPassword = suppliedPassword || DEFAULT_STUDENT_PASSWORD;
+    const plainPassword = suppliedPassword || (await getDefaultPassword());
     const passwordHash = await bcrypt.hash(plainPassword, 12);
     let createdAccount = false;
     let overwritten = false;

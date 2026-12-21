@@ -9,6 +9,7 @@ import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { newLearnerTrialEndsAt } from "@/lib/account-access";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/tutor-classrooms";
+import { getDefaultPassword } from "@/lib/default-password";
 
 export const MAX_CSV_ROWS = 500;
 
@@ -352,6 +353,7 @@ export async function importStudentsFromCsv(
   }
   const targetClassId = classId.trim();
   const { rows } = parseStudentCsv(csvText);
+  const defaultPassword = await getDefaultPassword();
   const result: StudentImportResult = {
     total: rows.length,
     created: 0,
@@ -361,7 +363,7 @@ export async function importStudentsFromCsv(
     rejected: 0,
     alreadyMember: 0,
     failed: 0,
-    temporaryPassword: DEFAULT_STUDENT_PASSWORD,
+    temporaryPassword: defaultPassword,
     errors: [],
     duplicates: [],
   };
@@ -371,7 +373,7 @@ export async function importStudentsFromCsv(
     return result;
   }
 
-  const defaultPasswordHash = await bcrypt.hash(DEFAULT_STUDENT_PASSWORD, 12);
+  const defaultPasswordHash = await bcrypt.hash(defaultPassword, 12);
   const trialEndsAt = await newLearnerTrialEndsAt("STUDENT");
   const now = new Date();
 

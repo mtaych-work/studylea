@@ -1,0 +1,9 @@
+Generate questions on the following topics on its concepts, theory, background, use case, how to apply it, real world application, code application, code analysis, code tracing using greedy algorithm, what are the in-progress stages state and content value:
+
+Question Topics:
+Greedy Algorithm
+
+All the generated questions must be designed such that the answers expected from students must not be ambiguous and they are not required to write open ended responses. 
+
+Programming language that the students are tested on is JavaScript. 
+

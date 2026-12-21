@@ -39,6 +39,8 @@ export default function UserManagementPage() {
   const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "STUDENT" as "STUDENT" | "TUTOR" | "ADMIN" });
   const [trialDays, setTrialDays] = useState<number | null>(null);
   const [savedTrialDays, setSavedTrialDays] = useState<number | null>(null);
+  const [defaultPassword, setDefaultPassword] = useState("00000");
+  const [savedDefaultPassword, setSavedDefaultPassword] = useState("00000");
   const [savingTrial, setSavingTrial] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | "STUDENT" | "TUTOR" | "ADMIN">("ALL");
@@ -55,6 +57,10 @@ export default function UserManagementPage() {
       setUsers(data.users ?? []);
       setTrialDays(settings.trialDays ?? null);
       setSavedTrialDays(settings.trialDays ?? null);
+      if (typeof settings.defaultPassword === "string" && settings.defaultPassword) {
+        setDefaultPassword(settings.defaultPassword);
+        setSavedDefaultPassword(settings.defaultPassword);
+      }
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Could not load users", error: true });
     } finally {
@@ -91,21 +97,30 @@ export default function UserManagementPage() {
   }
 
   async function saveTrialSettings() {
+    const trimmedPassword = defaultPassword.trim();
+    if (trimmedPassword.length < 4 || trimmedPassword.length > 100) {
+      setMessage({ text: "Default password must be between 4 and 100 characters.", error: true });
+      return;
+    }
     setSavingTrial(true);
     setMessage(null);
     try {
       const response = await fetch("/api/admin/users/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trialDays }),
+        body: JSON.stringify({ trialDays, defaultPassword: trimmedPassword }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save trial settings");
+      if (!response.ok) throw new Error(data.error || "Could not save account settings");
       setTrialDays(data.trialDays ?? null);
       setSavedTrialDays(data.trialDays ?? null);
-      setMessage({ text: "Default access for new user accounts saved.", error: false });
+      if (typeof data.defaultPassword === "string") {
+        setDefaultPassword(data.defaultPassword);
+        setSavedDefaultPassword(data.defaultPassword);
+      }
+      setMessage({ text: "Default access and password settings saved.", error: false });
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "Could not save trial settings", error: true });
+      setMessage({ text: error instanceof Error ? error.message : "Could not save account settings", error: true });
     } finally {
       setSavingTrial(false);
     }
@@ -140,15 +155,28 @@ export default function UserManagementPage() {
       setMessage({ text: "You cannot delete your own account.", error: true });
       return;
     }
-    if (!window.confirm(`Delete ${user.email} and their account data? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${user.email}? They will be moved to Deletion Records where they can be restored.`)) return;
     setSavingId(user.id);
     setMessage(null);
     try {
-      const response = await fetch(`/api/admin/users/${user.id}`, { method: "DELETE" });
-      const data = await response.json();
+      let response = await fetch(`/api/admin/users/${user.id}`, { method: "DELETE" });
+      let data = await response.json();
+
+      if (response.status === 409 && data.requiresConfirm) {
+        const details = Object.entries((data.linkedRecords ?? {}) as Record<string, number>)
+          .map(([k, v]) => `• ${k}: ${v}`)
+          .join("\n");
+        const ok = window.confirm(
+          `${user.email} is still linked to ${data.totalLinked} record(s) in other tables:\n\n${details}\n\nDo you really want to delete this user? All related records will be saved in Deletion Records and restored if you restore the user later.`,
+        );
+        if (!ok) return;
+        response = await fetch(`/api/admin/users/${user.id}?force=true`, { method: "DELETE" });
+        data = await response.json();
+      }
+
       if (!response.ok) throw new Error(data.error || "Could not delete account");
       setUsers((current) => current.filter((item) => item.id !== user.id));
-      setMessage({ text: `Deleted ${user.email}.`, error: false });
+      setMessage({ text: `Moved ${user.email} (and related records) to Deletion Records.`, error: false });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Could not delete account", error: true });
     } finally {
@@ -209,19 +237,38 @@ export default function UserManagementPage() {
 
   async function handleBulkDelete() {
     if (selectedIds.length === 0) return;
-    if (!window.confirm(`Delete ${selectedIds.length} selected account(s)? Students still assigned to classrooms will be skipped.`)) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected account(s)? They will be moved to Deletion Records where they can be restored.`)) return;
     setBulkBusy(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/users/bulk", {
+      let response = await fetch("/api/admin/users/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "delete", userIds: selectedIds }),
       });
-      const data = await response.json();
+      let data = await response.json();
+
+      if (response.status === 409 && data.requiresConfirm) {
+        const affected = (data.affectedUsers ?? []) as Array<{ email: string; totalLinked: number }>;
+        const summary = affected
+          .slice(0, 8)
+          .map((u) => `• ${u.email} (${u.totalLinked} linked record${u.totalLinked === 1 ? "" : "s"})`)
+          .join("\n");
+        const more = affected.length > 8 ? `\n...and ${affected.length - 8} more user(s).` : "";
+        const ok = window.confirm(
+          `${affected.length} selected user(s) are still linked to other tables:\n\n${summary}${more}\n\nDo you really want to delete them? All related records will be saved in Deletion Records so they can be restored later.`,
+        );
+        if (!ok) return;
+        response = await fetch("/api/admin/users/bulk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete", userIds: selectedIds, force: true }),
+        });
+        data = await response.json();
+      }
+
       if (!response.ok) throw new Error(data.error || "Could not delete selected accounts");
-      const skippedNote = data.skippedCount > 0 ? ` (${data.skippedCount} student(s) in classrooms skipped)` : "";
-      setMessage({ text: `Deleted ${data.deletedCount} account(s)${skippedNote}.`, error: false });
+      setMessage({ text: `Moved ${data.deletedCount} account(s) (and related records) to Deletion Records.`, error: false });
       setSelectedIds([]);
       await loadUsers();
     } catch (error) {
@@ -242,11 +289,12 @@ export default function UserManagementPage() {
 
         <section className="mb-6 rounded-3xl border border-violet-400 bg-violet-200 p-6 shadow-sm dark:border-violet-300/15 dark:bg-slate-800 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div><p className="text-sm font-extrabold uppercase tracking-[.15em] text-violet-900 dark:text-violet-300">New user accounts</p><h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Default trial access</h2><p className="mt-1 max-w-xl text-base text-gray-600 dark:text-slate-300">This applies to user accounts created after you save. Existing accounts keep their current expiry. Admin accounts are unlimited by default.</p></div>
+            <div><p className="text-sm font-extrabold uppercase tracking-[.15em] text-violet-900 dark:text-violet-300">New user accounts</p><h2 className="mt-1 text-xl font-black text-gray-900 dark:text-white">Default access &amp; password</h2><p className="mt-1 max-w-xl text-base text-gray-600 dark:text-slate-300">Applies to newly created/imported student accounts and restored legacy accounts without a saved password snapshot. Admin accounts are unlimited by default.</p></div>
             <div className="flex flex-wrap items-end gap-3">
+              <label className="text-sm font-bold text-gray-700 dark:text-slate-400">Default password<input type="text" minLength={4} maxLength={100} value={defaultPassword} onChange={(event) => setDefaultPassword(event.target.value)} placeholder="e.g. 00000" className={`${fieldClass} mt-1.5 w-40`} /></label>
               <label className="text-sm font-bold text-gray-700 dark:text-slate-400">Trial length (days)<input type="number" min={1} max={3650} disabled={trialDays === null} value={trialDays ?? ""} onChange={(event) => setTrialDays(event.target.value ? Number(event.target.value) : null)} className={`${fieldClass} mt-1.5 w-36 disabled:opacity-50`} /></label>
               <label className="mb-2 inline-flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-slate-200"><input type="checkbox" checked={trialDays === null} onChange={(event) => setTrialDays(event.target.checked ? null : 14)} className="h-4 w-4 rounded border-gray-300 text-violet-700 focus:ring-violet-500" />Unlimited</label>
-              <button type="button" onClick={saveTrialSettings} disabled={savingTrial || (trialDays === savedTrialDays) || (trialDays !== null && (!Number.isInteger(trialDays) || trialDays < 1 || trialDays > 3650))} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-violet-300 dark:text-slate-950">{savingTrial ? "Saving…" : "Save trial setting"}</button>
+              <button type="button" onClick={saveTrialSettings} disabled={savingTrial || (trialDays === savedTrialDays && defaultPassword.trim() === savedDefaultPassword) || defaultPassword.trim().length < 4 || (trialDays !== null && (!Number.isInteger(trialDays) || trialDays < 1 || trialDays > 3650))} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-violet-300 dark:text-slate-950">{savingTrial ? "Saving…" : "Save settings"}</button>
             </div>
           </div>
         </section>

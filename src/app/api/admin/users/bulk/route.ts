@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
+import {
+  USER_SNAPSHOT_SELECT,
+  captureUserDeletionSnapshot,
+  getUserLinkedRecordsSummary,
+  recordAccountDeletions,
+} from "@/lib/deletion-logs";
 
 async function adminSession() {
   const session = await getActiveSession();
@@ -37,34 +42,61 @@ export async function POST(req: Request) {
     }
 
     if (action === "delete") {
+      const force = body.force === true;
       const candidates = await prisma.user.findMany({
         where: { id: { in: userIds } },
-        select: { ...USER_SNAPSHOT_SELECT, _count: { select: { classMembers: true } } },
+        select: USER_SNAPSHOT_SELECT,
       });
 
-      const eligible = candidates.filter((u) => !(u.role === "STUDENT" && u._count.classMembers > 0));
-      const eligibleIds = eligible.map((u) => u.id);
-      const skippedCount = candidates.length - eligibleIds.length;
-
-      if (eligibleIds.length === 0) {
-        return NextResponse.json(
-          { error: "Selected student accounts belong to classrooms. Remove them from classrooms before deleting." },
-          { status: 400 },
-        );
+      if (candidates.length === 0) {
+        return NextResponse.json({ error: "No matching user accounts found." }, { status: 404 });
       }
 
-      const deleteResult = await prisma.user.deleteMany({
-        where: { id: { in: eligibleIds } },
-      });
-      await recordAccountDeletions(
-        eligible.map((u) => ({
+      if (!force) {
+        const affectedUsers: Array<{
+          id: string;
+          email: string;
+          role: string;
+          totalLinked: number;
+          counts: Record<string, number>;
+        }> = [];
+        for (const u of candidates) {
+          const linked = await getUserLinkedRecordsSummary(u.id);
+          if (linked.total > 0) {
+            affectedUsers.push({
+              id: u.id,
+              email: u.email,
+              role: u.role,
+              totalLinked: linked.total,
+              counts: linked.counts,
+            });
+          }
+        }
+        if (affectedUsers.length > 0) {
+          return NextResponse.json(
+            {
+              requiresConfirm: true,
+              affectedUsers,
+              error: `${affectedUsers.length} selected user(s) are still linked to other tables.`,
+            },
+            { status: 409 },
+          );
+        }
+      }
+
+      const snapshots = await Promise.all(
+        candidates.map(async (u) => ({
           email: u.email,
           role: u.role,
           method: "ADMIN" as const,
-          snapshot: pickUserDeletionSnapshot(u),
+          snapshot: await captureUserDeletionSnapshot(u.id),
         })),
       );
-      return NextResponse.json({ deletedCount: deleteResult.count, skippedCount });
+      const deleteResult = await prisma.user.deleteMany({
+        where: { id: { in: candidates.map((u) => u.id) } },
+      });
+      await recordAccountDeletions(snapshots);
+      return NextResponse.json({ deletedCount: deleteResult.count, skippedCount: 0 });
     }
 
     return NextResponse.json({ error: "Unsupported bulk action." }, { status: 400 });

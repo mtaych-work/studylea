@@ -4,7 +4,12 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
+import {
+  USER_SNAPSHOT_SELECT,
+  captureUserDeletionSnapshot,
+  getUserLinkedRecordsSummary,
+  recordAccountDeletions,
+} from "@/lib/deletion-logs";
 
 type Context = { params: { id: string } };
 
@@ -67,10 +72,13 @@ export async function PATCH(req: Request, { params }: Context) {
   }
 }
 
-export async function DELETE(_req: Request, { params }: Context) {
+export async function DELETE(req: Request, { params }: Context) {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (params.id === session.user.id) return NextResponse.json({ error: "You cannot delete your own account" }, { status: 400 });
+
+  const url = new URL(req.url);
+  const force = url.searchParams.get("force") === "true";
 
   try {
     const user = await prisma.user.findUnique({ where: { id: params.id }, select: USER_SNAPSHOT_SELECT });
@@ -78,23 +86,24 @@ export async function DELETE(_req: Request, { params }: Context) {
     if (user.role === "ADMIN" && (await prisma.user.count({ where: { role: "ADMIN" } })) <= 1) {
       return NextResponse.json({ error: "At least one admin account must remain" }, { status: 400 });
     }
-    // A student account may only be deleted by an admin once the student has no
-    // classroom memberships left (including blocked memberships) in any tutor's classroom.
-    if (user.role === "STUDENT") {
-      const classroomCount = await prisma.classMember.count({ where: { userId: user.id } });
-      if (classroomCount > 0) {
-        return NextResponse.json(
-          {
-            error: "This student is still associated with one or more classrooms. Remove them from all classrooms before deleting the account.",
-            classroomCount,
-          },
-          { status: 409 },
-        );
-      }
+
+    const linked = await getUserLinkedRecordsSummary(user.id);
+    if (linked.total > 0 && !force) {
+      return NextResponse.json(
+        {
+          requiresConfirm: true,
+          error: `This user is still linked to ${linked.total} record(s) in other tables.`,
+          totalLinked: linked.total,
+          linkedRecords: linked.counts,
+        },
+        { status: 409 },
+      );
     }
+
+    const snapshot = await captureUserDeletionSnapshot(user.id);
     await prisma.user.delete({ where: { id: user.id } });
-    await recordAccountDeletions([{ email: user.email, role: user.role, method: "ADMIN", snapshot: pickUserDeletionSnapshot(user) }]);
-    return NextResponse.json({ success: true });
+    await recordAccountDeletions([{ email: user.email, role: user.role, method: "ADMIN", snapshot }]);
+    return NextResponse.json({ success: true, movedToDeletionLog: true, totalLinked: linked.total });
   } catch (error) {
     console.error("Delete user error:", error);
     return NextResponse.json({ error: "Could not delete account" }, { status: 500 });

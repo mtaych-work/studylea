@@ -1,0 +1,32 @@
+Generate Quiz questions are built with the following formats:
+(a) MCQ (with single options)
+(b) MCQ (with multiple options)
+(c) Fill in the banks
+(d) Matching (left to right)
+(e) Short answers
+(f) Code Review and Tracking
+
+Generate questions on the following topics on its concepts, theory, background, use case, how to apply it, real world application, code application, code analysis, what are the in-progress stages state and content value:
+
+Question Topics:
+1. Topic = Divide and Conquer including mergesort
+2. Topic = Greedy Algorithm
+3. Topic = Hash Table
+4. Topic = Dynamic Programming
+
+Code samples of mergesort.js hashtable.js and linkedlist.js distributed to students are included in the attachment. 
+
+If the generated question is referencing any of attached source code, the question should provide the source code function headers to show the students as student will not be given the source code in the quiz. For example, if referencing the linked list, the question should show the following code function headers:
+
+// Linked-node operations (taught in class)
+node(value, next)    // create a node; next is optional
+getValue(node)       // value stored in the node
+getNext(node)        // next node; undefined after the last node
+setValue(node, v)    // change the value stored in the node
+setNext(node, n)     // change the next node
+toArray(node)        // convert the linked list starting at node into an array 
+
+All the generated questions must be designed such that the answers expected from students must not be ambiguous and they are not required to write open ended responses. 
+
+Programming language that the students are tested on is JavaScript. 
+
