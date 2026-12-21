@@ -315,12 +315,14 @@ function SiteContactPanel() {
     supportUrl: "/support",
     termsUrl: "/terms",
     privacyUrl: "/privacy",
+    guideUrl: "/guide",
   };
   const [supportEmail, setSupportEmail] = useState(defaults.supportEmail);
   const [websiteUrl, setWebsiteUrl] = useState(defaults.websiteUrl);
   const [supportUrl, setSupportUrl] = useState(defaults.supportUrl);
   const [termsUrl, setTermsUrl] = useState(defaults.termsUrl);
   const [privacyUrl, setPrivacyUrl] = useState(defaults.privacyUrl);
+  const [guideUrl, setGuideUrl] = useState(defaults.guideUrl);
   const [saved, setSaved] = useState(defaults);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -338,6 +340,7 @@ function SiteContactPanel() {
       setSupportUrl(data.supportUrl);
       setTermsUrl(data.termsUrl);
       setPrivacyUrl(data.privacyUrl);
+      setGuideUrl(data.guideUrl ?? "/guide");
       setSaved(data);
       setLoading(false);
     }
@@ -358,6 +361,7 @@ function SiteContactPanel() {
           supportUrl: supportUrl.trim(),
           termsUrl: termsUrl.trim(),
           privacyUrl: privacyUrl.trim(),
+          guideUrl: guideUrl.trim(),
         }),
       });
       const data = await response.json();
@@ -367,6 +371,7 @@ function SiteContactPanel() {
       setSupportUrl(data.supportUrl);
       setTermsUrl(data.termsUrl);
       setPrivacyUrl(data.privacyUrl);
+      setGuideUrl(data.guideUrl ?? "/guide");
       setSaved(data);
       setMessage({ text: "Contact and URL settings saved.", error: false });
     } catch (error) {
@@ -382,20 +387,23 @@ function SiteContactPanel() {
   const trimmedSupport = supportUrl.trim();
   const trimmedTerms = termsUrl.trim();
   const trimmedPrivacy = privacyUrl.trim();
+  const trimmedGuide = guideUrl.trim();
 
   const valid =
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) &&
     isUrlOrPath(trimmedWebsite) &&
     isUrlOrPath(trimmedSupport) &&
     isUrlOrPath(trimmedTerms) &&
-    isUrlOrPath(trimmedPrivacy);
+    isUrlOrPath(trimmedPrivacy) &&
+    isUrlOrPath(trimmedGuide);
 
   const unchanged =
     trimmedEmail === saved.supportEmail &&
     trimmedWebsite === saved.websiteUrl &&
     trimmedSupport === saved.supportUrl &&
     trimmedTerms === saved.termsUrl &&
-    trimmedPrivacy === saved.privacyUrl;
+    trimmedPrivacy === saved.privacyUrl &&
+    trimmedGuide === (saved.guideUrl ?? "/guide");
 
   return (
     <section className="rounded-3xl border border-teal-300 bg-teal-50 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-8">
@@ -452,6 +460,16 @@ function SiteContactPanel() {
                 value={privacyUrl}
                 onChange={(event) => setPrivacyUrl(event.target.value)}
                 placeholder="/privacy"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block text-sm font-bold text-gray-700 dark:text-slate-300">
+              User Manual URL
+              <input
+                type="text"
+                value={guideUrl}
+                onChange={(event) => setGuideUrl(event.target.value)}
+                placeholder="/guide"
                 className={fieldClass}
               />
             </label>

@@ -179,6 +179,12 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
+          <p className="mt-3 text-center text-xs text-gray-500">
+            Need help?{" "}
+            <Link href="/guide" className="font-medium text-teal-700 underline underline-offset-2 hover:text-teal-600 dark:text-teal-300">
+              View User Guide
+            </Link>
+          </p>
         </div>
       </div>
     </div>

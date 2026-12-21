@@ -16,6 +16,12 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="flex items-center gap-3">
+          <Link
+            href="/guide"
+            className="hidden rounded-xl px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-100 hover:text-teal-700 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-teal-300 sm:inline-flex"
+          >
+            User Guide
+          </Link>
           <ThemeToggle />
           <Link
             href="/login"
@@ -131,7 +137,8 @@ export default function HomePage() {
           <span className="font-bold text-slate-900 dark:text-white">StudyLea</span>
           <span className="text-slate-600 dark:text-slate-300">Classroom learning and assessment platform for tutors and students</span>
         </div>
-        <div className="mt-2 inline-flex gap-4">
+        <div className="mt-2 inline-flex flex-wrap justify-center gap-4">
+          <Link href="/guide" className="underline hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300">User Guide</Link>
           <Link href="/terms" className="underline hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300">Terms of Use</Link>
           <Link href="/privacy" className="underline hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300">Privacy Policy</Link>
           <Link href="/support" className="underline hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300">Support</Link>

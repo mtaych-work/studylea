@@ -1,8 +1,10 @@
 /*
  * Change history
+ * - 2026-12-21: Removed guest preview cookie and course requests wording, added flash cards/leaderboards/challenge groups/question images, noted deleted role in audit records, and reminded tutors to use only legally authorised materials.
  * - 2026-12-18: Updated Privacy Policy for Studylea and removed Idealea references.
  */
 import Link from "next/link";
+import PublicPageHeader from "@/components/PublicPageHeader";
 import { getSiteContactSettings } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
@@ -12,13 +14,15 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
   const fromConsent = searchParams.from === "consent";
   const { supportEmail, websiteUrl, supportUrl } = await getSiteContactSettings();
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
-      <Link href={fromConsent ? "/consent" : "/register"} className="text-sm font-medium text-teal-700 hover:text-teal-600 dark:text-teal-300">
-        {fromConsent ? "← Back to review terms" : "← Back to registration"}
-      </Link>
-      <h1 className="mt-6 text-3xl font-extrabold text-slate-900 dark:text-white">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">Effective Date: 18 December 2026</p>
-      <p className="mt-1 text-sm text-slate-700 dark:text-slate-400">Last Updated: 18 December 2026</p>
+    <div className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
+      <PublicPageHeader
+        backHref={fromConsent ? "/consent" : "/"}
+        backLabel={fromConsent ? "Back to review terms" : "Home"}
+      />
+      <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
+      <h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">Privacy Policy</h1>
+      <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">Effective Date: 21 December 2026</p>
+      <p className="mt-1 text-sm text-slate-700 dark:text-slate-400">Last Updated: 21 December 2026</p>
 
       <div className="mt-8 space-y-6 leading-7">
         <section>
@@ -27,7 +31,8 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
           <p className="mt-2">
             Studylea (&quot;Studylea&quot;, &quot;we&quot;, &quot;us&quot; or &quot;our&quot;) is a classroom learning and
             assessment platform for tutors, students, and educational administrators. It supports structured lessons,
-            presentation slides, code examples, module question banks, classroom quizzes, and self-directed practice.
+            presentation slides, code examples, module question banks, flash cards, classroom quizzes, self-directed
+            practice, leaderboards, and challenge groups.
           </p>
           <p className="mt-2">
             This Privacy Policy explains how personal data is collected, used, disclosed, stored, and protected when you
@@ -66,16 +71,18 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Classroom memberships and class assignments</li>
             <li>Lessons viewed, saved, or completed</li>
-            <li>Tutor-authored lessons, slides, and question banks</li>
-            <li>Quiz attempts, submitted answers, scores, timings, and custom practice quiz configurations</li>
+            <li>Tutor-authored lessons, slides, flash card decks, and question banks (including uploaded images)</li>
+            <li>Quiz attempts, flash card attempts, submitted answers, scores, timings, and custom practice quiz configurations</li>
+            <li>Coins earned, classroom leaderboard rankings (displaying Student ID for individual rankings), and challenge group names and memberships</li>
             <li>Display preferences (such as theme, font size, and font family)</li>
           </ul>
 
-          <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">2.3 Uploaded Materials &amp; Content Requests</h3>
+          <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">2.3 Uploaded Materials &amp; Feedback</h3>
           <p>
-            When tutors upload source documents or enter prompts to generate lessons or quiz questions, or when users
-            submit course requests or feedback, we store and process those inputs to deliver the requested learning
-            materials. Please avoid uploading sensitive personal data in source documents or prompts.
+            When tutors upload source documents or question/option images, or enter prompts to generate lessons or quiz
+            questions, or when users submit feedback, we store and process those inputs to deliver the requested learning
+            materials. Tutors must only upload or use materials they own or are legally authorised to use, and should
+            avoid uploading sensitive personal data in source documents or prompts.
           </p>
 
           <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">2.4 Technical Information</h3>
@@ -154,7 +161,6 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
           <p>Studylea uses only essential cookies, which:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Maintain your authenticated login session</li>
-            <li>Store essential guest preview state</li>
           </ul>
           <p className="mt-2">
             We do not use advertising cookies. You can manage or disable cookies through your browser settings, though
@@ -174,8 +180,8 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
           </p>
           <p className="mt-2">
             You can delete your Studylea account from Account settings, as described in Section 8.2. When an account is
-            deleted, we retain a minimal deletion audit record containing the email address and timestamp for up to 3
-            months to verify that the deletion was completed.
+            deleted, we retain a minimal deletion audit record containing the email address, user role, and timestamp
+            for up to 3 months to verify that the deletion was completed.
           </p>
         </section>
 
@@ -246,6 +252,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
           </p>
         </section>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

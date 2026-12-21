@@ -312,7 +312,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">Keep the momentum</p>
-              <h2 className="mt-1 text-xl font-black text-slate-900 dark:text-white">{nextLesson ? "Your next idea is ready." : "Nice work. Your session is complete."}</h2>
+              <h2 className="mt-1 text-xl font-black text-slate-900 dark:text-white">{nextLesson ? "Your next lesson is ready." : "Nice work. Your session is complete."}</h2>
               {nextLesson && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Up next · {nextLesson.categoryName} · <span className="font-semibold">{nextLesson.title}</span></p>}
               {continueError && <p className="mt-2 text-sm font-medium text-red-700 dark:text-red-300" role="alert">{continueError}</p>}
             </div>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { moveTutorQuestionBankToTrash } from "@/lib/tutor-trash";
 import { getTutorSession, normalizeQuizQuestions, type QuizQuestion } from "@/lib/tutor-classrooms";
 import { serializeQuestionBank, parseBankQuestions, quizQuestionToRowData } from "@/lib/quiz-serialization";
 
@@ -152,8 +153,9 @@ export async function DELETE(_request: Request, { params }: Context) {
   }
 
   try {
-    await prisma.questionBank.delete({ where: { id: params.id } });
-    return NextResponse.json({ success: true });
+    const moved = await moveTutorQuestionBankToTrash(params.id, session.user.id);
+    if (!moved) return NextResponse.json({ error: "Question bank not found." }, { status: 404 });
+    return NextResponse.json({ success: true, trashed: true });
   } catch (error) {
     console.error("Delete question bank error:", error);
     return NextResponse.json({ error: "Could not delete question bank." }, { status: 500 });

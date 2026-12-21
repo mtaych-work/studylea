@@ -9,13 +9,11 @@ type Tip = { title: string; message: string; href: string; action: string };
 
 const learnerTips: Tip[] = [
   { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: "/paths", action: "Explore learning paths" },
-  { title: "Take a quick brain break", message: "You can turn occasional quiz challenges on or off in your profile under Learning extras.", href: "/profile", action: "Manage brain breaks" },
   { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },
 ];
 
 const adminTips: Tip[] = [
   { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: "/paths", action: "Explore learning paths" },
-  { title: "Take a quick brain break", message: "You can turn occasional quiz challenges on or off in your profile under Learning extras.", href: "/profile", action: "Manage brain breaks" },
   { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },
 ];
 

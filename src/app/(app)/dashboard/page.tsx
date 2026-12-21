@@ -12,7 +12,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
-import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, Layers, Palette, Route, School, Share2, Sparkles, Trash2, Trophy, User, Users } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, HelpCircle, Layers, Palette, Route, School, Share2, Sparkles, Trash2, Trophy, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -114,7 +114,7 @@ export default async function DashboardPage() {
   const mySpaces = [
     { href: "/learn", title: "Explore lessons", detail: "Browse your personal feed and the full lesson library.", count: `${totalLessons} lessons`, icon: BookOpen, style: "sky" },
     { href: "/paths", title: "Learning paths", detail: "Follow a topic in order and track how far you’ve come.", count: `${totalPaths} topics`, icon: Route, style: "indigo" },
-    { href: "/saved", title: "Saved lessons", detail: "Return to ideas you bookmarked while reading.", count: "Your personal shelf", icon: Bookmark, style: "rose" },
+    { href: "/saved", title: "Saved lessons", detail: "Return to lessons you bookmarked while reading.", count: "Your personal shelf", icon: Bookmark, style: "rose" },
     { href: "/activity", title: "My activity", detail: "See completed lessons and pick up where you left off.", count: `${completedLessons} completed · ${progressPercent}%`, icon: Activity, style: "emerald" },
   ];
 
@@ -124,10 +124,8 @@ export default async function DashboardPage() {
         { href: "/admin/llm-config", title: "LLM Configuration", detail: "Set the provider, endpoint, model, and API key used for content generation.", count: "AI providers", icon: Bot, style: "violet" },
         { href: "/admin/users", title: "User Management", detail: "Create accounts, edit user details, change passwords, and manage roles.", count: "Accounts & roles", icon: Users, style: "emerald" },
         { href: "/admin/classes", title: "Class Management", detail: "Create classes and manage each class's Student List: import, add, edit, remove, or re-assign students.", count: "Classes & students", icon: Users, style: "aqua" },
-        { href: "/admin/builtin-designs", title: "Built-in Designs", detail: "Generate, regenerate, and delete the card header designs offered in the lesson editor.", count: "Header designs", icon: Palette, style: "rose" },
         { href: "/admin/shared-links", title: "Shared Links", detail: "See which lessons are shared and by whom, track view counts, and disable or enable links.", count: "Public share links", icon: Share2, style: "teal" },
         { href: "/admin/deletion-logs", title: "Deletion Records", detail: "Review account deletion records and remove selected ones.", count: "Audit records", icon: ClipboardList, style: "sky" },
-        { href: "/admin/trash", title: "Trash", detail: "Restore rejected draft lessons or delete them permanently. Trashed lessons are purged after a set period.", count: "Deleted drafts", icon: Trash2, style: "rose" },
       ]
     : isTutor
       ? [
@@ -137,6 +135,7 @@ export default async function DashboardPage() {
           { href: "/tutor/progress", title: "Progress Reports", detail: "View consolidated progress per classroom and drill down into individual student reports.", count: `${classroomCount} ${classroomCount === 1 ? "classroom" : "classrooms"}`, icon: BarChart3, style: "sky" },
           { href: "/tutor/settings", title: "Tutor Settings & Leaderboards", detail: "Configure coin rewards for flash cards and DIY quizzes, and view/manage classroom leaderboards and groups.", count: "Coins & Top 5", icon: Trophy, style: "emerald" },
           { href: "/tutor/llm-config", title: "LLM Configuration", detail: "Configure your private AI providers and choose between My Models and shared System Models.", count: "Private & shared LLMs", icon: Bot, style: "violet" },
+          { href: "/tutor/trash", title: "Trash Bin", detail: "Restore deleted lessons, quizzes, flash card decks, and question banks, or confirm permanent deletion.", count: "Deleted items", icon: Trash2, style: "rose" },
         ]
       : [];
 
@@ -157,18 +156,17 @@ export default async function DashboardPage() {
       <nav className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="Idealea home"><IdealeaBrand /></Link>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-4"><ThemeToggle /><Link href="/profile" aria-label="Profile" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><User className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Profile</span></Link></div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3"><Link href="/guide" aria-label="User Guide" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><HelpCircle className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Guide</span></Link><ThemeToggle /><Link href="/profile" aria-label="Profile" className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white/70 px-3.5 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"><User className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Profile</span></Link></div>
         </div>
       </nav>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <section className="relative mb-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-teal-800 via-emerald-700 to-cyan-800 p-7 text-white shadow-xl dark:from-[#124d47] dark:via-[#176b61] dark:to-[#155477] sm:p-10">
-          <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border-[35px] border-white/10" />
-          <div className="relative"><p className="text-sm font-extrabold uppercase tracking-[.18em] text-teal-100">Your learning space</p><h1 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">What would you like to explore?</h1><p className="mt-2 max-w-xl text-sm text-white/80">Welcome back, {user?.name || "Learner"}. Choose a space and keep good ideas close.</p></div>
+          <div className="relative"><p className="text-sm font-extrabold uppercase tracking-[.18em] text-teal-100">Your learning space</p><h1 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">What would you like to explore?</h1><p className="mt-2 max-w-xl text-sm text-white/80">Welcome back, {user?.name || "Learner"}.</p></div>
         </section>
 
         {!isStudent && continueItem && <Link href={`/lessons/${continueItem.lesson.urlKey}`} className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-teal-400 bg-teal-200 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-teal-300/15 dark:bg-slate-800 sm:flex-row sm:items-center sm:p-6">
-          <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-200 text-teal-800 dark:bg-teal-300/15 dark:text-teal-200"><Sparkles className="h-5 w-5" /></span><div><p className="text-sm font-extrabold uppercase tracking-wide text-teal-900 dark:text-teal-300">Pick up where you left off</p><h2 className="mt-1 text-lg font-bold text-gray-900 dark:text-white">{continueItem.lesson.title}</h2><p className="mt-1 text-base text-gray-700 dark:text-slate-400">{continueItem.completed ? "Revisit a recent idea" : "Continue your lesson"}</p></div></div>
+          <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-200 text-teal-800 dark:bg-teal-300/15 dark:text-teal-200"><Sparkles className="h-5 w-5" /></span><div><p className="text-sm font-extrabold uppercase tracking-wide text-teal-900 dark:text-teal-300">Pick up where you left off</p><h2 className="mt-1 text-lg font-bold text-gray-900 dark:text-white">{continueItem.lesson.title}</h2><p className="mt-1 text-base text-gray-700 dark:text-slate-400">{continueItem.completed ? "Revisit a recent lesson" : "Continue your lesson"}</p></div></div>
           <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white dark:bg-teal-300 dark:text-slate-950">Continue <ArrowRight className="h-4 w-4" /></span>
         </Link>}
 

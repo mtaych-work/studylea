@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ClipboardList, School, User
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
+import ResetProgressButton from "@/components/tutor/ResetProgressButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Progress Reports | Studylea" };
@@ -217,9 +218,12 @@ export default async function TutorProgressOverviewPage() {
                       </span>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition group-hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200 dark:group-hover:bg-teal-400/20 dark:group-hover:text-teal-100">
-                    View student breakdown <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ResetProgressButton classroomId={cls.id} classroomName={cls.name} />
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition group-hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200 dark:group-hover:bg-teal-400/20 dark:group-hover:text-teal-100">
+                      View student breakdown <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-3">

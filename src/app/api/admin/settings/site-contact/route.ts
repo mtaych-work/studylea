@@ -37,6 +37,7 @@ export async function PUT(req: Request) {
     const supportUrl = typeof body.supportUrl === "string" ? body.supportUrl.trim() : "";
     const termsUrl = typeof body.termsUrl === "string" ? body.termsUrl.trim() : "";
     const privacyUrl = typeof body.privacyUrl === "string" ? body.privacyUrl.trim() : "";
+    const guideUrl = typeof body.guideUrl === "string" ? body.guideUrl.trim() : "/guide";
 
     if (!isValidEmail(supportEmail)) {
       return NextResponse.json(
@@ -68,6 +69,12 @@ export async function PUT(req: Request) {
         { status: 400 },
       );
     }
+    if (!isValidUrlOrPath(guideUrl, true)) {
+      return NextResponse.json(
+        { error: "User Manual URL must start with https://, http://, or /." },
+        { status: 400 },
+      );
+    }
 
     const saved = await saveSiteContactSettings({
       supportEmail,
@@ -75,6 +82,7 @@ export async function PUT(req: Request) {
       supportUrl,
       termsUrl,
       privacyUrl,
+      guideUrl,
     });
     return NextResponse.json(saved);
   } catch (error) {

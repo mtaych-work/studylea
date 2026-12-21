@@ -63,7 +63,7 @@ export default function SavedLessons({
       ) : (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50/70 px-5 py-7 text-center dark:border-white/15 dark:bg-white/[0.03]">
           <BookmarkCheck className="mx-auto h-6 w-6 text-amber-600 dark:text-amber-300" />
-          <p className="mt-2 font-semibold text-gray-800 dark:text-slate-100">Keep a good idea close</p>
+          <p className="mt-2 font-semibold text-gray-800 dark:text-slate-100">Keep your favourite lessons close</p>
           <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Use the Save button on any lesson card to add it to this shelf. Saved lessons sync to your account across devices.</p>
         </div>
       )}

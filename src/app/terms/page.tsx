@@ -1,8 +1,10 @@
 /*
  * Change history
+ * - 2026-12-21: Removed Guest Preview section and course requests wording, updated features list, and added tutor material ownership and non-liability clauses.
  * - 2026-12-18: Updated Terms of Use for Studylea and removed Idealea references.
  */
 import Link from "next/link";
+import PublicPageHeader from "@/components/PublicPageHeader";
 import { getSiteContactSettings } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +14,14 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
   const fromConsent = searchParams.from === "consent";
   const { supportEmail, websiteUrl, supportUrl, privacyUrl } = await getSiteContactSettings();
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
-      <Link href={fromConsent ? "/consent" : "/register"} className="text-sm font-medium text-teal-700 hover:text-teal-600 dark:text-teal-300">
-        {fromConsent ? "← Back to review terms" : "← Back to registration"}
-      </Link>
-      <h1 className="mt-6 text-3xl font-extrabold text-slate-900 dark:text-white">Terms of Use</h1>
-      <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">Last updated: 18 December 2026</p>
+    <div className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
+      <PublicPageHeader
+        backHref={fromConsent ? "/consent" : "/"}
+        backLabel={fromConsent ? "Back to review terms" : "Home"}
+      />
+      <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
+      <h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">Terms of Use</h1>
+      <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">Last updated: 21 December 2026</p>
 
       <div className="mt-8 space-y-6 leading-7">
         <section>
@@ -28,8 +32,9 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
           </p>
           <p className="mt-2">
             Studylea enables tutors to organize classrooms, author and share lessons, presentation slides, and code
-            examples, manage question banks, and assign quizzes, while allowing students to study materials, complete
-            assessments, run custom practice quizzes, and track their learning activity.
+            examples, manage question banks, configure flash cards, and assign quizzes, while allowing students to study
+            materials, complete assessments, run custom practice quizzes, participate in leaderboards and challenge
+            groups, and track their learning activity.
           </p>
           <p className="mt-2">
             By accessing or using Studylea, you agree to these Terms of Use. If you do not agree, please do not use the
@@ -64,26 +69,13 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">4. Guest Preview</h2>
-          <p>Studylea may provide a limited selection of lessons that can be accessed without registering for an account.</p>
-          <p className="mt-2">Guest preview content:</p>
-          <ul className="mt-2 list-disc space-y-1 pl-6">
-            <li>Is provided for introductory purposes.</li>
-            <li>May have limited functionality.</li>
-            <li>Is not saved to a personal learning account or classroom record.</li>
-            <li>May be changed, expanded or removed at any time.</li>
-          </ul>
-          <p className="mt-2">An account is required to join classrooms, take assigned quizzes, and retain learning progress.</p>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">5. Lessons, Slides, Question Banks and Quizzes</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">4. Lessons, Slides, Flash Cards, Question Banks and Quizzes</h2>
           <p>Studylea hosts educational materials and assessments created by tutors and administrators. Content may include:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Structured lessons, presentation slides, and downloadable slide decks.</li>
             <li>Code examples and technical walkthroughs.</li>
-            <li>Module question banks and multi-format interactive quizzes.</li>
-            <li>Classroom assignments and self-directed practice quizzes.</li>
+            <li>Module question banks (including images), flash cards, and multi-format interactive quizzes.</li>
+            <li>Classroom assignments, self-directed practice quizzes, coins, leaderboards, and challenge groups.</li>
           </ul>
           <p className="mt-2">
             Some lessons, slides, or quiz questions may be drafted, summarised, or refined with the assistance of
@@ -94,6 +86,15 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
             information may occur. We do not guarantee that all content is complete, accurate, or current.
           </p>
           <p className="mt-2">
+            <strong>Tutor Material Ownership &amp; Responsibility:</strong> Tutors must only upload, enter, attach, or
+            otherwise work with their own original materials or third-party materials that they legally own, license, or
+            have authorisation to use for educational purposes (including when supplying reference materials or prompts
+            to AI-assisted generation tools). Tutors are solely responsible for ensuring their materials comply with
+            copyright and other applicable laws. Studylea does not verify ownership or licensing of tutor-supplied
+            materials and is not responsible or liable for any unauthorised use, infringement, or claims arising from
+            such materials.
+          </p>
+          <p className="mt-2">
             <strong>Educational Disclaimer:</strong> Content on Studylea is provided for educational and instructional
             purposes only. It is not a substitute for advice from an appropriately qualified professional, and outcomes
             can vary with individual circumstances.
@@ -101,12 +102,12 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">6. Learning Activities and Feedback</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">5. Learning Activities and Feedback</h2>
           <p>
-            Studylea may provide optional learning activities, topic recommendations, and custom practice tools. You can
-            adjust personal learning and display preferences in your profile.
+            Studylea may provide optional learning activities, topic recommendations, leaderboards, challenge groups,
+            and custom practice tools. You can adjust personal learning and display preferences in your profile.
           </p>
-          <p className="mt-2">If you submit suggestions, course requests, or feedback:</p>
+          <p className="mt-2">If you submit suggestions or feedback:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>You acknowledge that we are not obligated to accept or implement them.</li>
             <li>You understand that we may use the feedback to improve Studylea.</li>
@@ -115,11 +116,13 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">7. Intellectual Property and Use of Content</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">6. Intellectual Property and Use of Content</h2>
           <p>
             Unless otherwise stated, the original materials created for Studylea, including its website design, interface,
             and platform software, are owned by or licensed to Studylea&apos;s operator. Tutors and institutions retain
-            applicable rights to original course materials they author or upload.
+            applicable rights to original course materials they author or upload, and confirm that they hold the
+            necessary rights or legal permission for any materials they bring onto the platform. Studylea assumes no
+            responsibility or liability for intellectual property claims relating to tutor- or user-supplied materials.
           </p>
           <p className="mt-2">You may access and use platform content for authorised educational and personal learning purposes.</p>
           <p className="mt-2">You must not, without prior permission or another valid legal basis:</p>
@@ -132,15 +135,16 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
           </ul>
           <p className="mt-2">
             If you believe content on Studylea infringes your intellectual property rights, please contact us using the
-            details in Section 13.
+            details in Section 12.
           </p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">8. Acceptable Use</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">7. Acceptable Use</h2>
           <p>You agree not to:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Use Studylea for unlawful purposes or to harm others.</li>
+            <li>Upload, share, or process copyrighted or proprietary third-party materials without proper legal right or permission.</li>
             <li>Attempt to access accounts, classrooms, personal data, or systems without authorisation.</li>
             <li>Interfere with, disrupt, or overload the platform.</li>
             <li>Introduce malicious software or attempt to compromise the security of the service.</li>
@@ -151,7 +155,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">9. Availability and Changes to Studylea</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">8. Availability and Changes to Studylea</h2>
           <p>
             We make reasonable efforts to keep Studylea available, but uninterrupted access cannot be guaranteed.
           </p>
@@ -162,7 +166,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">10. Account Suspension and Termination</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">9. Account Suspension and Termination</h2>
           <p>
             You may stop using Studylea at any time. Where self-service deletion is enabled, you can delete your account
             from Account settings, which removes your account and associated personal data as described in our Privacy
@@ -179,7 +183,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">11. Disclaimer and Limitation of Liability</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">10. Disclaimer and Limitation of Liability</h2>
           <p>Studylea is provided on an &quot;as is&quot; and &quot;as available&quot; basis.</p>
           <p className="mt-2">To the extent permitted by law, we make no guarantee that:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
@@ -189,8 +193,10 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
             <li>The service will meet every user&apos;s individual requirements.</li>
           </ul>
           <p className="mt-2">
-            To the extent permitted by applicable law, we will not be liable for indirect, incidental, special, or
-            consequential losses arising from the use of, or inability to use, Studylea.
+            To the extent permitted by applicable law, we will not be liable for any indirect, incidental, special, or
+            consequential losses arising from the use of, or inability to use, Studylea, or for any claims, losses, or
+            disputes resulting from materials uploaded, entered, or used by tutors or other users without proper rights
+            or permissions.
           </p>
           <p className="mt-2">
             Nothing in these Terms excludes or limits any liability, right, or remedy that cannot legally be excluded or
@@ -199,7 +205,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">12. Privacy</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">11. Privacy</h2>
           <p>
             Your privacy matters to us. Our{" "}
             <Link href={privacyUrl} className="font-medium text-teal-700 hover:text-teal-600 dark:text-teal-300">
@@ -211,7 +217,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">13. Governing Law and Contact</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">12. Governing Law and Contact</h2>
           <p>
             These Terms are governed by the laws of Singapore. Any disputes arising from the use of Studylea will be
             subject to the jurisdiction of the courts of Singapore, subject to any mandatory rights or protections
@@ -252,6 +258,7 @@ export default async function TermsPage({ searchParams }: { searchParams: { from
           Thank you for using Studylea.
         </p>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -115,7 +115,7 @@ export async function POST(request: Request) {
           title: title.slice(0, 200),
           description: description ? description.slice(0, 1000) : null,
           questions: questions ?? [],
-          status: "PUBLISHED",
+          status: body.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
           durationMinutes: durationMinutes && Number.isFinite(durationMinutes) ? durationMinutes : null,
           questionCount: questionCount && Number.isFinite(questionCount) ? questionCount : null,
           topicCounts: topicCounts ?? Prisma.JsonNull,

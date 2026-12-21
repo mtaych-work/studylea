@@ -8,7 +8,9 @@
  */
 import Link from "next/link";
 import { ArrowUpRight, BookOpen } from "lucide-react";
-import { builtinIllustration, colorHex, isSafeSvg, svgDataUrl } from "@/lib/presentation";
+import { colorHex } from "@/lib/presentation";
+import { coverColorHex, parseCoverPreset } from "@/lib/lesson-cover";
+import LessonCoverHeader from "@/components/LessonCoverHeader";
 import SaveLessonButton from "@/components/SaveLessonButton";
 import { sourceDisplayName } from "@/lib/source-display";
 
@@ -21,6 +23,7 @@ export type LessonCardProps = {
   estimatedMinutes?: number | null;
   categoryName: string;
   categoryColor: string | null;
+  coverImageUrl?: string | null;
   visualSvg: string | null;
   source?: string | null;
   /** Author from the lesson's book record, shown next to the source title. */
@@ -39,6 +42,7 @@ export default function LessonCard({
   description,
   categoryName,
   categoryColor,
+  coverImageUrl,
   visualSvg,
   source,
   sourceAuthor,
@@ -48,8 +52,8 @@ export default function LessonCard({
 }: LessonCardProps) {
   const moduleQuery = moduleId ? `?module=${encodeURIComponent(moduleId)}` : "";
   const lessonHref = `${hrefPrefix}/${urlKey}${moduleQuery}`;
-  const hex = colorHex(categoryColor);
-  const art = visualSvg && isSafeSvg(visualSvg) ? visualSvg : builtinIllustration(title, categoryColor);
+  const preset = parseCoverPreset(coverImageUrl);
+  const hex = preset && preset.color !== "auto" ? coverColorHex(preset.color) : colorHex(categoryColor);
   const sourceName = sourceDisplayName(source, sourceAuthor);
 
   return (
@@ -58,23 +62,23 @@ export default function LessonCard({
       style={{ borderColor: `${hex}55`, background: `linear-gradient(145deg, ${hex}38, ${hex}18)` }}
     >
       <div className="h-2 shrink-0" style={{ backgroundColor: hex }} aria-hidden="true" />
-      <div className="relative aspect-[16/9] overflow-hidden rounded-t-3xl bg-slate-950">
+      <div className="relative h-28 overflow-hidden bg-slate-950 sm:h-32">
         <Link href={lessonHref} aria-label={`Open lesson: ${title}`} className="absolute inset-0 z-0">
-        <div className="absolute inset-0 opacity-70" style={{ background: `radial-gradient(circle at 78% 18%, ${hex}38, transparent 43%), radial-gradient(circle at 12% 90%, ${hex}22, transparent 48%)` }} />
-        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
-          <span className="max-w-[75%] truncate rounded-full border border-white/70 bg-white/75 px-3 py-1 text-sm font-extrabold uppercase tracking-[.14em] text-slate-700 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-100">
-            {categoryName}
+          <LessonCoverHeader
+            title={title}
+            categoryName={categoryName}
+            categoryColor={categoryColor}
+            coverImageUrl={coverImageUrl}
+            visualSvg={visualSvg}
+          />
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
+            <span className="max-w-[75%] truncate rounded-full border border-white/70 bg-white/80 px-3 py-1 text-sm font-extrabold uppercase tracking-[.14em] text-slate-700 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/55 dark:text-slate-100">
+              {categoryName}
+            </span>
+          </div>
+          <span className="pointer-events-none absolute bottom-3 right-3 z-10 flex h-8 w-8 translate-y-2 items-center justify-center rounded-full bg-white/90 text-slate-800 opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 dark:bg-slate-950/80 dark:text-white">
+            <ArrowUpRight className="h-4 w-4" />
           </span>
-        </div>
-        {/* SVG is shown through an img tag, so its markup never runs as page code. */}
-        <img
-          src={svgDataUrl(art)}
-          alt=""
-          className="relative h-full w-full object-fill transition duration-500 group-hover:scale-[1.04]"
-        />
-        <span className="absolute bottom-3 right-3 flex h-8 w-8 translate-y-2 items-center justify-center rounded-full bg-white/90 text-slate-800 opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 dark:bg-slate-950/80 dark:text-white">
-          <ArrowUpRight className="h-4 w-4" />
-        </span>
         </Link>
         {userId && <SaveLessonButton userId={userId} lessonId={id} />}
       </div>
@@ -83,9 +87,9 @@ export default function LessonCard({
         {description && (
           <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{description}</p>
         )}
-        {source && <div className="mt-auto flex min-w-0 items-start gap-1.5 pt-3 text-sm text-slate-700 dark:text-slate-400" title={`Lesson ideas from ${sourceName}`}>
+        {source && <div className="mt-auto flex min-w-0 items-start gap-1.5 pt-3 text-sm text-slate-700 dark:text-slate-400" title={`Lesson source: ${sourceName}`}>
           <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700 dark:text-teal-300" />
-          <span className="min-w-0"><span className="block text-sm font-bold uppercase tracking-wide">Lesson ideas from</span><span className="mt-0.5 block truncate">{sourceName}</span></span>
+          <span className="min-w-0"><span className="block text-sm font-bold uppercase tracking-wide">Lesson source</span><span className="mt-0.5 block truncate">{sourceName}</span></span>
         </div>}
       </Link>
     </article>

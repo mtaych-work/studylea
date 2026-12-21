@@ -76,7 +76,7 @@ export default function FlashCardsTab({
   const [editing, setEditing] = useState<FlashCardDeckItem | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<"PUBLISHED" | "DRAFT">("PUBLISHED");
+  const [status, setStatus] = useState<"PUBLISHED" | "DRAFT">("DRAFT");
   const [questionBankIds, setQuestionBankIds] = useState<string[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
   const [assignments, setAssignments] = useState<Record<string, AssignmentDraft>>({});
@@ -103,7 +103,7 @@ export default function FlashCardsTab({
     setEditing(null);
     setTitle("");
     setDescription("");
-    setStatus("PUBLISHED");
+    setStatus("DRAFT");
     setQuestionBankIds(banks[0] ? [banks[0].id] : []);
     setTopics([]);
     const map: Record<string, AssignmentDraft> = {};

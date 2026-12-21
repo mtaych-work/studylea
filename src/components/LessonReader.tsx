@@ -26,6 +26,8 @@ import { BookOpen, CheckCircle2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LearnMore from "@/components/LearnMore";
 import LessonRichText from "@/components/LessonRichText";
+import LessonCoverHeader from "@/components/LessonCoverHeader";
+import { coverColorHex, parseCoverPreset } from "@/lib/lesson-cover";
 import LessonPanelView from "@/components/LessonPanelView";
 import LessonSlideDeck from "@/components/LessonSlideDeck";
 import type { LessonSlideItem } from "@/lib/pptx-export";
@@ -51,6 +53,7 @@ export interface ReaderLesson {
   category?: { name: string; color?: string | null } | null;
   estimatedMinutes?: number | null;
   sourceBasis?: string | null;
+  coverImageUrl?: string | null;
   contents?: Array<{ id: string; type: string; content: string; order?: number }>;
   /** Book record for this lesson; its author is shown with the source name. */
   source?: { author?: string | null } | null;
@@ -134,7 +137,8 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
   };
 
   const categoryName = lesson.category?.name || "General";
-  const heroColor = colorHex(lesson.category?.color);
+  const coverPreset = parseCoverPreset(lesson.coverImageUrl);
+  const heroColor = coverPreset && coverPreset.color !== "auto" ? coverColorHex(coverPreset.color) : colorHex(lesson.category?.color);
   const savedDisclaimerFirst = contents
     .filter((item) => item.type === "text")
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]?.content
@@ -173,7 +177,7 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
   const displayedTopicDisclaimer = GENERAL_DISCLAIMER;
   const sourceName = sourceDisplayName(source, lesson.source?.author);
   const savedHeroArt = contents.find((item) => item.type === "header" && isSafeHeaderSvg(item.content))?.content;
-  const heroArt = savedHeroArt ?? (hideMissingHeader ? null : builtinIllustration(lesson.title, lesson.category?.color));
+  const heroArt = lesson.coverImageUrl || savedHeroArt || !hideMissingHeader;
   const generatedVisualMatch = contents
     .filter((item) => item.type === "visual" && isSafeSvg(item.content))
     .flatMap((visual) => contentItems.filter((item) => item.type === "text").map((paragraph) => ({
@@ -197,18 +201,18 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
         className="mb-8 overflow-hidden rounded-3xl shadow-md ring-1 ring-black/5 dark:bg-slate-800 dark:ring-white/10"
         style={{ background: `linear-gradient(145deg, ${heroColor}38, ${heroColor}18)`, border: `1px solid ${heroColor}55` }}
       >
+        <div className="h-2 shrink-0" style={{ backgroundColor: heroColor }} aria-hidden="true" />
         {heroArt && (
-          <div
-            className="relative flex aspect-video items-center justify-center overflow-hidden rounded-t-3xl"
-            style={{ background: `linear-gradient(135deg, ${heroColor}26, ${heroColor}66)` }}
-          >
-            <span className="absolute left-5 top-5 z-10 rounded-full border border-white/60 bg-white/75 px-3 py-1 text-sm font-extrabold uppercase tracking-[.16em] text-slate-700 shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-950/40 dark:text-slate-100">
+          <div className="relative h-36 w-full overflow-hidden sm:h-44">
+            <span className="pointer-events-none absolute left-5 top-5 z-10 rounded-full border border-white/60 bg-white/80 px-3 py-1 text-sm font-extrabold uppercase tracking-[.16em] text-slate-700 shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-950/55 dark:text-slate-100">
               Visual guide
             </span>
-            <img
-              src={svgDataUrl(heroArt)}
-              alt={`Illustration for ${lesson.title}`}
-              className="h-full w-full object-fill"
+            <LessonCoverHeader
+              title={lesson.title}
+              categoryName={lesson.category?.name ?? "General"}
+              categoryColor={lesson.category?.color ?? null}
+              coverImageUrl={lesson.coverImageUrl}
+              visualSvg={savedHeroArt}
             />
           </div>
         )}

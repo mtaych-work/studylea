@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import prisma from "@/lib/prisma";
-import IdealeaBrand from "@/components/IdealeaBrand";
+import PublicPageHeader from "@/components/PublicPageHeader";
 import { getSiteContactSettings } from "@/lib/site-contact";
 import { KOFI_URL, SHOW_KOFI_BUTTON } from "@/lib/support";
 
@@ -27,21 +27,20 @@ async function isVoluntaryContributionEnabled(): Promise<boolean> {
 }
 
 export default async function SupportPage() {
-  const [{ supportEmail, websiteUrl, termsUrl, privacyUrl }, contributionsEnabled] =
+  const [{ supportEmail, websiteUrl, termsUrl, privacyUrl, guideUrl }, contributionsEnabled] =
     await Promise.all([getSiteContactSettings(), isVoluntaryContributionEnabled()]);
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
-      <div className="text-2xl font-bold dark:text-teal-300">
-        <Link href="/" className="flex items-center gap-3" aria-label="Studylea home">
-          <IdealeaBrand />
-        </Link>
-      </div>
-      <h1 className="mt-8 text-3xl font-extrabold text-slate-900 dark:text-white">Support Studylea</h1>
+    <div className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
+      <PublicPageHeader />
+      <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
+      <h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">
+        {contributionsEnabled ? "Support Studylea" : "Studylea Help & Support"}
+      </h1>
       <p className="mt-4 leading-7">
         Studylea is a classroom learning and assessment platform built for tutors and students. It supports structured
-        lessons, presentation slides, code examples, module-based question banks, timed classroom quizzes, and
-        self-directed practice quizzes.
+        lessons, presentation slides, code examples, module-based question banks, flash cards, timed classroom quizzes,
+        self-directed practice quizzes, leaderboards, and challenge groups.
       </p>
       {contributionsEnabled && (
         <p className="mt-4 leading-7">
@@ -67,6 +66,13 @@ export default async function SupportPage() {
               for technical issues, LLM configuration questions, or bug reports.
             </li>
           </ul>
+          <p className="mt-3">
+            New to Studylea? Browse the step-by-step{" "}
+            <Link href={guideUrl} className="font-semibold text-teal-700 underline underline-offset-2 hover:text-teal-600 dark:text-teal-300">
+              User Guide
+            </Link>{" "}
+            for Students, Tutors, and Administrators.
+          </p>
         </section>
 
         <section>
@@ -145,8 +151,9 @@ export default async function SupportPage() {
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">Contact</h2>
           <p>
-            For general enquiries, technical support, voluntary contributions, or feedback about Studylea, you can reach
-            us at:
+            For general enquiries, technical support,{" "}
+            {contributionsEnabled ? "voluntary contributions, " : ""}
+            or feedback about Studylea, you can reach us at:
           </p>
           <p className="mt-2">
             <strong>Email:</strong>{" "}
@@ -190,10 +197,12 @@ export default async function SupportPage() {
         </section>
 
         <p className="border-t border-slate-200 pt-6 dark:border-white/10">
-          Thank you for taking the time to explore Studylea. Whether you choose to contribute or simply continue using
-          the app, your interest and support are appreciated.
+          {contributionsEnabled
+            ? "Thank you for taking the time to explore Studylea. Whether you choose to contribute or simply continue using the app, your interest and support are appreciated."
+            : "Thank you for using Studylea. Please reach out if you need help or have feedback to share."}
         </p>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

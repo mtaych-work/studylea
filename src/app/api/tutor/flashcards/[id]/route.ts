@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { moveTutorFlashCardToTrash } from "@/lib/tutor-trash";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import { parseBankQuestions } from "@/lib/quiz-serialization";
 
@@ -194,6 +195,7 @@ export async function DELETE(_request: Request, { params }: Context) {
     return NextResponse.json({ error: "Flash card deck not found." }, { status: 404 });
   }
 
-  await prisma.flashCardDeck.delete({ where: { id: params.id } });
-  return NextResponse.json({ success: true });
+  const moved = await moveTutorFlashCardToTrash(params.id, session.user.id);
+  if (!moved) return NextResponse.json({ error: "Flash card deck not found." }, { status: 404 });
+  return NextResponse.json({ success: true, trashed: true });
 }

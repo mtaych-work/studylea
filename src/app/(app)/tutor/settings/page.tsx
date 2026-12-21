@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Coins, Save, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Coins, RotateCcw, Save, Trophy, Users } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 type ClassroomRow = {
@@ -32,8 +32,37 @@ export default function TutorSettingsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [resettingId, setResettingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  async function resetClassroomCoins(cls: ClassroomRow) {
+    const ok = window.confirm(
+      `Reset ALL coins and challenge activities (flash card attempts) for "${cls.name}"?\n\nChallenge groups and members will be kept intact. This cannot be undone.`,
+    );
+    if (!ok) return;
+
+    setResettingId(cls.id);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch(`/api/tutor/classrooms/${cls.id}/reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "coins" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not reset classroom.");
+      setNotice(
+        `Reset coins & challenge activity for "${cls.name}" (${data.deletedCoins ?? 0} coin records, ${data.deletedFlashCardAttempts ?? 0} flash card attempts cleared). Challenge groups were kept.`,
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reset classroom.");
+    } finally {
+      setResettingId(null);
+    }
+  }
 
   async function load() {
     try {
@@ -265,6 +294,15 @@ export default function TutorSettingsPage() {
                         >
                           <Trophy className="h-3.5 w-3.5" /> View Leaderboard
                         </Link>
+                        <button
+                          type="button"
+                          disabled={resettingId !== null}
+                          onClick={() => void resetClassroomCoins(cls)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-200 dark:hover:bg-amber-400/20"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          {resettingId === cls.id ? "Resetting…" : "Reset Coins & Challenges"}
+                        </button>
                       </div>
                     </div>
                   ))}

@@ -175,20 +175,16 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
         </div>
       </div>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-violet-400 bg-violet-200 p-5 dark:border-white/10 dark:bg-slate-800">
           <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><ClipboardCheck className="h-4 w-4 text-violet-700 dark:text-violet-300" />Quizzes completed</div>
           <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{quizCompletedCount}</p>
           <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">{quizAttemptCount} {quizAttemptCount === 1 ? "attempt" : "attempts"}</p>
         </div>
-        <div className="rounded-2xl border border-rose-400 bg-rose-200 p-5 dark:border-white/10 dark:bg-slate-800">
-          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Brain className="h-4 w-4 text-rose-700 dark:text-rose-300" />Challenges answered</div>
-          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{challengesAnswered}</p>
-          <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">{challengesCorrect} correct</p>
-        </div>
-        <div className="rounded-2xl border border-emerald-400 bg-emerald-200 p-5 dark:border-white/10 dark:bg-slate-800">
-          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Target className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />Challenge accuracy</div>
-          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{accuracy}%</p>
+        <div className="rounded-2xl border border-amber-400 bg-amber-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Coins className="h-4 w-4 text-amber-600 dark:text-amber-300" />Total coins collected</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{totalCoins}</p>
+          <p className="mt-1 text-sm text-gray-700 dark:text-slate-400">From lessons, DIY quizzes &amp; flash cards</p>
         </div>
       </div>
 

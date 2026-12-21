@@ -39,6 +39,7 @@ export default async function LearnPage() {
             title: true,
             description: true,
             estimatedMinutes: true,
+            coverImageUrl: true,
             source: { select: { author: true } },
             contents: { where: { type: { in: ["visual", "header", "source"] } }, select: { type: true, content: true }, orderBy: { order: "asc" }, take: 3 },
           },
@@ -72,6 +73,7 @@ export default async function LearnPage() {
     estimatedMinutes: lesson.estimatedMinutes,
     categoryName: lesson.categoryName,
     categoryColor: lesson.categoryColor,
+    coverImageUrl: lesson.coverImageUrl,
     visualSvg: lessonCardArt(lesson.contents),
     source: lesson.contents.find((item) => item.type === "source")?.content ?? null,
     sourceAuthor: lesson.source?.author ?? null,
@@ -89,10 +91,10 @@ export default async function LearnPage() {
         <section className="mb-8 rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444] sm:p-8">
           <p className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300"><Sparkles className="h-4 w-4" />Your learning feed</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-gray-900 dark:text-white">{randomMode ? "A little surprise for you" : "Picked for you"}</h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{randomMode ? "Explore ideas from every topic." : interests.length ? "Recommendations lean toward the topics you chose." : "Choose interests in your profile to tune these recommendations."}</p>
+          <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{randomMode ? "Explore lessons from every topic." : interests.length ? "Recommendations lean toward the topics you chose." : "Choose interests in your profile to tune these recommendations."}</p>
           <Link href="/profile" className="mt-4 inline-flex rounded-lg text-sm font-bold text-teal-900 underline underline-offset-4 dark:text-teal-200">Tune my feed</Link>
         </section>
-        {featured.length ? <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{featured.map((lesson) => <LessonCard key={lesson.id} id={lesson.id} urlKey={lesson.urlKey} title={lesson.title} description={lesson.description} estimatedMinutes={lesson.estimatedMinutes} categoryName={lesson.categoryName} categoryColor={lesson.categoryColor} visualSvg={lesson.contents.find((item) => item.type === "visual")?.content ?? null} source={lesson.contents.find((item) => item.type === "source")?.content ?? null} sourceAuthor={lesson.source?.author ?? null} /> )}</div> : <p className="mb-12 rounded-2xl bg-teal-200 p-5 text-sm text-teal-900 dark:bg-teal-300/10 dark:text-teal-100">No lessons are available yet.</p>}
+        {featured.length ? <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{featured.map((lesson) => <LessonCard key={lesson.id} id={lesson.id} urlKey={lesson.urlKey} title={lesson.title} description={lesson.description} estimatedMinutes={lesson.estimatedMinutes} categoryName={lesson.categoryName} categoryColor={lesson.categoryColor} coverImageUrl={lesson.coverImageUrl} visualSvg={lesson.contents.find((item) => item.type === "visual")?.content ?? null} source={lesson.contents.find((item) => item.type === "source")?.content ?? null} sourceAuthor={lesson.source?.author ?? null} /> )}</div> : <p className="mb-12 rounded-2xl bg-teal-200 p-5 text-sm text-teal-900 dark:bg-teal-300/10 dark:text-teal-100">No lessons are available yet.</p>}
         <LessonExplorer lessons={explorerLessons} />
       </div>
     </main>

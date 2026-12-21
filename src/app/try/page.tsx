@@ -37,6 +37,7 @@ export default async function GuestTrialPage({ searchParams }: { searchParams: {
     id: lesson.id, urlKey: lesson.urlKey, title: lesson.title, description: lesson.description,
     estimatedMinutes: lesson.estimatedMinutes, categoryName: lesson.category.name,
     categoryColor: lesson.category.color,
+    coverImageUrl: lesson.coverImageUrl,
     visualSvg: lessonCardArt(lesson.contents),
     source: lesson.contents.find((item) => item.type === "source")?.content ?? null,
     sourceAuthor: lesson.source?.author ?? null,
