@@ -1,7 +1,7 @@
 // Change history
 // - 2026-12-17: Blocked student self-service account deletion; students can only be deleted by an administrator after classroom removal.
 import { getActiveSession } from "@/lib/account-access";
-import { recordAccountDeletions } from "@/lib/deletion-logs";
+import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
-    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true, email: true, role: true, password: true } });
+    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: USER_SNAPSHOT_SELECT });
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     // Student accounts are owned by the school/admin workflow. A student must ask an
     // administrator to delete their account after a tutor removes them from all classes.
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     }
 
     await prisma.user.delete({ where: { id: user.id } });
-    await recordAccountDeletions([{ email: user.email, role: user.role, method: "SELF_SERVICE" }]);
+    await recordAccountDeletions([{ email: user.email, role: user.role, method: "SELF_SERVICE", snapshot: pickUserDeletionSnapshot(user) }]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete account error:", error);

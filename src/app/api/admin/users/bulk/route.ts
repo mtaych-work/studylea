@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { recordAccountDeletions } from "@/lib/deletion-logs";
+import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
 
 async function adminSession() {
   const session = await getActiveSession();
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     if (action === "delete") {
       const candidates = await prisma.user.findMany({
         where: { id: { in: userIds } },
-        select: { id: true, email: true, role: true, _count: { select: { classMembers: true } } },
+        select: { ...USER_SNAPSHOT_SELECT, _count: { select: { classMembers: true } } },
       });
 
       const eligible = candidates.filter((u) => !(u.role === "STUDENT" && u._count.classMembers > 0));
@@ -57,7 +57,12 @@ export async function POST(req: Request) {
         where: { id: { in: eligibleIds } },
       });
       await recordAccountDeletions(
-        eligible.map((u) => ({ email: u.email, role: u.role, method: "ADMIN" as const })),
+        eligible.map((u) => ({
+          email: u.email,
+          role: u.role,
+          method: "ADMIN" as const,
+          snapshot: pickUserDeletionSnapshot(u),
+        })),
       );
       return NextResponse.json({ deletedCount: deleteResult.count, skippedCount });
     }

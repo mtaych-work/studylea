@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { recordAccountDeletions } from "@/lib/deletion-logs";
+import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
 
 type Context = { params: { id: string } };
 
@@ -73,7 +73,7 @@ export async function DELETE(_req: Request, { params }: Context) {
   if (params.id === session.user.id) return NextResponse.json({ error: "You cannot delete your own account" }, { status: 400 });
 
   try {
-    const user = await prisma.user.findUnique({ where: { id: params.id }, select: { id: true, email: true, role: true } });
+    const user = await prisma.user.findUnique({ where: { id: params.id }, select: USER_SNAPSHOT_SELECT });
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
     if (user.role === "ADMIN" && (await prisma.user.count({ where: { role: "ADMIN" } })) <= 1) {
       return NextResponse.json({ error: "At least one admin account must remain" }, { status: 400 });
@@ -93,7 +93,7 @@ export async function DELETE(_req: Request, { params }: Context) {
       }
     }
     await prisma.user.delete({ where: { id: user.id } });
-    await recordAccountDeletions([{ email: user.email, role: user.role, method: "ADMIN" }]);
+    await recordAccountDeletions([{ email: user.email, role: user.role, method: "ADMIN", snapshot: pickUserDeletionSnapshot(user) }]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete user error:", error);

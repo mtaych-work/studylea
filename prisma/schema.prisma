@@ -428,6 +428,7 @@ model AccountDeletionLog {
   method    String // SELF_SERVICE | ADMIN
   email     String? // Email the account was registered under; null for records made before this field existed
   role      String? // Role of the deleted user (STUDENT | TUTOR | ADMIN)
+  snapshot  Json? // Saved User fields for full restoration
   deletedAt DateTime @default(now())
 
   @@index([deletedAt])

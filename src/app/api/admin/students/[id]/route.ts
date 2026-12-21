@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { recordAccountDeletions } from "@/lib/deletion-logs";
+import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
 import { studentPlaceholderEmail } from "@/lib/student-csv";
 
 type Context = { params: { id: string } };
@@ -100,7 +100,7 @@ export async function DELETE(_request: Request, { params }: Context) {
   try {
     const student = await prisma.user.findUnique({
       where: { id: params.id },
-      select: { id: true, email: true, role: true },
+      select: USER_SNAPSHOT_SELECT,
     });
     if (!student) return NextResponse.json({ error: "Student not found." }, { status: 404 });
     if (student.role !== "STUDENT") {
@@ -121,7 +121,7 @@ export async function DELETE(_request: Request, { params }: Context) {
     }
 
     await prisma.user.delete({ where: { id: student.id } });
-    await recordAccountDeletions([{ email: student.email, role: student.role, method: "ADMIN" }]);
+    await recordAccountDeletions([{ email: student.email, role: student.role, method: "ADMIN", snapshot: pickUserDeletionSnapshot(student) }]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete student error:", error);
