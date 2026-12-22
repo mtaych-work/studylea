@@ -217,18 +217,6 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
     }).catch((error) => console.error("Could not save challenge result", error));
   }
 
-  async function saveQuizAttempt(answers: Record<string, number>) {
-    const res = await fetch("/api/quiz-attempts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lessonId: lesson!.id, answers }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || "Could not save your quiz result");
-    }
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-[#101a1a] dark:via-[#172625] dark:to-[#211e38]">
       {/* Header */}
@@ -270,7 +258,6 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
       <main className={`mx-auto px-4 py-8 sm:px-6 lg:px-8 transition-all ${wideWidth ? "w-full max-w-none" : "max-w-5xl"}`}>
         <LessonReader
           lesson={lesson}
-          onQuizSubmit={guestMode ? undefined : saveQuizAttempt}
           showLessonId={isAdmin}
           heroFooter={
             <>

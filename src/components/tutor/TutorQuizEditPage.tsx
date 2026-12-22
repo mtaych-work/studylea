@@ -150,7 +150,8 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not update quiz.");
-      setNotice("Quiz updated.");
+      router.push("/tutor/quizzes");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update quiz.");
     } finally {
@@ -418,7 +419,7 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
 
           <div className="flex justify-end gap-3">
             <Link href="/tutor/quizzes" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200">
-              Back
+              Cancel
             </Link>
             <button
               type="submit"

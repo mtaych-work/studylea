@@ -21,6 +21,12 @@ export const COVER_PATTERNS = [
   { key: "diagonal", label: "Diagonal" },
   { key: "grid", label: "Grid" },
   { key: "rings", label: "Rings" },
+  { key: "crosshatch", label: "Crosshatch" },
+  { key: "stripes", label: "Stripes" },
+  { key: "waves", label: "Waves" },
+  { key: "checker", label: "Checker" },
+  { key: "bubbles", label: "Bubbles" },
+  { key: "mesh", label: "Mesh" },
   { key: "none", label: "Clean" },
 ] as const;
 

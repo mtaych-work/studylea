@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Calendar, Layers, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/quiz-types";
 import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
@@ -303,13 +304,12 @@ export default function FlashCardsTab({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(deck)}
+                  <Link
+                    href={`/tutor/flashcards/${deck.id}/edit`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
                   >
                     <Pencil className="h-3.5 w-3.5" /> Edit
-                  </button>
+                  </Link>
                   <button
                     type="button"
                     disabled={busy}

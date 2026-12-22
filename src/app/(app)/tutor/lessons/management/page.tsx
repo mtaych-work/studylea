@@ -17,7 +17,7 @@ export default async function TutorLessonsManagementPage() {
     prisma.lesson.findMany({
       where: isAdmin ? {} : { createdById: session.user.id },
       include: {
-        category: { select: { id: true, name: true } },
+        category: { select: { id: true, name: true, color: true } },
         classrooms: { include: { classroom: { select: { id: true, name: true } } } },
       },
       orderBy: { createdAt: "desc" },
@@ -44,6 +44,8 @@ export default async function TutorLessonsManagementPage() {
     isPublished: l.isPublished,
     categoryId: l.category.id,
     categoryName: l.category.name,
+    categoryColor: l.category.color ?? null,
+    coverImageUrl: l.coverImageUrl ?? null,
     classrooms: l.classrooms.map((c) => c.classroom),
     updatedAt: l.updatedAt.toISOString(),
   }));

@@ -57,12 +57,44 @@ const PATTERN_MAP: Record<CoverPatternKey, { image: string; size?: string }> = {
   rings: {
     image: "repeating-radial-gradient(circle at 82% 28%, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 1px, transparent 1px, transparent 22px)",
   },
+  crosshatch: {
+    image: "repeating-linear-gradient(45deg, rgba(255,255,255,0.11) 0px, rgba(255,255,255,0.11) 1px, transparent 1px, transparent 16px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.11) 0px, rgba(255,255,255,0.11) 1px, transparent 1px, transparent 16px)",
+  },
+  stripes: {
+    image: "repeating-linear-gradient(90deg, rgba(255,255,255,0.10) 0px, rgba(255,255,255,0.10) 2px, transparent 2px, transparent 18px)",
+  },
+  waves: {
+    image: "repeating-radial-gradient(circle at 0 0, transparent 0, rgba(255,255,255,0.10) 10px, transparent 20px), repeating-radial-gradient(circle at 100% 100%, transparent 0, rgba(255,255,255,0.10) 10px, transparent 20px)",
+  },
+  checker: {
+    image: "repeating-conic-gradient(rgba(255,255,255,0.10) 0% 25%, transparent 0% 50%)",
+    size: "24px 24px",
+  },
+  bubbles: {
+    image: "radial-gradient(circle at 25% 25%, rgba(255,255,255,0.16) 4px, transparent 5px), radial-gradient(circle at 75% 75%, rgba(255,255,255,0.12) 7px, transparent 8px)",
+    size: "36px 36px",
+  },
+  mesh: {
+    image: "radial-gradient(rgba(255,255,255,0.20) 1.25px, transparent 1.25px), linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px)",
+    size: "24px 24px",
+  },
   none: {
     image: "none",
   },
 };
 
-const AUTO_PATTERN_KEYS: CoverPatternKey[] = ["dots", "diagonal", "grid", "rings"];
+const AUTO_PATTERN_KEYS: CoverPatternKey[] = [
+  "dots",
+  "diagonal",
+  "grid",
+  "rings",
+  "crosshatch",
+  "stripes",
+  "waves",
+  "checker",
+  "bubbles",
+  "mesh",
+];
 
 const ACCENT_OVERLAYS = [
   "rgba(14, 165, 233, 0.35)",

@@ -22,7 +22,7 @@
  */
 
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { BookOpen, CheckCircle2, Sparkles } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LearnMore from "@/components/LearnMore";
 import LessonRichText from "@/components/LessonRichText";
@@ -59,19 +59,10 @@ export interface ReaderLesson {
   source?: { author?: string | null } | null;
 }
 
-interface QuizQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  correctAnswer: number;
-}
-
 interface LessonReaderProps {
   lesson: ReaderLesson;
   /** Extra controls shown under the hero text (for example save or edit buttons). */
   heroFooter?: ReactNode;
-  /** Called with the learner's answers when a quiz is submitted. Omit to keep results local. */
-  onQuizSubmit?: (answers: Record<string, number>) => Promise<void>;
   /** When true, shows the internal lesson ID as a pill. Pass it only for admin viewers. */
   showLessonId?: boolean;
   /** Hide fallback built-in art in admin approval previews; do not hide real saved headers or content visuals. */
@@ -79,29 +70,10 @@ interface LessonReaderProps {
 }
 
 /** The learner's reading view of a lesson. Admins preview with the same component so they see what learners see. */
-export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLessonId = false, hideMissingHeader = false }: LessonReaderProps) {
+export default function LessonReader({ lesson, heroFooter, showLessonId = false, hideMissingHeader = false }: LessonReaderProps) {
   const [activeTab, setActiveTab] = useState("content");
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
-  const [quizResult, setQuizResult] = useState<{ correct: number; total: number } | null>(null);
-  const [quizSaveError, setQuizSaveError] = useState("");
 
   const contents = lesson.contents ?? [];
-  const questions: QuizQuestion[] = contents
-    .filter((c) => c.type === "quiz")
-    .map((c) => {
-      try {
-        const parsed = JSON.parse(c.content);
-        return {
-          id: c.id,
-          question: parsed.question,
-          options: parsed.options,
-          correctAnswer: parsed.correctAnswer,
-        };
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean) as QuizQuestion[];
   const takeawaysContent = contents.find((item) => item.type === "takeaways");
   let keyTakeaways: string[] = [];
   if (takeawaysContent) {
@@ -120,21 +92,6 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
       if (Array.isArray(parsed.useCases)) useCases = parsed.useCases.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
     } catch { application = []; useCases = []; }
   }
-
-  const handleQuizSubmit = async () => {
-    let correct = 0;
-    questions.forEach((q) => {
-      if (quizAnswers[q.id] === q.correctAnswer) correct += 1;
-    });
-    setQuizResult({ correct, total: questions.length });
-    setQuizSaveError("");
-    if (!onQuizSubmit) return;
-    try {
-      await onQuizSubmit(quizAnswers);
-    } catch (error) {
-      setQuizSaveError(error instanceof Error ? error.message : "Could not save your quiz result");
-    }
-  };
 
   const categoryName = lesson.category?.name || "General";
   const coverPreset = parseCoverPreset(lesson.coverImageUrl);
@@ -299,19 +256,6 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
             Highlights
           </button>
         )}
-        {questions.length > 0 && (
-          <button
-            onClick={() => setActiveTab("quiz")}
-            className={cn(
-              "px-4 py-3 text-sm font-medium transition-colors border-b-2",
-              activeTab === "quiz"
-                ? "border-indigo-600 text-indigo-600 bg-indigo-50"
-                : "text-slate-700 hover:text-slate-700 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-white/5"
-            )}
-          >
-            Quiz
-          </button>
-        )}
       </div>
 
       {/* Content tab */}
@@ -411,67 +355,6 @@ export default function LessonReader({ lesson, heroFooter, onQuizSubmit, showLes
             </ul>
           </div>
         </section>
-      )}
-
-      {/* Quiz tab */}
-      {activeTab === "quiz" && questions.length > 0 && (
-        <div className="space-y-4">
-          {questions.map((q) => (
-            <div key={q.id} className="bg-violet-200 rounded-2xl shadow-sm border border-violet-400 p-6 dark:bg-slate-800 dark:border-white/10">
-              <p className="text-lg font-bold text-slate-900 mb-4 dark:text-slate-100">{q.question}</p>
-              <div className="space-y-2">
-                {q.options.map((opt, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setQuizAnswers({ ...quizAnswers, [q.id]: i })}
-                    className={cn(
-                      "w-full text-left px-4 py-3.5 rounded-xl border transition-all text-base",
-                      quizAnswers[q.id] === i
-                        ? "border-indigo-600 bg-indigo-200 text-indigo-900 font-semibold dark:border-indigo-300 dark:bg-indigo-300/10 dark:text-indigo-200"
-                        : "border-violet-200 bg-white font-medium text-slate-900 hover:border-violet-400 hover:bg-violet-50 dark:border-white/10 dark:bg-transparent dark:font-normal dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-white/5"
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-          <div className="pt-4">
-            <button
-              onClick={handleQuizSubmit}
-              disabled={Object.keys(quizAnswers).length !== questions.length}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
-              <CheckCircle2 className="h-4 w-4" /> Submit Quiz
-            </button>
-          </div>
-        </div>
-      )}
-
-      {quizResult && (
-        <div className="mt-6 bg-amber-200 rounded-2xl shadow-sm border border-amber-400 p-6 text-center dark:bg-slate-800 dark:border-white/10">
-          <div className={`mb-4 h-12 w-12 rounded-full flex items-center justify-center mx-auto ${
-            quizResult.correct === quizResult.total
-              ? "bg-green-100 text-green-600"
-              : "bg-amber-200 text-amber-600 dark:bg-amber-100"
-          }`}>
-            {quizResult.correct === quizResult.total ? (
-              <CheckCircle2 className="h-6 w-6" />
-            ) : (
-              <Sparkles className="h-6 w-6" />
-            )}
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2 dark:text-white">
-            {quizResult.correct === quizResult.total
-              ? "Perfect score!"
-              : "Great effort!"}
-          </h2>
-          <p className="text-slate-600 dark:text-slate-300">
-            {quizResult.correct} of {quizResult.total} correct
-          </p>
-          {quizSaveError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300" role="alert">{quizSaveError}</p>}
-        </div>
       )}
     </>
   );

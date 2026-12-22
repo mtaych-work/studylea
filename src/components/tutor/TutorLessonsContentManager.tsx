@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Download, Eye, LayoutGrid, Loader2, Pencil, Plus, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import ImportLessonsModal from "@/components/tutor/ImportLessonsModal";
 import LessonReader, { type ReaderLesson } from "@/components/LessonReader";
+import { coverColorHex, parseCoverPreset } from "@/lib/lesson-cover";
+import { colorHex } from "@/lib/presentation";
 
 export type TutorManagedLesson = {
   id: string;
@@ -18,6 +20,8 @@ export type TutorManagedLesson = {
   isPublished: boolean;
   categoryId: string;
   categoryName: string;
+  categoryColor?: string | null;
+  coverImageUrl?: string | null;
   classrooms: { id: string; name: string }[];
   updatedAt: string;
 };
@@ -57,6 +61,10 @@ export default function TutorLessonsContentManager({
   categories,
 }: Props) {
   const [lessons, setLessons] = useState<TutorManagedLesson[]>(initialLessons);
+
+  useEffect(() => {
+    setLessons(initialLessons);
+  }, [initialLessons]);
   const [tab, setTab] = useState<"lessons" | "categories">("lessons");
 
   // Search & filters (ported from Admin Content Management)
@@ -533,9 +541,22 @@ export default function TutorLessonsContentManager({
                   : "No lessons match the current filters."}
               </p>
             ) : (
-              <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
-                {filteredLessons.map((lesson) => (
-                  <div key={lesson.id} className="flex flex-wrap items-start justify-between gap-4 p-4">
+              <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+                {filteredLessons.map((lesson) => {
+                  const coverPreset = parseCoverPreset(lesson.coverImageUrl);
+                  const lessonColor =
+                    coverPreset && coverPreset.color !== "auto"
+                      ? coverColorHex(coverPreset.color)
+                      : colorHex(lesson.categoryColor);
+                  return (
+                  <div
+                    key={lesson.id}
+                    className="flex flex-wrap items-start justify-between gap-4 p-4 transition-colors"
+                    style={{
+                      background: `linear-gradient(90deg, ${lessonColor}20 0%, ${lessonColor}08 55%, transparent 100%)`,
+                      boxShadow: `inset 4px 0 0 ${lessonColor}`,
+                    }}
+                  >
                     <input
                       type="checkbox"
                       aria-label={`Select ${lesson.title} for export`}
@@ -546,7 +567,10 @@ export default function TutorLessonsContentManager({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-extrabold text-navy dark:text-white">{lesson.title}</h3>
-                        <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-300/15 dark:text-teal-200">
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm"
+                          style={{ backgroundColor: lessonColor }}
+                        >
                           {lesson.categoryName}
                         </span>
                         <span
@@ -598,7 +622,8 @@ export default function TutorLessonsContentManager({
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

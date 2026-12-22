@@ -1,0 +1,6 @@
+Using the lesson management editor, please generate a lesson on the following topics:
+a. Greedy Algorithm
+b. Hash Table
+c. Divide and Conquer in particular Mergesort
+
+The lessons should include a detailed introduction for beginner learners to the topics on the theory, background and how to use it, how to implement it, where to use it and explanation should use slides or code examples or detailed explanation. Then introduce simple flash card inbetween the lesson as well as quizzes. These lessons should be stored eventually in the database.  

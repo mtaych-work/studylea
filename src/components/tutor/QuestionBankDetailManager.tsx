@@ -860,7 +860,13 @@ export default function QuestionBankDetailManager({
           {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
           {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
 
-          <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-white/10">
+          <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
+            <Link
+              href="/tutor/quizzes?section=banks"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Cancel
+            </Link>
             <button
               type="button"
               disabled={busy}
