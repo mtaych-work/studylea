@@ -230,6 +230,204 @@ function splitCodeSegments(content: string): Segment[] {
   return segments.length > 0 ? segments : [{ kind: "text", text: content }];
 }
 
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const regex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+\*)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) {
+      parts.push(text.slice(last, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith("`") && token.endsWith("`")) {
+      parts.push(
+        <code
+          key={`md-${keyIdx++}`}
+          className="rounded-md bg-slate-200/80 px-1.5 py-0.5 font-mono text-[0.9em] font-semibold text-teal-900 dark:bg-white/10 dark:text-teal-200"
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      parts.push(
+        <strong key={`md-${keyIdx++}`} className="font-bold text-slate-950 dark:text-white">
+          {renderInlineMarkdown(token.slice(2, -2))}
+        </strong>,
+      );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      parts.push(
+        <em key={`md-${keyIdx++}`} className="italic">
+          {renderInlineMarkdown(token.slice(1, -1))}
+        </em>,
+      );
+    }
+    last = regex.lastIndex;
+  }
+
+  if (last < text.length) {
+    parts.push(text.slice(last));
+  }
+  return parts;
+}
+
+function isMarkdownTableSeparator(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|")) return false;
+  const cells = trimmed.replace(/^\|/, "").replace(/\|$/, "").split("|");
+  return cells.length > 0 && cells.every((c) => /^\s*:?-{2,}:?\s*$/.test(c));
+}
+
+function splitMarkdownTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim());
+}
+
+function renderMarkdownBlocks(text: string): ReactNode[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const nodes: ReactNode[] = [];
+  let i = 0;
+  let blockKey = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Headings (# .. ####)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const body = headingMatch[2].trim();
+      const cls =
+        level === 1
+          ? "mt-4 mb-2 text-2xl font-black text-slate-900 dark:text-white"
+          : level === 2
+            ? "mt-4 mb-1.5 text-xl font-extrabold text-slate-900 dark:text-white"
+            : "mt-3 mb-1 text-lg font-bold text-slate-900 dark:text-slate-100";
+      nodes.push(
+        <div key={`b-${blockKey++}`} className={cls}>
+          {renderInlineMarkdown(body)}
+        </div>,
+      );
+      i += 1;
+      continue;
+    }
+
+    // Pipe-delimited Markdown table
+    if (
+      trimmed.includes("|") &&
+      i + 1 < lines.length &&
+      isMarkdownTableSeparator(lines[i + 1])
+    ) {
+      const headers = splitMarkdownTableRow(trimmed);
+      i += 2;
+      const bodyRows: string[][] = [];
+      while (i < lines.length && lines[i].trim().includes("|")) {
+        bodyRows.push(splitMarkdownTableRow(lines[i]));
+        i += 1;
+      }
+      nodes.push(
+        <div
+          key={`b-${blockKey++}`}
+          className="my-3 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/15"
+        >
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-100 text-slate-900 dark:border-white/15 dark:bg-slate-800/80 dark:text-white">
+                {headers.map((h, hIdx) => (
+                  <th key={hIdx} className="px-4 py-2.5 font-extrabold">
+                    {renderInlineMarkdown(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-white/10">
+              {bodyRows.map((row, rIdx) => (
+                <tr key={rIdx} className="bg-white/60 dark:bg-white/[0.02]">
+                  {headers.map((_, cIdx) => (
+                    <td key={cIdx} className="px-4 py-2.5 align-top text-slate-800 dark:text-slate-200">
+                      {renderInlineMarkdown(row[cIdx] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    // Unordered list (- or *)
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+        i += 1;
+      }
+      nodes.push(
+        <ul key={`b-${blockKey++}`} className="my-2 list-disc space-y-1.5 pl-6 text-base leading-relaxed text-slate-800 dark:text-slate-200">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+
+    // Ordered list (1. 2. ...)
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+        i += 1;
+      }
+      nodes.push(
+        <ol key={`b-${blockKey++}`} className="my-2 list-decimal space-y-1.5 pl-6 text-base leading-relaxed text-slate-800 dark:text-slate-200">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ol>,
+      );
+      continue;
+    }
+
+    // Regular paragraph (collect consecutive non-special lines)
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== "" &&
+      !/^(#{1,4})\s+/.test(lines[i].trim()) &&
+      !/^[-*]\s+/.test(lines[i].trim()) &&
+      !/^\d+\.\s+/.test(lines[i].trim()) &&
+      !(lines[i].trim().includes("|") && i + 1 < lines.length && isMarkdownTableSeparator(lines[i + 1]))
+    ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+    if (paraLines.length > 0) {
+      nodes.push(
+        <p key={`b-${blockKey++}`} className="text-base leading-relaxed text-slate-800 dark:text-slate-200">
+          {renderInlineMarkdown(paraLines.join(" "))}
+        </p>,
+      );
+    }
+  }
+
+  return nodes;
+}
+
 export default function LessonRichText({ content }: { content: string }) {
   const segments = splitCodeSegments(content);
   return (
@@ -238,11 +436,8 @@ export default function LessonRichText({ content }: { content: string }) {
         seg.kind === "code" ? (
           <LessonCodeBlock key={idx} code={seg.code} language={seg.language} caption={seg.caption} />
         ) : (
-          <div
-            key={idx}
-            className="prose prose-indigo max-w-none text-lg font-medium leading-relaxed whitespace-pre-line text-slate-900 dark:font-normal dark:text-slate-200"
-          >
-            {seg.text}
+          <div key={idx} className="space-y-2">
+            {renderMarkdownBlocks(seg.text)}
           </div>
         ),
       )}

@@ -155,8 +155,13 @@ export async function POST(request: Request) {
     const wantFlashCards = formats.includes("FLASH_CARDS");
     const wantQuiz = formats.includes("QUIZ");
 
-    const systemPrompt =
-      "You are an expert curriculum designer for StudyLea. Return ONLY valid JSON with no markdown fences or extra commentary. Tightly integrate every generated resource with the provided existing lesson content and the tutor's instructions. Generate ONLY the requested resource types and leave unselected types empty (null or []).";
+    const systemPrompt = [
+      "You are an expert curriculum designer for StudyLea. Return ONLY valid JSON with no markdown fences or extra commentary.",
+      "Tightly integrate every generated resource with the provided existing lesson content and the tutor's instructions.",
+      "Format each section body in clean Markdown: use ## subheadings, **bold** key terms, *italics*, `inline code`, bullet/numbered lists, and Markdown pipe tables (| Col 1 | Col 2 |\\n| --- | --- |\\n| ... | ... |) for comparisons or step-by-step traces.",
+      "When generating a shortLesson, structure sections progressively for learners: (1) Background & Theory, (2) How to Apply It (step-by-step recipe / trace table), and (3) Where to Use It & Real-World Applications.",
+      "Generate ONLY the requested resource types and leave unselected types empty (null or []).",
+    ].join(" ");
     const userPrompt = [
       `Topic: ${topic}`,
       `Subject: ${effectiveSubject}`,
@@ -166,19 +171,19 @@ export async function POST(request: Request) {
       "Generate lesson materials in this exact JSON shape:",
       "{",
       wantShortLesson
-        ? '  "shortLesson": { "title": "string", "summary": "1-2 sentence summary", "sections": [{ "heading": "string", "body": "clear teaching paragraph" }] },'
+        ? '  "shortLesson": { "title": "string", "summary": "1-2 sentence summary", "sections": [ /* 3-4 well-structured Markdown sections covering Theory/Background, How to Apply (with table/steps), and Where to Use/Real-World Applications */ { "heading": "string", "body": "detailed Markdown teaching section using ## headings, lists, `inline code`, and Markdown tables where helpful" }] },'
         : '  "shortLesson": null,',
       wantSlides
-        ? '  "slides": [ /* appropriate number of concise slides (typically 3-5) */ { "title": "string", "bulletPoints": ["point 1", "point 2", "point 3"], "speakerNotes": "string" } ],'
+        ? '  "slides": [ /* appropriate number of concise slides (typically 4-6) */ { "title": "string", "bulletPoints": ["point 1", "point 2", "point 3"], "speakerNotes": "string" } ],'
         : '  "slides": [],',
       wantCode
-        ? '  "codeExamples": [ /* appropriate number of practical examples (typically 1-3) */ { "title": "string", "language": "javascript", "code": "string", "explanation": "string" } ],'
+        ? '  "codeExamples": [ /* practical commented examples (typically 1-3) */ { "title": "string", "language": "javascript", "code": "string", "explanation": "detailed Markdown explanation including time/space complexity" } ],'
         : '  "codeExamples": [],',
       wantFlashCards
-        ? '  "flashCards": [ /* 4-6 concise Q&A or term-definition cards */ { "front": "question or term", "back": "clear concise answer" } ],'
+        ? '  "flashCards": [ /* 4-6 concise Q&A cards (interleaved as checkpoints between lesson sections) */ { "front": "question or term", "back": "clear concise answer" } ],'
         : '  "flashCards": [],',
       wantQuiz
-        ? '  "quizQuestions": [ /* 3-5 multiple-choice quick-check questions */ { "prompt": "string", "options": ["A", "B", "C", "D"], "correctAnswer": 0, "explanation": "why this answer is correct" } ]'
+        ? '  "quizQuestions": [ /* 4-5 multiple-choice quick-check questions */ { "prompt": "string", "options": ["A", "B", "C", "D"], "correctAnswer": 0, "explanation": "why this answer is correct" } ]'
         : '  "quizQuestions": []',
       "}",
     ]
@@ -209,7 +214,7 @@ export async function POST(request: Request) {
         session.user.role,
         systemPrompt,
         userPrompt,
-        3500,
+        5000,
       );
       const parsed = extractJsonObject(llmReply);
       if (parsed) {

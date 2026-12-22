@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Eye, LayoutGrid, Loader2, Pencil, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, Eye, LayoutGrid, Loader2, Pencil, Plus, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import ImportLessonsModal from "@/components/tutor/ImportLessonsModal";
 import LessonReader, { type ReaderLesson } from "@/components/LessonReader";
 
 export type TutorManagedLesson = {
@@ -72,6 +73,98 @@ export default function TutorLessonsContentManager({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importedRef, setImportedRef] = useState(false);
+  const [bulkClassroomId, setBulkClassroomId] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  async function bulkAssign(action: "assign" | "unassign") {
+    const classroom = classrooms.find((c) => c.id === bulkClassroomId);
+    if (!classroom || selectedIds.length === 0) return;
+    const verb = action === "assign" ? "Assign" : "Remove";
+    const prep = action === "assign" ? "to" : "from";
+    if (!window.confirm(`${verb} ${selectedIds.length} selected lesson${selectedIds.length === 1 ? "" : "s"} ${prep} "${classroom.name}"?`)) return;
+    setBulkBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/tutor/lessons/bulk-assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds, classroomId: classroom.id, action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not update lesson assignments.");
+      const affected = new Set<string>(data.lessonIds ?? []);
+      setLessons((curr) =>
+        curr.map((l) => {
+          if (!affected.has(l.id)) return l;
+          const has = l.classrooms.some((c) => c.id === classroom.id);
+          if (action === "assign") {
+            return has ? l : { ...l, classrooms: [...l.classrooms, { id: classroom.id, name: classroom.name }] };
+          }
+          return { ...l, classrooms: l.classrooms.filter((c) => c.id !== classroom.id) };
+        }),
+      );
+      setNotice(
+        action === "assign"
+          ? `Assigned ${data.affected} lesson${data.affected === 1 ? "" : "s"} to "${classroom.name}"${data.alreadyAssigned ? ` (${data.alreadyAssigned} already assigned)` : ""}.`
+          : `Removed ${data.affected} lesson${data.affected === 1 ? "" : "s"} from "${classroom.name}".`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update lesson assignments.");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function exportLessons(ids: string[]) {
+    if (ids.length === 0) return;
+    setExporting(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/tutor/lessons/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Could not export lessons.");
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = match?.[1] || "studylea-lessons.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setNotice(`Exported ${ids.length} lesson${ids.length === 1 ? "" : "s"}. Use Import lessons to load the file in another classroom or environment.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not export lessons.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  function exportSelected() {
+    return exportLessons(selectedIds);
+  }
+
+  function exportAll() {
+    return exportLessons(lessons.map((l) => l.id));
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds((curr) => (curr.includes(id) ? curr.filter((x) => x !== id) : [...curr, id]));
+  }
 
   async function openStudentPreview(lesson: TutorManagedLesson) {
     setPreviewLesson(lesson);
@@ -254,6 +347,13 @@ export default function TutorLessonsContentManager({
               >
                 <Sparkles className="h-4 w-4" /> Lesson Generation with AI
               </Link>
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
+              >
+                <Upload className="h-4 w-4" /> Import lessons
+              </button>
               <Link
                 href="/tutor/lessons/new"
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
@@ -349,6 +449,83 @@ export default function TutorLessonsContentManager({
               </select>
             </div>
 
+            {filteredLessons.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={filteredLessons.length > 0 && filteredLessons.every((l) => selectedIds.includes(l.id))}
+                    onChange={() => {
+                      const visible = filteredLessons.map((l) => l.id);
+                      const allSelected = visible.every((id) => selectedIds.includes(id));
+                      setSelectedIds((curr) =>
+                        allSelected ? curr.filter((id) => !visible.includes(id)) : Array.from(new Set([...curr, ...visible])),
+                      );
+                    }}
+                    className="h-4 w-4 rounded accent-teal-700"
+                  />
+                  Select all shown
+                </label>
+                <div className="flex items-center gap-3">
+                  {selectedIds.length > 0 && (
+                    <button type="button" onClick={() => setSelectedIds([])} className="text-xs font-bold text-slate-600 hover:underline dark:text-slate-300">
+                      Clear ({selectedIds.length})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={exporting || lessons.length === 0}
+                    onClick={() => void exportAll()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700 bg-white px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-50 disabled:opacity-40 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export all ({lessons.length})
+                  </button>
+                  <button
+                    type="button"
+                    disabled={selectedIds.length === 0 || exporting}
+                    onClick={() => void exportSelected()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-40"
+                  >
+                    {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                    Export selected ({selectedIds.length})
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {selectedIds.length > 0 && classrooms.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 dark:border-sky-300/20 dark:bg-sky-300/5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  {selectedIds.length} selected — classroom:
+                </span>
+                <select
+                  value={bulkClassroomId}
+                  onChange={(e) => setBulkClassroomId(e.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                >
+                  <option value="">Choose classroom…</option>
+                  {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <button
+                  type="button"
+                  disabled={!bulkClassroomId || bulkBusy}
+                  onClick={() => void bulkAssign("assign")}
+                  className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-800 disabled:opacity-40"
+                >
+                  {bulkBusy ? "Working…" : "Assign"}
+                </button>
+                <button
+                  type="button"
+                  disabled={!bulkClassroomId || bulkBusy}
+                  onClick={() => void bulkAssign("unassign")}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  Remove from classroom
+                </button>
+              </div>
+            )}
+
             {filteredLessons.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
                 {lessons.length === 0
@@ -359,6 +536,13 @@ export default function TutorLessonsContentManager({
               <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
                 {filteredLessons.map((lesson) => (
                   <div key={lesson.id} className="flex flex-wrap items-start justify-between gap-4 p-4">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${lesson.title} for export`}
+                      checked={selectedIds.includes(lesson.id)}
+                      onChange={() => toggleSelect(lesson.id)}
+                      className="mt-1 h-4 w-4 shrink-0 rounded accent-teal-700"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-extrabold text-navy dark:text-white">{lesson.title}</h3>
@@ -420,6 +604,18 @@ export default function TutorLessonsContentManager({
           </section>
         )}
       </div>
+
+      {importOpen && (
+        <ImportLessonsModal
+          classrooms={classrooms.map((c) => ({ id: c.id, name: c.name, subject: c.subject }))}
+          onClose={() => {
+            setImportOpen(false);
+            // Reload so newly imported lessons appear in the list.
+            if (importedRef) window.location.reload();
+          }}
+          onImported={() => setImportedRef(true)}
+        />
+      )}
 
       {/* Create / Edit Lesson Modal */}
       {modalOpen && (
