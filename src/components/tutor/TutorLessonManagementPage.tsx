@@ -9,6 +9,7 @@ import LessonsTab from "@/components/tutor/LessonsTab";
 import { LessonPanelContent } from "@/components/LessonPanelView";
 import LessonCoverStylePicker from "@/components/tutor/LessonCoverStylePicker";
 import { downloadLessonSlidesPptx } from "@/lib/pptx-export";
+import { buildLessonPanelsFromGenerated } from "@/lib/lesson-panels";
 import type {
   GeneratedCodeExample,
   GeneratedShortLesson,
@@ -408,79 +409,14 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
   }
 
   function buildApprovedPanels() {
-    const panels: Array<{ id: string; panelType: "richtext" | "markdown"; caption: string; content: string }> = [];
-
-    if (shortLesson && shortLesson.sections.length > 0) {
-      shortLesson.sections.forEach((sec, idx) => {
-        if (!sec.body.trim()) return;
-        panels.push({
-          id: `gen-sec-${Date.now()}-${idx}`,
-          panelType: "richtext",
-          caption: sec.heading.trim(),
-          content: sec.body.trim(),
-        });
-      });
-    }
-
-    if (codeExamples.length > 0) {
-      codeExamples.forEach((ex, idx) => {
-        const parts: string[] = [];
-        if (ex.code.trim()) {
-          parts.push(`\`\`\`${ex.language || "javascript"}\n${ex.code.trim()}\n\`\`\``);
-        }
-        if (ex.explanation.trim()) {
-          parts.push(ex.explanation.trim());
-        }
-        if (parts.length > 0) {
-          panels.push({
-            id: `gen-code-${Date.now()}-${idx}`,
-            panelType: "markdown",
-            caption: ex.title.trim() || `Code Example ${idx + 1}`,
-            content: parts.join("\n\n"),
-          });
-        }
-      });
-    }
-
-    if (flashCards.length > 0) {
-      const md = flashCards
-        .map((fc, idx) => `**Card ${idx + 1}:** ${fc.front}\n\n- **Answer:** ${fc.back}`)
-        .join("\n\n---\n\n");
-      panels.push({
-        id: `gen-fc-${Date.now()}`,
-        panelType: "markdown",
-        caption: `Flash Cards (${flashCards.length})`,
-        content: md,
-      });
-    }
-
-    if (quizQuestions.length > 0) {
-      const md = quizQuestions
-        .map((q, idx) => {
-          const opts = q.options
-            .map((o, i) => `- ${i === q.correctAnswer ? `**${o} (Correct)**` : o}`)
-            .join("\n");
-          return `**Q${idx + 1}. ${q.prompt}**\n\n${opts}${q.explanation ? `\n\n*Explanation:* ${q.explanation}` : ""}`;
-        })
-        .join("\n\n---\n\n");
-      panels.push({
-        id: `gen-quiz-${Date.now()}`,
-        panelType: "markdown",
-        caption: `Quick Quiz (${quizQuestions.length})`,
-        content: md,
-      });
-    }
-
-    if (panels.length === 0 && slides.length > 0) {
-      panels.push({
-        id: `gen-slides-intro-${Date.now()}`,
-        panelType: "richtext",
-        caption: "Overview",
-        content: `Presentation slides for ${reviewTitle.trim() || topic.trim()}.`,
-      });
-    }
-
-    return panels;
+    return buildLessonPanelsFromGenerated({
+      topic: reviewTitle.trim() || topic.trim(),
+      shortLesson,
+      codeExamples,
+      flashCards,
+      quizQuestions,
+      hasSlides: slides.length > 0,
+    });
   }
 
   async function handleApproveAndSave() {

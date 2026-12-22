@@ -128,3 +128,159 @@ export function buildPlainLessonContentFromPanels(panels: LessonPanel[], fallbac
   }
   return parts.join("\n\n").trim() || fallbackTitle.trim() || "Lesson content";
 }
+
+export type GeneratedLessonAssemblyInput = {
+  topic: string;
+  shortLesson?: {
+    title?: string;
+    summary?: string;
+    sections: Array<{ heading: string; body: string }>;
+  } | null;
+  codeExamples?: Array<{ title?: string; language?: string; code: string; explanation?: string }>;
+  flashCards?: Array<{ front: string; back: string }>;
+  quizQuestions?: Array<{ prompt: string; options: string[]; correctAnswer: number; explanation?: string }>;
+  hasSlides?: boolean;
+};
+
+function formatFlashCardsMarkdown(cards: Array<{ front: string; back: string }>): string {
+  return cards
+    .map((fc, idx) => `**Card ${idx + 1}:** ${fc.front}\n\n- **Answer:** ${fc.back}`)
+    .join("\n\n---\n\n");
+}
+
+function formatQuickQuizMarkdown(
+  questions: Array<{ prompt: string; options: string[]; correctAnswer: number; explanation?: string }>,
+): string {
+  return questions
+    .map((q, idx) => {
+      const opts = q.options
+        .map((o, i) => `- ${i === q.correctAnswer ? `**${o} (Correct)**` : o}`)
+        .join("\n");
+      return `**Q${idx + 1}. ${q.prompt}**\n\n${opts}${q.explanation ? `\n\n*Explanation:* ${q.explanation}` : ""}`;
+    })
+    .join("\n\n---\n\n");
+}
+
+/**
+ * Assembles AI-generated lesson sections, code examples, flash cards, and quick quizzes
+ * into Markdown panels, interleaving interactive Flash Cards and Quick Quizzes between sections.
+ */
+export function buildLessonPanelsFromGenerated(input: GeneratedLessonAssemblyInput): LessonPanel[] {
+  const stamp = Date.now();
+  const sectionPanels: LessonPanel[] = (input.shortLesson?.sections ?? [])
+    .filter((sec) => sec.body.trim().length > 0)
+    .map((sec, idx) => ({
+      id: `gen-sec-${stamp}-${idx}`,
+      panelType: "markdown",
+      caption: sec.heading.trim(),
+      content: sec.body.trim(),
+    }));
+
+  const codePanels: LessonPanel[] = [];
+  (input.codeExamples ?? []).forEach((ex, idx) => {
+    const parts: string[] = [];
+    if (ex.code.trim()) {
+      parts.push(`\`\`\`${ex.language || "javascript"}\n${ex.code.trim()}\n\`\`\``);
+    }
+    if (ex.explanation?.trim()) {
+      parts.push(ex.explanation.trim());
+    }
+    if (parts.length > 0) {
+      codePanels.push({
+        id: `gen-code-${stamp}-${idx}`,
+        panelType: "markdown",
+        caption: ex.title?.trim() || `Code Example ${idx + 1}`,
+        content: parts.join("\n\n"),
+      });
+    }
+  });
+
+  const fc = input.flashCards ?? [];
+  const fcSplit = fc.length >= 4 ? Math.ceil(fc.length / 2) : fc.length;
+  const fcFirst = fc.slice(0, fcSplit);
+  const fcSecond = fc.slice(fcSplit);
+
+  const qq = input.quizQuestions ?? [];
+  const qqSplit = qq.length >= 4 ? Math.ceil(qq.length / 2) : 0;
+  const qqFirst = qqSplit > 0 ? qq.slice(0, qqSplit) : [];
+  const qqSecond = qqSplit > 0 ? qq.slice(qqSplit) : qq;
+
+  const panels: LessonPanel[] = [];
+
+  if (sectionPanels.length > 0) {
+    // 1. Opening Theory / Background section
+    panels.push(sectionPanels[0]);
+
+    // 2. First Flash Cards checkpoint right after Theory
+    if (fcFirst.length > 0) {
+      panels.push({
+        id: `gen-fc-${stamp}-1`,
+        panelType: "markdown",
+        caption: `Flash Cards — Core Concepts (${fcFirst.length})`,
+        content: formatFlashCardsMarkdown(fcFirst),
+      });
+    }
+
+    // 3. Remaining teaching sections (How to Apply, etc.)
+    for (let i = 1; i < sectionPanels.length; i++) {
+      panels.push(sectionPanels[i]);
+      // Place first Quick Quiz checkpoint after the 2nd section when split
+      if (i === 1 && qqFirst.length > 0) {
+        panels.push({
+          id: `gen-quiz-${stamp}-1`,
+          panelType: "markdown",
+          caption: `Quick Quiz — Checkpoint (${qqFirst.length})`,
+          content: formatQuickQuizMarkdown(qqFirst),
+        });
+      }
+    }
+  } else if (fcFirst.length > 0) {
+    panels.push({
+      id: `gen-fc-${stamp}-1`,
+      panelType: "markdown",
+      caption: `Flash Cards (${fcFirst.length})`,
+      content: formatFlashCardsMarkdown(fcFirst),
+    });
+  }
+
+  // 4. Code example panels
+  panels.push(...codePanels);
+
+  // 5. Second Flash Cards checkpoint after Code Examples
+  if (fcSecond.length > 0) {
+    panels.push({
+      id: `gen-fc-${stamp}-2`,
+      panelType: "markdown",
+      caption: `Flash Cards — Implementation & Practice (${fcSecond.length})`,
+      content: formatFlashCardsMarkdown(fcSecond),
+    });
+  }
+
+  // 6. Final Quick Quiz checkpoint
+  if (qqSecond.length > 0) {
+    panels.push({
+      id: `gen-quiz-${stamp}-2`,
+      panelType: "markdown",
+      caption: `Quick Quiz (${qqSecond.length})`,
+      content: formatQuickQuizMarkdown(qqSecond),
+    });
+  } else if (sectionPanels.length <= 1 && qqFirst.length > 0) {
+    panels.push({
+      id: `gen-quiz-${stamp}-1`,
+      panelType: "markdown",
+      caption: `Quick Quiz (${qqFirst.length})`,
+      content: formatQuickQuizMarkdown(qqFirst),
+    });
+  }
+
+  if (panels.length === 0 && input.hasSlides) {
+    panels.push({
+      id: `gen-slides-intro-${stamp}`,
+      panelType: "markdown",
+      caption: "Overview",
+      content: `Presentation slides for ${input.topic.trim() || "this lesson"}.`,
+    });
+  }
+
+  return panels;
+}

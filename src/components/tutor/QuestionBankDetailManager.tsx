@@ -485,7 +485,7 @@ export default function QuestionBankDetailManager({
                 download
                 className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
-                <Download className="h-4 w-4 shrink-0" /> Export JSON
+                <Download className="h-4 w-4 shrink-0" /> Export
               </a>
               <button
                 type="button"
