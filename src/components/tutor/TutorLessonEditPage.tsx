@@ -35,7 +35,9 @@ import {
 import ThemeToggle from "@/components/ThemeToggle";
 import LessonRichText from "@/components/LessonRichText";
 import LessonCoverHeader from "@/components/LessonCoverHeader";
-import LessonReader from "@/components/LessonReader";
+import TutorLessonPreviewShell from "@/components/tutor/TutorLessonPreviewShell";
+import TutorLLMSelector from "@/components/tutor/TutorLLMSelector";
+import AIGenerationProgress, { useAIGenerationProgress } from "@/components/AIGenerationProgress";
 import { LessonPanelContent } from "@/components/LessonPanelView";
 import { compressImageFileToDataUrl } from "@/lib/image-utils";
 import {
@@ -203,6 +205,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
 
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const genProgress = useAIGenerationProgress(generating);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -387,6 +390,13 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not generate additional resources.");
 
+      if (!data.usedLLM) {
+        setError(
+          data.warning ||
+            "AI generation did not return valid content and fell back to a placeholder template. Please check your LLM model or try again.",
+        );
+      }
+
       const gen = data.generated;
       setGenDraftLesson(gen.shortLesson ?? null);
       setGenDraftSlides(Array.isArray(gen.slides) ? gen.slides : []);
@@ -437,6 +447,45 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
     setNotice("Generated resources appended as panels/slides below. Click Save changes to persist.");
   }
 
+  function handleTogglePreview() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setStudentPreviewOpen((v) => !v);
+  }
+
+  if (studentPreviewOpen) {
+    return (
+      <TutorLessonPreviewShell
+        lesson={{
+          id: initialLesson.id || "preview",
+          title: title || "Untitled Lesson",
+          description: summary || null,
+          category: { name: subject || "General", color: null },
+          coverImageUrl,
+          contents: [
+            ...panels.map((panel, index) => ({
+              id: panel.id || `panel-${index}`,
+              type: "panel",
+              content: serializeLessonPanel(panel),
+              order: index,
+            })),
+            ...(slides.length > 0
+              ? [
+                  {
+                    id: "preview-slides",
+                    type: "slides",
+                    content: JSON.stringify(slides),
+                    order: panels.length,
+                  },
+                ]
+              : []),
+          ],
+        }}
+        backLabel="Back to Edit Lesson"
+        onBack={() => setStudentPreviewOpen(false)}
+      />
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
@@ -471,7 +520,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
               </button>
               <button
                 type="button"
-                onClick={() => setStudentPreviewOpen(true)}
+                onClick={handleTogglePreview}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
                 <Eye className="h-4 w-4" /> Student View
@@ -542,13 +591,24 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                 })}
               </div>
 
-              <textarea
-                rows={3}
-                value={genPrompt}
-                onChange={(e) => setGenPrompt(e.target.value)}
-                placeholder="What additional examples, slides, or explanations should AI generate for this lesson?"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="edit-lesson-ai-prompt" className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Prompt for LLM
+                  </label>
+                </div>
+
+                <TutorLLMSelector onError={setError} />
+
+                <textarea
+                  id="edit-lesson-ai-prompt"
+                  rows={6}
+                  value={genPrompt}
+                  onChange={(e) => setGenPrompt(e.target.value)}
+                  placeholder="What additional examples, slides, or explanations should AI generate for this lesson?"
+                  className="min-h-[150px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
 
               <textarea
                 rows={2}
@@ -557,6 +617,15 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                 placeholder="Optional: paste additional reference notes…"
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
               />
+
+              {generating && (
+                <AIGenerationProgress
+                  title="Generating Additional Resources…"
+                  progressPercent={genProgress.progressPercent}
+                  elapsedSeconds={genProgress.elapsedSeconds}
+                  progressMessage={genProgress.progressMessage}
+                />
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200">
@@ -1221,75 +1290,6 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
           </div>
         </form>
       </div>
-
-      {studentPreviewOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
-          onClick={() => setStudentPreviewOpen(false)}
-        >
-          <div
-            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-[#f5f7f2] shadow-2xl dark:border-white/10 dark:bg-[#101a1a]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#172625]">
-              <div className="min-w-0">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                  Student View Preview
-                </p>
-                <h3 className="truncate text-base font-black text-navy dark:text-white">
-                  {title || "Untitled Lesson"}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStudentPreviewOpen(false)}
-                aria-label="Close preview"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-              <LessonReader
-                lesson={{
-                  id: initialLesson.id || "preview",
-                  title: title || "Untitled Lesson",
-                  description: summary || null,
-                  category: { name: subject || "General", color: null },
-                  coverImageUrl,
-                  contents: [
-                    ...panels.map((panel, index) => ({
-                      id: panel.id || `panel-${index}`,
-                      type: "panel",
-                      content: serializeLessonPanel(panel),
-                      order: index,
-                    })),
-                    ...(slides.length > 0
-                      ? [
-                          {
-                            id: "preview-slides",
-                            type: "slides",
-                            content: JSON.stringify(slides),
-                            order: panels.length,
-                          },
-                        ]
-                      : []),
-                  ],
-                }}
-              />
-            </div>
-            <div className="flex justify-end border-t border-slate-200 bg-white px-5 py-3 dark:border-white/10 dark:bg-[#172625]">
-              <button
-                type="button"
-                onClick={() => setStudentPreviewOpen(false)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
-              >
-                Close Preview
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Paperclip, Sparkles, X } from "lucide-react";
 import QuizQuestionEditor from "@/components/tutor/QuizQuestionEditor";
+import AIGenerationProgress, { useAIGenerationProgress } from "@/components/AIGenerationProgress";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -69,6 +70,7 @@ export default function AIGenerateBankModal({
   const [usedLLM, setUsedLLM] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const genProgress = useAIGenerationProgress(busy && step === "configure");
 
   useEffect(() => {
     if (!open) return;
@@ -270,12 +272,12 @@ export default function AIGenerateBankModal({
               <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
                 Prompt for LLM
                 <textarea
-                  rows={3}
+                  rows={6}
                   maxLength={2000}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder="Describe the concepts, difficulty level, or specific focus areas for the LLM..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  className="mt-1 min-h-[150px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                 />
               </label>
 
@@ -440,6 +442,17 @@ export default function AIGenerateBankModal({
                 )}
               </div>
             </div>
+
+            {busy && (
+              <div className="mt-4">
+                <AIGenerationProgress
+                  title="Generating Questions…"
+                  progressPercent={genProgress.progressPercent}
+                  elapsedSeconds={genProgress.elapsedSeconds}
+                  progressMessage={genProgress.progressMessage}
+                />
+              </div>
+            )}
 
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">Cancel</button>

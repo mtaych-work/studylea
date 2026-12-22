@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Brain, Pencil, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import AIGenerationProgress, { useAIGenerationProgress } from "@/components/AIGenerationProgress";
 import ActiveModelNote from "@/components/admin/ActiveModelNote";
 import { confirmGenerationCredits } from "@/lib/generation-credits";
 
@@ -33,6 +34,7 @@ export default function BrainBreaksPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
+  const genProgress = useAIGenerationProgress(busy === "generate");
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [generateLessonId, setGenerateLessonId] = useState("");
@@ -187,6 +189,16 @@ export default function BrainBreaksPage() {
             <button type="button" onClick={importQuizzes} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-bold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"><Upload className="h-4 w-4" />{busy === "import" ? "Importing…" : "Import lesson quizzes"}</button>
             <button type="button" onClick={openNew} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-bold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"><Plus className="h-4 w-4" />Add challenge</button>
           </div>
+          {busy === "generate" && (
+            <div className="w-full">
+              <AIGenerationProgress
+                title="Generating Challenges…"
+                progressPercent={genProgress.progressPercent}
+                elapsedSeconds={genProgress.elapsedSeconds}
+                progressMessage={genProgress.progressMessage}
+              />
+            </div>
+          )}
         </section>
 
         {showForm && (

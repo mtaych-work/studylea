@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonrepair } from "jsonrepair";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import { callTutorLLM, resolveTutorLLMConfig } from "@/lib/tutor-llm";
@@ -47,14 +48,22 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
   const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end <= start) return null;
+  if (start === -1) return null;
+  const slice = end > start ? cleaned.slice(start, end + 1) : cleaned.slice(start);
   try {
-    const parsed = JSON.parse(cleaned.slice(start, end + 1));
+    const parsed = JSON.parse(slice);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;
   } catch {
-    return null;
+    try {
+      const repaired = JSON.parse(jsonrepair(slice));
+      return repaired && typeof repaired === "object" && !Array.isArray(repaired)
+        ? (repaired as Record<string, unknown>)
+        : null;
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -300,6 +309,8 @@ export async function POST(request: Request) {
             })
             .filter((q) => q.prompt.length > 0 && q.options.length >= 2);
         }
+      } else {
+        warning = "AI returned an unparseable response; created editable template draft.";
       }
     } catch (err) {
       warning = err instanceof Error ? err.message : "LLM unavailable; created editable template draft.";

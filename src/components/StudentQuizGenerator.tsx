@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
+import AIGenerationProgress, { useAIGenerationProgress } from "@/components/AIGenerationProgress";
 import { QUESTION_FORMATS, QUESTION_FORMAT_LABELS, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 
 type Props = {
@@ -16,6 +17,7 @@ export default function StudentQuizGenerator({ suggestedTopics = [] }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [generatedQuiz, setGeneratedQuiz] = useState<{ title: string; questions: QuizQuestion[] } | null>(null);
+  const genProgress = useAIGenerationProgress(busy);
 
   function toggleFormat(fmt: QuestionFormat) {
     setFormats((curr) =>
@@ -120,6 +122,17 @@ export default function StudentQuizGenerator({ suggestedTopics = [] }: Props) {
             );
           })}
         </div>
+
+        {busy && (
+          <div className="mt-4">
+            <AIGenerationProgress
+              title="Generating Practice Quiz…"
+              progressPercent={genProgress.progressPercent}
+              elapsedSeconds={genProgress.elapsedSeconds}
+              progressMessage={genProgress.progressMessage}
+            />
+          </div>
+        )}
 
         {error && <p className="mt-3 text-xs font-semibold text-red-700 dark:text-red-300">{error}</p>}
 

@@ -8,6 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LessonsTab from "@/components/tutor/LessonsTab";
 import { LessonPanelContent } from "@/components/LessonPanelView";
 import LessonCoverStylePicker from "@/components/tutor/LessonCoverStylePicker";
+import TutorLLMSelector from "@/components/tutor/TutorLLMSelector";
 import { downloadLessonSlidesPptx } from "@/lib/pptx-export";
 import { buildLessonPanelsFromGenerated } from "@/lib/lesson-panels";
 import type {
@@ -18,7 +19,6 @@ import type {
 
 type ClassroomOption = { id: string; name: string; subject: string };
 type SourceLessonOption = { id: string; title: string; categoryName: string };
-type ProviderOption = { provider: string; label: string; models: string[] };
 
 type Props = {
   classrooms: ClassroomOption[];
@@ -28,14 +28,6 @@ type Props = {
 export default function TutorLessonManagementPage({ classrooms, sourceLessons }: Props) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"ai" | "lessons">("ai");
-
-  // Assigned LLM state & inline switcher
-  const [assignedLLM, setAssignedLLM] = useState<{ provider: string; providerLabel: string; model: string } | null>(null);
-  const [availableProviders, setAvailableProviders] = useState<ProviderOption[]>([]);
-  const [changingModel, setChangingModel] = useState(false);
-  const [draftProvider, setDraftProvider] = useState("");
-  const [draftModel, setDraftModel] = useState("");
-  const [savingModel, setSavingModel] = useState(false);
 
   // Generation form state
   const [topic, setTopic] = useState("");
@@ -199,47 +191,6 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
     }, 1000);
     return () => window.clearInterval(timer);
   }, [busy]);
-
-  useEffect(() => {
-    fetch("/api/tutor/llm", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.assigned) {
-          setAssignedLLM(data.assigned);
-          setDraftProvider(data.assigned.provider);
-          setDraftModel(data.assigned.model);
-        }
-        if (Array.isArray(data.availableProviders)) {
-          setAvailableProviders(data.availableProviders);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  async function saveLLMSelection() {
-    if (!draftProvider || !draftModel.trim()) return;
-    setSavingModel(true);
-    setError("");
-    try {
-      const response = await fetch("/api/tutor/llm", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider: draftProvider, model: draftModel.trim() }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not update LLM model.");
-      if (data.assigned) {
-        setAssignedLLM(data.assigned);
-        setDraftProvider(data.assigned.provider);
-        setDraftModel(data.assigned.model);
-      }
-      setChangingModel(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update LLM model.");
-    } finally {
-      setSavingModel(false);
-    }
-  }
 
   function selectAllFormats() {
     setAllFormats(true);
@@ -468,8 +419,6 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
     }
   }
 
-  const activeProviderModels = availableProviders.find((p) => p.provider === draftProvider)?.models ?? [];
-
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
@@ -631,64 +580,17 @@ export default function TutorLessonManagementPage({ classrooms, sourceLessons }:
                   <label htmlFor="lesson-ai-prompt" className="text-sm font-bold text-slate-700 dark:text-slate-200">
                     Prompt for LLM
                   </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      LLM: {assignedLLM ? `${assignedLLM.providerLabel} · ${assignedLLM.model}` : "Admin default"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setChangingModel((v) => !v)}
-                      className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
-                    >
-                      {changingModel ? "Cancel" : "Change LLM model"}
-                    </button>
-                  </div>
                 </div>
 
-                {changingModel && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-slate-900">
-                    <select
-                      value={draftProvider}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setDraftProvider(next);
-                        const models = availableProviders.find((p) => p.provider === next)?.models ?? [];
-                        setDraftModel(models[0] ?? "");
-                      }}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                    >
-                      {availableProviders.map((p) => (
-                        <option key={p.provider} value={p.provider}>{p.label}</option>
-                      ))}
-                    </select>
-                    <input
-                      list="lesson-llm-models"
-                      value={draftModel}
-                      onChange={(e) => setDraftModel(e.target.value)}
-                      placeholder="Model name"
-                      className="min-w-[200px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                    />
-                    <datalist id="lesson-llm-models">
-                      {activeProviderModels.map((m) => <option key={m} value={m} />)}
-                    </datalist>
-                    <button
-                      type="button"
-                      disabled={savingModel}
-                      onClick={() => void saveLLMSelection()}
-                      className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
-                    >
-                      {savingModel ? "Saving…" : "Apply"}
-                    </button>
-                  </div>
-                )}
+                <TutorLLMSelector onError={setError} />
 
                 <textarea
                   id="lesson-ai-prompt"
-                  rows={4}
+                  rows={6}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder="Describe the learning objectives, target audience, tone, or specific concepts to cover..."
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  className="min-h-[150px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                 />
               </div>
 
