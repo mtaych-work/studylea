@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-23: Required an active classroom membership before serving or grading saved custom quizzes.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
@@ -56,9 +58,20 @@ async function resolveCustomQuizPool(customQuiz: {
   return parseStoredQuestions(customQuiz.questions).filter((q) => q.isActive !== false);
 }
 
+async function hasActiveMembership(classroomId: string, userId: string) {
+  const membership = await prisma.classroomMember.findFirst({
+    where: { classroomId, userId, status: "ACTIVE" },
+    select: { id: true },
+  });
+  return Boolean(membership);
+}
+
 export async function GET(_request: Request, { params }: Context) {
   const session = await getActiveSession();
   if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
+  if (!(await hasActiveMembership(params.id, session.user.id))) {
+    return NextResponse.json({ error: "Active classroom membership required." }, { status: 403 });
+  }
 
   const customQuiz = await prisma.studentCustomQuiz.findFirst({
     where: {
@@ -103,6 +116,9 @@ export async function GET(_request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const session = await getActiveSession();
   if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
+  if (!(await hasActiveMembership(params.id, session.user.id))) {
+    return NextResponse.json({ error: "Active classroom membership required." }, { status: 403 });
+  }
 
   try {
     const body = await request.json();

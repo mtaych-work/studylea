@@ -1,14 +1,16 @@
 // Change history
+// - 2026-12-23: Extended admin bypass to classroom edit and delete operations while tutors remain scoped to owned classrooms.
 // - 2026-12-17: Added tutor classroom detail, edit, and delete API.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getTutorSession } from "@/lib/tutor-classrooms";
+import { accessibleClassroomWhere, getTutorSession, isAdminRole } from "@/lib/tutor-classrooms";
 
 type Context = { params: { id: string } };
 
-async function ownedClassroom(id: string, tutorId: string) {
-  return prisma.classroom.findFirst({ where: { id, createdById: tutorId } });
+async function ownedClassroom(id: string, tutorId: string, isAdmin: boolean) {
+  const user = { id: tutorId, role: isAdmin ? "ADMIN" : "TUTOR" };
+  return prisma.classroom.findFirst({ where: accessibleClassroomWhere(user, id) });
 }
 
 const classroomDetailInclude = {
@@ -35,7 +37,7 @@ export async function GET(_request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   const session = await getTutorSession();
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
-  if (!(await ownedClassroom(params.id, session.user.id))) {
+  if (!(await ownedClassroom(params.id, session.user.id, isAdminRole(session.user.role)))) {
     return NextResponse.json({ error: "Classroom not found." }, { status: 404 });
   }
 
@@ -125,7 +127,7 @@ export async function PATCH(request: Request, { params }: Context) {
 export async function DELETE(_request: Request, { params }: Context) {
   const session = await getTutorSession();
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
-  if (!(await ownedClassroom(params.id, session.user.id))) {
+  if (!(await ownedClassroom(params.id, session.user.id, isAdminRole(session.user.role)))) {
     return NextResponse.json({ error: "Classroom not found." }, { status: 404 });
   }
 

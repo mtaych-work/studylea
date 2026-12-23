@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-23: Scoped dashboard lesson counts, continue card, and progress totals to the signed-in role's visible lessons.
  * - 2026-12-17: Hidden the dashboard "Your spaces" cards for students because explore lessons, learning paths, saved lessons, activity, and course requests now live inside each module.
  * - 2026-12-13: Lesson links use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
  * - 2026-12-17: Role-based spaces; tutors reach Classroom Management from the areas card (no navbar shortcut); restored server component for reliable sign-in.
@@ -12,25 +13,29 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, HelpCircle, Layers, Palette, Route, School, Share2, Sparkles, Trash2, Trophy, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  const isTutor = session.user?.role?.toUpperCase() === "TUTOR";
-    const isStudent = session.user?.role?.toUpperCase() === "STUDENT";
+  const role = session.user?.role?.toUpperCase();
+  const isTutor = role === "TUTOR";
+  const isStudent = role === "STUDENT";
+  const isAdmin = role === "ADMIN";
+  const lessonWhere = visibleLessonsWhereForSession(session);
 
   // Load dashboard summary data. For students, also load active module memberships
   // (classrooms) with lesson and published-quiz counts so each module card shows its size.
   const [user, totalLessons, completedLessons, totalPaths, classroomCount, tutorLessonCount, quizCount, questionBankCount, studentModules] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
-      include: { progress: { include: { lesson: true }, orderBy: { createdAt: "desc" }, take: 10 } },
+      include: { progress: { where: { lesson: lessonWhere }, include: { lesson: true }, orderBy: { createdAt: "desc" }, take: 10 } },
     }),
-    prisma.lesson.count({ where: { isPublished: true } }),
-    prisma.progress.count({ where: { userId: session.user.id, completed: true } }),
-    prisma.category.count({ where: { lessons: { some: { isPublished: true } } } }),
+    prisma.lesson.count({ where: lessonWhere }),
+    prisma.progress.count({ where: { userId: session.user.id, completed: true, lesson: lessonWhere } }),
+    prisma.category.count({ where: { lessons: { some: lessonWhere } } }),
     isTutor ? prisma.classroom.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
     isTutor ? prisma.lesson.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
     isTutor ? prisma.quiz.count({ where: { createdById: session.user.id } }) : Promise.resolve(0),
@@ -84,7 +89,6 @@ export default async function DashboardPage() {
   const continueItem = user?.progress.find((item) => !item.completed) ?? user?.progress[0] ?? null;
   const studentClassrooms = studentModules.map((membership) => membership.classroom);
   const progressPercent = totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0;
-  const isAdmin = session.user?.role === "ADMIN";
 
   const studentTotalQuizzes = studentClassrooms.reduce((sum, c) => sum + c.quizzes.length, 0);
   const flashCardClassrooms = studentClassrooms.filter((c) => c.flashCards.length > 0);

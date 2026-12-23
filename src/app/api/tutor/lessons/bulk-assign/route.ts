@@ -1,6 +1,8 @@
+// Change history
+// - 2026-12-23: Made classroom ownership validation admin-aware.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getTutorSession, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { getTutorSession, isAdminRole, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
 
 /**
  * Bulk assigns (or unassigns) the selected lessons to/from one classroom owned by the tutor.
@@ -21,13 +23,13 @@ export async function POST(request: Request) {
     if (ids.length === 0) return NextResponse.json({ error: "Select at least one lesson." }, { status: 400 });
     if (classroomIds.length !== 1) return NextResponse.json({ error: "Choose a classroom." }, { status: 400 });
 
-    const owned = await ownedClassroomIds(session.user.id, classroomIds);
+    const isAdmin = isAdminRole(session.user.role);
+    const owned = await ownedClassroomIds(session.user.id, classroomIds, { isAdmin });
     if (owned.length !== 1) {
       return NextResponse.json({ error: "Classroom not found." }, { status: 404 });
     }
     const classroomId = owned[0];
 
-    const isAdmin = session.user.role === "ADMIN";
     const lessons = await prisma.lesson.findMany({
       where: isAdmin ? { id: { in: ids } } : { id: { in: ids }, createdById: session.user.id },
       select: { id: true },

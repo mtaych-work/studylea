@@ -1,10 +1,11 @@
 // Change history
+// - 2026-12-23: Added admin bypass for classroom listing so admins retain global access while tutors only list their own classrooms.
 // - 2026-12-17: Added selectable classes to GET and source class student assignment on POST so a new tutor classroom can inherit active students from an existing class.
 // - 2026-12-17: Added tutor classroom list and create API for the classroom management module.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getTutorSession } from "@/lib/tutor-classrooms";
+import { getTutorSession, visibleClassroomsWhere } from "@/lib/tutor-classrooms";
 
 const classroomInclude = {
   members: {
@@ -19,7 +20,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
 
   const classrooms = await prisma.classroom.findMany({
-    where: { createdById: session.user.id },
+    where: visibleClassroomsWhere(session.user),
     include: classroomInclude,
     orderBy: { createdAt: "desc" },
   });

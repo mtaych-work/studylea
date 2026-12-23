@@ -1,7 +1,9 @@
+// Change history
+// - 2026-12-23: Scoped practice-quiz source lessons to the signed-in role's visible lessons.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { generateQuizQuestionsWithLLM, type QuizSourceLesson } from "@/lib/quiz-generation";
 import { isQuestionFormat, shuffleQuestionOptions, type QuestionFormat } from "@/lib/quiz-types";
 
@@ -22,7 +24,7 @@ export async function POST(request: Request) {
 
     const lessons = await prisma.lesson.findMany({
       where: {
-        ...visibleLessonsWhere(session.user.id),
+        ...visibleLessonsWhereForSession(session),
         OR: [
           { category: { name: { equals: topic, mode: "insensitive" } } },
           { title: { contains: topic, mode: "insensitive" } },

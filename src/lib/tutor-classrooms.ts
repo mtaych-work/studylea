@@ -1,11 +1,39 @@
 // Change history
 // - 2026-12-17: Added shared helpers for tutor classroom, student, lesson, and quiz management APIs.
+// - 2026-12-23: Centralized role-aware visibility rules: students see only lessons in active classrooms, tutors see only content they created/own, and admins retain global access.
 
 import { getActiveSession } from "@/lib/account-access";
 import prisma from "@/lib/prisma";
 export { normalizeQuizQuestion, normalizeQuizQuestions, type QuizQuestion } from "@/lib/quiz-types";
 
 export const DEFAULT_STUDENT_PASSWORD = "00000";
+
+type SessionUserLike = { id: string; role?: string | null };
+type SessionLike = { user: SessionUserLike };
+
+/** Uppercase a possibly-missing role string for consistent role checks. */
+export function normalizeRole(role?: string | null): string {
+  return (role ?? "").toUpperCase();
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  return normalizeRole(role) === "ADMIN";
+}
+
+/** Prisma ownership filter: admins keep global access, everyone else only sees their own records. */
+export function ownerScopedWhere(user: SessionUserLike) {
+  return isAdminRole(user.role) ? {} : { createdById: user.id };
+}
+
+/** Prisma filter for classrooms visible in tutor management views. */
+export function visibleClassroomsWhere(user: SessionUserLike) {
+  return ownerScopedWhere(user);
+}
+
+/** Prisma filter for an individual classroom the user may view or manage. */
+export function accessibleClassroomWhere(user: SessionUserLike, classroomId: string) {
+  return isAdminRole(user.role) ? { id: classroomId } : { id: classroomId, createdById: user.id };
+}
 
 /** Only active tutors/admins can manage classrooms. Returns null for guests, students, or expired trials. */
 export async function getTutorSession() {
@@ -26,28 +54,50 @@ export function normalizeClassroomIds(value: unknown): string[] {
   return Array.from(new Set(ids)).slice(0, 50);
 }
 
-/** Returns only the ids from `ids` that are classrooms owned by the tutor. */
-export async function ownedClassroomIds(tutorId: string, ids: string[]): Promise<string[]> {
+/** Returns only the ids from `ids` that are classrooms owned by the tutor (or every existing classroom for admins). */
+export async function ownedClassroomIds(
+  tutorId: string,
+  ids: string[],
+  options?: { isAdmin?: boolean },
+): Promise<string[]> {
   if (ids.length === 0) return [];
   const rows = await prisma.classroom.findMany({
-    where: { id: { in: ids }, createdById: tutorId },
+    where: {
+      id: { in: ids },
+      ...(options?.isAdmin ? {} : { createdById: tutorId }),
+    },
     select: { id: true },
   });
   return rows.map((row) => row.id);
 }
 
 /**
- * Prisma filter for published lessons a student may see: public lessons without a
- * classroom assignment, plus lessons assigned to a classroom the student actively belongs to.
+ * Prisma filter for published lessons a student may see: only lessons assigned to a
+ * classroom where the student has an ACTIVE membership. Unassigned public lessons are excluded.
  */
 export function visibleLessonsWhere(userId: string) {
   return {
     isPublished: true,
-    OR: [
-      { classrooms: { none: {} } },
-      { classrooms: { some: { classroom: { members: { some: { userId, status: "ACTIVE" } } } } } },
-    ],
+    classrooms: {
+      some: {
+        classroom: {
+          members: { some: { userId, status: "ACTIVE" } },
+        },
+      },
+    },
   };
+}
+
+/**
+ * Published lessons visible to the signed-in role in learner-facing views:
+ * students see active-classroom assigned lessons, tutors see their own created lessons,
+ * and admins retain global access.
+ */
+export function visibleLessonsWhereForSession(session: SessionLike) {
+  const role = normalizeRole(session.user.role);
+  if (role === "ADMIN") return { isPublished: true };
+  if (role === "TUTOR") return { isPublished: true, createdById: session.user.id };
+  return visibleLessonsWhere(session.user.id);
 }
 
 /** Splits a lesson textarea into paragraph rows for LessonReader. */

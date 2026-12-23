@@ -2,6 +2,8 @@
 
 /*
  * Change history
+ * - 2026-12-23: About panel version updated to 0.1.19.
+ * - 2026-12-23: Feed-tuning topics and counts now come pre-scoped from the profile API by role (students: active-classroom lessons; tutors: own lessons); copy refers to the available library.
  * - 2026-12-23: About panel version updated to 0.1.18.
  * - 2026-12-15: About panel version updated to 1.0.28h; generation debugging and application/use-case lesson tabs added.
  * - 2026-12-15: About panel version updated to 1.0.28g; lesson AI-generated note and disclaimer dialog wording updated.
@@ -308,7 +310,7 @@ export default function ProfilePage() {
 
         {profile?.role !== "ADMIN" && (
         <section className="rounded-[2rem] border border-teal-400 bg-teal-200 p-6 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-9">
-          <div className="mb-7"><p className="mb-2 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300"><Sparkles className="h-4 w-4" /> Shape your feed</p><h2 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">What are you curious about?</h2><p className="mt-2 max-w-2xl text-base leading-6 text-gray-600 dark:text-slate-300">Choose the topics that should guide your recommendations, or select Surprise me to explore the full lesson library at random.</p></div>
+          <div className="mb-7"><p className="mb-2 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300"><Sparkles className="h-4 w-4" /> Shape your feed</p><h2 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">What are you curious about?</h2><p className="mt-2 max-w-2xl text-base leading-6 text-gray-600 dark:text-slate-300">Choose the topics that should guide your recommendations, or select Surprise me to explore your available lesson library at random.</p></div>
 
           {loading ? <p className="py-12 text-center text-sm text-gray-700 dark:text-gray-500">Loading your profile…</p> : (
             <>
@@ -334,7 +336,7 @@ export default function ProfilePage() {
                     <span className={`flex h-4 w-4 items-center justify-center rounded-full ${selected ? "bg-white/20" : "border-2 border-gray-400 dark:border-slate-500"}`}>{selected ? <Check className="h-3 w-3" /> : <span className="h-2 w-2 rounded-full" style={{ backgroundColor: topicColor }} />}</span>{category.name}<span className={`rounded-full px-1.5 text-sm ${selected ? "bg-black/10" : "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-slate-400"}`}>{category._count.lessons}</span>
                   </button>;
                 })}</div> : <p className="rounded-2xl bg-gray-50 p-5 text-sm text-gray-700 dark:bg-white/5 dark:text-slate-400">Topics will appear here as lessons are added.</p>}
-                {mode === "INTERESTS" && interests.length === 0 && <p className="mt-3 text-sm text-amber-900 dark:text-amber-200">Select at least one topic, or choose Surprise me to explore the full library at random.</p>}
+                {mode === "INTERESTS" && interests.length === 0 && <p className="mt-3 text-sm text-amber-900 dark:text-amber-200">Select at least one topic, or choose Surprise me to explore your available library at random.</p>}
               </div>
 
               <div className="mt-8 flex flex-col-reverse items-center justify-between gap-4 border-t border-gray-100 pt-6 dark:border-white/10 sm:flex-row">
@@ -553,7 +555,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.18</dd>
+            <dd>0.1.19</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

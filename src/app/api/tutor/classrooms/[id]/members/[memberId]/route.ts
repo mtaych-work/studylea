@@ -1,10 +1,11 @@
 // Change history
+// - 2026-12-23: Added admin bypass so admins can block, unblock, or remove members from any classroom.
 // - 2026-12-17: Restricted tutor member updates to blocking/unblocking only; account editing is now an administrator function.
 // - 2026-12-17: Added tutor API to edit, block/unblock, reset password, and remove classroom students.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getTutorSession } from "@/lib/tutor-classrooms";
+import { accessibleClassroomWhere, getTutorSession } from "@/lib/tutor-classrooms";
 
 type Context = { params: { id: string; memberId: string } };
 
@@ -15,8 +16,15 @@ const memberInclude = {
 /**
  * Finds a classroom membership only when the signed-in tutor owns the classroom.
  */
-async function findOwnedMember(classroomId: string, memberId: string, tutorId: string) {
-  const classroom = await prisma.classroom.findFirst({ where: { id: classroomId, createdById: tutorId }, select: { id: true } });
+async function findOwnedMember(
+  classroomId: string,
+  memberId: string,
+  user: { id: string; role?: string | null },
+) {
+  const classroom = await prisma.classroom.findFirst({
+    where: accessibleClassroomWhere(user, classroomId),
+    select: { id: true },
+  });
   if (!classroom) return null;
   return prisma.classroomMember.findFirst({
     where: { id: memberId, classroomId },
@@ -31,7 +39,7 @@ async function findOwnedMember(classroomId: string, memberId: string, tutorId: s
 export async function PATCH(request: Request, { params }: Context) {
   const session = await getTutorSession();
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
-  const member = await findOwnedMember(params.id, params.memberId, session.user.id);
+  const member = await findOwnedMember(params.id, params.memberId, session.user);
   if (!member) return NextResponse.json({ error: "Student not found in this classroom." }, { status: 404 });
 
   try {
@@ -79,7 +87,7 @@ export async function PATCH(request: Request, { params }: Context) {
 export async function DELETE(_request: Request, { params }: Context) {
   const session = await getTutorSession();
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
-  const member = await findOwnedMember(params.id, params.memberId, session.user.id);
+  const member = await findOwnedMember(params.id, params.memberId, session.user);
   if (!member) return NextResponse.json({ error: "Student not found in this classroom." }, { status: 404 });
   if (member.role !== "STUDENT") {
     return NextResponse.json({ error: "Only students can be removed from a classroom." }, { status: 400 });

@@ -1,4 +1,7 @@
+// Change history
+// - 2026-12-23: Restricted lesson quiz attempts to lessons visible to the signed-in role.
 import { getActiveSession } from "@/lib/account-access";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -26,7 +29,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Lesson id and answers are required" }, { status: 400 });
     }
     const lesson = await prisma.lesson.findFirst({
-      where: { id: lessonId, isPublished: true },
+      where: { id: lessonId, ...visibleLessonsWhereForSession(session) },
       select: { id: true, contents: { where: { type: "quiz" }, orderBy: { order: "asc" }, select: { id: true, content: true } } },
     });
     if (!lesson) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });

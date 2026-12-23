@@ -1,12 +1,15 @@
+// Change history
+// - 2026-12-23: Scoped saved lesson ids and saves to lessons visible to the signed-in role.
 import { getActiveSession } from "@/lib/account-access";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
 const MAX_IDS_PER_REQUEST = 500;
 
-async function listSavedLessonIds(userId: string) {
+async function listSavedLessonIds(session: { user: { id: string; role?: string | null } }) {
   const rows = await prisma.savedLesson.findMany({
-    where: { userId },
+    where: { userId: session.user.id, lesson: visibleLessonsWhereForSession(session) },
     select: { lessonId: true },
     orderBy: { createdAt: "asc" },
   });
@@ -18,7 +21,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    return NextResponse.json({ lessonIds: await listSavedLessonIds(session.user.id) });
+    return NextResponse.json({ lessonIds: await listSavedLessonIds(session) });
   } catch (error) {
     console.error("List saved lessons error:", error);
     return NextResponse.json({ error: "Could not load saved lessons" }, { status: 500 });
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
     }
 
     const lessons = await prisma.lesson.findMany({
-      where: { id: { in: lessonIds }, isPublished: true },
+      where: { id: { in: lessonIds }, ...visibleLessonsWhereForSession(session) },
       select: { id: true },
     });
     if (lessons.length) {
@@ -50,7 +53,7 @@ export async function POST(req: Request) {
         skipDuplicates: true,
       });
     }
-    return NextResponse.json({ lessonIds: await listSavedLessonIds(session.user.id) });
+    return NextResponse.json({ lessonIds: await listSavedLessonIds(session) });
   } catch (error) {
     console.error("Save lesson error:", error);
     return NextResponse.json({ error: "Could not save lesson" }, { status: 500 });

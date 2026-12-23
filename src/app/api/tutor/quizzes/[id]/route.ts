@@ -1,8 +1,9 @@
 // Change history
+// - 2026-12-23: Made classroom ownership validation admin-aware.
 // - 2026-12-17: Quiz API now exposes duration, status, and source lessons for generated quiz drafts.
 // - 2026-12-17: Added tutor quiz edit/delete API with classroom assignment updates.
 
-import { getTutorSession, normalizeClassroomIds, normalizeQuizQuestions, ownedClassroomIds, type QuizQuestion } from "@/lib/tutor-classrooms";
+import { getTutorSession, isAdminRole, normalizeClassroomIds, normalizeQuizQuestions, ownedClassroomIds, type QuizQuestion } from "@/lib/tutor-classrooms";
 import { normalizeTopicCounts } from "@/lib/quiz-types";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -138,7 +139,7 @@ export async function PATCH(request: Request, { params }: Context) {
     }
 
     if (hasClassroomIds) {
-      const owned = await ownedClassroomIds(session.user.id, classroomIds);
+      const owned = await ownedClassroomIds(session.user.id, classroomIds, { isAdmin: isAdminRole(session.user.role) });
       if (owned.length !== classroomIds.length) {
         return NextResponse.json({ error: "One or more selected classrooms were not found." }, { status: 400 });
       }

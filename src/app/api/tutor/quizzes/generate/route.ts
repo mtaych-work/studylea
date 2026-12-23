@@ -1,10 +1,11 @@
 // Change history
+// - 2026-12-23: Made classroom ownership validation admin-aware.
 // - 2026-12-18: Upgraded tutor quiz generation to use LLM with multi-format support, topic tagging, and appending to an existing quiz question bank.
 // - 2026-12-17: Added tutor quiz generation request endpoint from selected lessons, creating a draft quiz for admin review.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getTutorSession, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { getTutorSession, isAdminRole, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
 import { generateQuizQuestionsWithLLM, type QuizSourceLesson } from "@/lib/quiz-generation";
 import { isQuestionFormat, normalizeQuizQuestion, type QuestionFormat, type QuizQuestion } from "@/lib/quiz-types";
 import { parseStoredQuestions, serializeQuiz } from "@/lib/quiz-serialization";
@@ -120,7 +121,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const owned = await ownedClassroomIds(session.user.id, classroomIds);
+    const owned = await ownedClassroomIds(session.user.id, classroomIds, { isAdmin: isAdminRole(session.user.role) });
     if (owned.length !== classroomIds.length) {
       return NextResponse.json({ error: "One or more selected classrooms were not found." }, { status: 400 });
     }

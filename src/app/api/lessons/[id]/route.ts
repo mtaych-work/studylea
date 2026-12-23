@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-23: Enforced role-aware lesson access (students need an active-classroom assignment, tutors only own lessons) and scoped next/path lesson pools to visible lessons.
  * - 2026-12-17: Added optional ?module=<classroomId> context so lesson responses scope next-lesson and learning-path data to a student module and require active membership.
  * - 2026-12-15: PATCH accepts isPublished so admins can publish or unpublish a lesson without changing its identity or source.
  * - 2026-12-15: Lesson title and slug updates preserve the opaque URL key and source relationship; source text is updated independently.
@@ -13,7 +14,7 @@ import prisma from "@/lib/prisma";
 import { moveLessonToTrash } from "@/lib/lesson-trash";
 import { brainBreakInclude, toQuickChallenge } from "@/lib/brain-breaks";
 import { moveChallengesIfCategoryEmptied } from "@/lib/challenge-moves";
-import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
+import { normalizeRole, visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 
 /** Prompt drafts are admin-only working text, so learners never receive them. */
 function withoutPromptDrafts<T extends { headerPromptDraft?: string | null; visualPromptDraft?: string | null }>(lesson: T): Omit<T, "headerPromptDraft" | "visualPromptDraft"> {
@@ -44,25 +45,26 @@ export async function GET(
     },
   });
 
-  const isAdmin = session.user.role?.toUpperCase() === "ADMIN";
-  const isTutorOwner = session.user.role?.toUpperCase() === "TUTOR" && lesson?.createdById === session.user.id;
+  const role = normalizeRole(session.user.role);
+  const isAdmin = role === "ADMIN";
+  const isTutorOwner = role === "TUTOR" && lesson?.createdById === session.user.id;
   if (!lesson || (!lesson.isPublished && !isAdmin && !isTutorOwner)) {
     return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
   }
+  if (role === "TUTOR" && !isTutorOwner) {
+    return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
+  }
 
-  // A lesson assigned to classrooms is only readable by students in one of those active classrooms.
-  if (session.user.role?.toUpperCase() === "STUDENT") {
-    const assignment = await prisma.classroomLesson.findFirst({ where: { lessonId: lesson.id }, select: { id: true } });
-    if (assignment) {
-      const allowed = await prisma.classroomLesson.findFirst({
-        where: {
-          lessonId: lesson.id,
-          classroom: { members: { some: { userId: session.user.id, status: "ACTIVE" } } },
-        },
-        select: { id: true },
-      });
-      if (!allowed) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
-    }
+  // Students may only read published lessons assigned to a classroom where they have an ACTIVE membership.
+  if (role === "STUDENT") {
+    const allowed = await prisma.classroomLesson.findFirst({
+      where: {
+        lessonId: lesson.id,
+        classroom: { members: { some: { userId: session.user.id, status: "ACTIVE" } } },
+      },
+      select: { id: true },
+    });
+    if (!allowed) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
   }
 
   // When opened from a module, students must have an ACTIVE membership in that
@@ -70,7 +72,7 @@ export async function GET(
   // lessons then become the pool for next-lesson and learning-path progress.
   let moduleLessonIds: string[] | null = null;
   if (requestedModuleId) {
-    if (session.user.role?.toUpperCase() === "STUDENT") {
+    if (role === "STUDENT") {
       const moduleMembership = await prisma.classroomMember.findFirst({
         where: { classroomId: requestedModuleId, userId: session.user.id, status: "ACTIVE" },
         select: { id: true },
@@ -78,11 +80,11 @@ export async function GET(
       if (!moduleMembership) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
     const moduleLessons = await prisma.classroomLesson.findMany({
-      where: { classroomId: requestedModuleId, lesson: { isPublished: true } },
+      where: { classroomId: requestedModuleId, lesson: visibleLessonsWhereForSession(session) },
       select: { lessonId: true },
     });
     moduleLessonIds = moduleLessons.map((row) => row.lessonId);
-    if (session.user.role?.toUpperCase() === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
+    if (role === "STUDENT" && !moduleLessonIds.includes(lesson.id)) {
       return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
     }
   }
@@ -107,9 +109,7 @@ export async function GET(
   const lessons = await prisma.lesson.findMany({
     where: moduleLessonIds !== null
       ? { isPublished: true, id: { in: moduleLessonIds } }
-      : session.user.role === "STUDENT"
-        ? visibleLessonsWhere(session.user.id)
-        : { isPublished: true },
+      : visibleLessonsWhereForSession(session),
     orderBy: [{ categoryId: "asc" }, { order: "asc" }, { createdAt: "asc" }],
     select: {
       id: true,
@@ -150,7 +150,7 @@ export async function GET(
   const learningPath = lessons.filter((candidate) => candidate.categoryId === lesson.categoryId);
   const challengeCategoryIds = new Set(eligible.map((candidate) => candidate.categoryId));
   const brainBreaks = await prisma.brainBreak.findMany({
-    where: { OR: [{ lessonId: null }, { lesson: { isPublished: true } }], categoryId: { in: Array.from(challengeCategoryIds) } },
+    where: { OR: [{ lessonId: null }, { lesson: visibleLessonsWhereForSession(session) }], categoryId: { in: Array.from(challengeCategoryIds) } },
     include: brainBreakInclude,
   });
   const quickChallenges = brainBreaks.flatMap((row) => {

@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-23: Scoped the lesson explorer to the signed-in role: students see active-classroom assignments, tutors see their own lessons, admins keep global access.
  * - 2026-12-13: Lesson links and cards use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
  * - 2026-12-12: Prisma relation renamed from book to source (table Source); lesson.source is read for the author.
  * - 2026-12-12: Source names show without the type prefix, and the author comes from the book's author field.
@@ -14,15 +15,14 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LessonCard from "@/components/LessonCard";
 import LessonExplorer from "@/components/LessonExplorer";
 import { lessonCardArt } from "@/lib/presentation";
-import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
 export default async function LearnPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  const isStudent = session.user.role?.toUpperCase() === "STUDENT";
-  const lessonWhere = isStudent ? visibleLessonsWhere(session.user.id) : { isPublished: true };
+  const lessonWhere = visibleLessonsWhereForSession(session);
 
   const [user, completedProgress, categories] = await Promise.all([
     prisma.user.findUnique({ where: { id: session.user.id }, select: { interests: true, recommendationMode: true } }),

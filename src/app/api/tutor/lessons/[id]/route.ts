@@ -1,9 +1,10 @@
 // Change history
+// - 2026-12-23: Made classroom ownership validation admin-aware.
 // - 2026-12-17: Added tutor lesson edit/delete API with classroom assignment updates.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { ensureLessonCategory, getTutorSession, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { ensureLessonCategory, getTutorSession, isAdminRole, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
 import { buildPlainLessonContentFromPanels, serializeLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
 import { isValidCoverValue } from "@/lib/lesson-cover";
 import { moveTutorLessonToTrash } from "@/lib/tutor-trash";
@@ -145,7 +146,7 @@ export async function PATCH(request: Request, { params }: Context) {
     }
 
     if (hasClassroomIds) {
-      const owned = await ownedClassroomIds(session.user.id, classroomIds);
+      const owned = await ownedClassroomIds(session.user.id, classroomIds, { isAdmin: isAdminRole(session.user.role) });
       if (owned.length !== classroomIds.length) {
         return NextResponse.json({ error: "One or more selected classrooms were not found." }, { status: 400 });
       }

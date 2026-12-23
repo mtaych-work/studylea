@@ -3,6 +3,7 @@
  * PUT is used because this changes server state. The friend's link itself is a GET page on a random token.
  *
  * Change history:
+ * - 2026-12-23: Restricted lesson sharing to lessons visible to the signed-in role.
  * - Created: PUT /api/lessons/[id]/share, enforcing the admin enable switch, link lifetime, and per-user limit.
  * - Changed: disabled links are ignored for reuse and the limit; lifetime counters (Lesson.timesShared, User.sharesCreated) increase with each new link.
  */
@@ -10,6 +11,7 @@ import { getActiveSession } from "@/lib/account-access";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { createShareToken, deleteExpiredSharedLessons, getLessonShareSettings } from "@/lib/lesson-sharing";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,7 +30,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     }
 
     const lesson = await prisma.lesson.findFirst({
-      where: { id: params.id, isPublished: true },
+      where: { id: params.id, ...visibleLessonsWhereForSession(session) },
       select: { id: true },
     });
     if (!lesson) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });

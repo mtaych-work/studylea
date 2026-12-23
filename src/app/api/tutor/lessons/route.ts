@@ -1,9 +1,10 @@
 // Change history
+// - 2026-12-23: Added admin bypass to tutor lesson listing and classroom ownership validation so admins retain global access.
 // - 2026-12-17: Added tutor lesson list/create API with classroom assignment.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { ensureLessonCategory, getTutorSession, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { ensureLessonCategory, getTutorSession, isAdminRole, lessonParagraphs, normalizeClassroomIds, ownedClassroomIds, ownerScopedWhere } from "@/lib/tutor-classrooms";
 import { buildPlainLessonContentFromPanels, serializeLessonPanel, type LessonPanel } from "@/lib/lesson-panels";
 import { isValidCoverValue } from "@/lib/lesson-cover";
 
@@ -52,7 +53,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
 
   const lessons = await prisma.lesson.findMany({
-    where: { createdById: session.user.id },
+    where: ownerScopedWhere(session.user),
     include: lessonInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -121,7 +122,7 @@ export async function POST(request: Request) {
     const paragraphs = lessonParagraphs(plainContent);
     if (!hasPanels && paragraphs.length === 0) return NextResponse.json({ error: "Lesson content cannot be empty." }, { status: 400 });
 
-    const owned = await ownedClassroomIds(session.user.id, classroomIds);
+    const owned = await ownedClassroomIds(session.user.id, classroomIds, { isAdmin: isAdminRole(session.user.role) });
     if (owned.length !== classroomIds.length) {
       return NextResponse.json({ error: "One or more selected classrooms were not found." }, { status: 400 });
     }

@@ -1,10 +1,14 @@
+// Change history
+// - 2026-12-23: Made classroom ownership validation admin-aware.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import {
   ensureLessonCategory,
   getTutorSession,
+  isAdminRole,
   normalizeClassroomIds,
   ownedClassroomIds,
+  ownerScopedWhere,
 } from "@/lib/tutor-classrooms";
 import { parseLessonExportPayload } from "@/lib/lesson-export";
 
@@ -42,13 +46,13 @@ export async function POST(request: Request) {
     const duplicateMode = body.duplicateMode === "copy" ? "copy" : "skip";
     const publish = body.publish === true;
     const requestedClassrooms = normalizeClassroomIds(body.classroomIds);
-    const classroomIds = await ownedClassroomIds(session.user.id, requestedClassrooms);
+    const classroomIds = await ownedClassroomIds(session.user.id, requestedClassrooms, { isAdmin: isAdminRole(session.user.role) });
     if (classroomIds.length !== requestedClassrooms.length) {
       return NextResponse.json({ error: "One or more selected classrooms were not found." }, { status: 400 });
     }
 
     const existing = await prisma.lesson.findMany({
-      where: { createdById: session.user.id },
+      where: ownerScopedWhere(session.user),
       select: { title: true, category: { select: { name: true } } },
     });
     const existingKeys = new Set(existing.map((l) => `${norm(l.title)}::${norm(l.category.name)}`));

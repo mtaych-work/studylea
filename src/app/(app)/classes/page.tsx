@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Counted only published lessons on student module cards so draft lessons are not exposed.
 // - 2026-12-17: Changed the student classes page into a module directory whose cards link to each module's detail page instead of expanding lessons and quizzes inline.
 // - 2026-12-17: Classroom quiz list only shows published quizzes and passes the admin-configured time limit to the quiz player.
 // - 2026-12-17: Added student class page showing lessons and quizzes assigned to the student's active classrooms.
@@ -25,7 +26,11 @@ export default async function ClassesPage() {
     include: {
       classroom: {
         include: {
-          _count: { select: { lessons: true } },
+          _count: {
+            select: {
+              lessons: { where: { lesson: { isPublished: true } } },
+            },
+          },
           // Only active, available, published quizzes are visible to students, so count those only.
           quizzes: {
             where: {

@@ -1,10 +1,11 @@
 /*
  * Change history
+ * - 2026-12-23: Scoped lesson listings by role: students see active-classroom assignments, tutors see their own published lessons, admins keep global access.
  * - 2026-12-12: Prisma relation renamed from book to source (table Source); lesson sourceId replaces bookId.
  * - 2026-12-12: Lesson list responses include the book's author field.
  */
 import { getActiveSession } from "@/lib/account-access";
-import { visibleLessonsWhere } from "@/lib/tutor-classrooms";
+import { isAdminRole, visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 export async function GET() {
@@ -13,11 +14,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const where = session.user.role?.toUpperCase() === "ADMIN"
-    ? {}
-      : session.user.role?.toUpperCase() === "STUDENT"
-      ? visibleLessonsWhere(session.user.id)
-      : { isPublished: true };
+  const where = isAdminRole(session.user.role) ? {} : visibleLessonsWhereForSession(session);
 
   const lessons = await prisma.lesson.findMany({
     where,

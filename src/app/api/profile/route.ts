@@ -1,4 +1,8 @@
+// Change history
+// - 2026-12-23: Scoped feed-tuning topics, lesson counts, and saved preferences to lessons visible to the signed-in role (students: active-classroom assigned; tutors: own lessons; admins: published).
+// - 2026-12-18: Added authenticated profile read/update endpoints for feed preferences.
 import { getActiveSession } from "@/lib/account-access";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -15,21 +19,30 @@ export async function GET() {
   const session = await getActiveSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const lessonWhere = visibleLessonsWhereForSession(session);
   const [user, categories] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
       select: { name: true, email: true, studentId: true, role: true, interests: true, recommendationMode: true, trialEndsAt: true },
     }),
     prisma.category.findMany({
+      where: { lessons: { some: lessonWhere } },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, color: true, _count: { select: { lessons: true } } },
+      select: {
+        id: true,
+        name: true,
+        color: true,
+        _count: { select: { lessons: { where: lessonWhere } } },
+      },
     }),
   ]);
 
-  return NextResponse.json({
-    profile: user ? { ...user, interests: parseInterests(user.interests) } : null,
-    categories,
-  });
+  const visibleCategoryIds = new Set(categories.map((category) => category.id));
+  const profile = user
+    ? { ...user, interests: parseInterests(user.interests).filter((id) => visibleCategoryIds.has(id)) }
+    : null;
+
+  return NextResponse.json({ profile, categories });
 }
 
 export async function PUT(req: Request) {
@@ -44,8 +57,9 @@ export async function PUT(req: Request) {
           typeof item === "string" && values.indexOf(item) === index,
         )
       : [];
+    const lessonWhere = visibleLessonsWhereForSession(session);
     const categories = await prisma.category.findMany({
-      where: { id: { in: submittedInterests } },
+      where: { id: { in: submittedInterests }, lessons: { some: lessonWhere } },
       select: { id: true },
     });
     const interests = categories.map((category) => category.id);

@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Excluded unpublished draft lessons from module lesson counts and learning path counts shown to students.
 // - 2026-12-17: Added module spaces (explore lessons, learning path, saved lessons, my activity, suggest a course) inside each student module overview and switched the page to the shared ModuleShell.
 // - 2026-12-17: Created the student module detail page showing lessons, published quizzes, and a resources section for one registered module.
 
@@ -25,6 +26,7 @@ export default async function ModuleDetailPage({ params }: { params: { id: strin
       classroom: {
         include: {
           lessons: {
+            where: { lesson: { isPublished: true } },
             include: {
               lesson: {
                 select: {

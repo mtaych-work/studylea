@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-23: Required the flash card deck to be actively assigned and published for the student's classroom before recording attempts.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
@@ -36,6 +38,25 @@ export async function POST(request: Request) {
     });
     if (!membership) {
       return NextResponse.json({ error: "Not an active member of this classroom." }, { status: 403 });
+    }
+
+    // Verify the deck is published and currently assigned to this classroom.
+    const now = new Date();
+    const assignment = await prisma.classroomFlashCard.findFirst({
+      where: {
+        classroomId,
+        flashCardDeckId,
+        isActive: true,
+        AND: [
+          { OR: [{ availableFrom: null }, { availableFrom: { lte: now } }] },
+          { OR: [{ availableUntil: null }, { availableUntil: { gte: now } }] },
+        ],
+        flashCardDeck: { status: "PUBLISHED" },
+      },
+      select: { id: true },
+    });
+    if (!assignment) {
+      return NextResponse.json({ error: "Flash card deck is not available in this classroom." }, { status: 403 });
     }
 
     const dayKey = getUtcDayKey();

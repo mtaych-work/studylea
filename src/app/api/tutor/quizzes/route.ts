@@ -1,11 +1,12 @@
 // Change history
+// - 2026-12-23: Added admin bypass to tutor quiz listing and classroom ownership validation so admins retain global access.
 // - 2026-12-17: Quiz API now exposes duration, status, and source lessons for generated quiz drafts.
 // - 2026-12-17: Added tutor quiz list/create API with classroom assignment.
 
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import { getTutorSession, normalizeClassroomIds, normalizeQuizQuestions, ownedClassroomIds } from "@/lib/tutor-classrooms";
+import { getTutorSession, isAdminRole, normalizeClassroomIds, normalizeQuizQuestions, ownedClassroomIds, ownerScopedWhere } from "@/lib/tutor-classrooms";
 import { normalizeTopicCounts } from "@/lib/quiz-types";
 import { serializeQuiz } from "@/lib/quiz-serialization";
 
@@ -44,7 +45,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
 
   const quizzes = await prisma.quiz.findMany({
-    where: { createdById: session.user.id },
+    where: ownerScopedWhere(session.user),
     include: quizInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const owned = await ownedClassroomIds(session.user.id, classroomIds);
+    const owned = await ownedClassroomIds(session.user.id, classroomIds, { isAdmin: isAdminRole(session.user.role) });
     if (owned.length !== classroomIds.length) {
       return NextResponse.json({ error: "One or more selected classrooms were not found." }, { status: 400 });
     }

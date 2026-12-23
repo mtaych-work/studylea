@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-23: Scoped learning paths to the signed-in role so students see active-classroom lessons and tutors see only lessons they created.
  * - 2026-12-14: Applied each learning path's category theme to the path card instead of a fixed sky background.
  * - 2026-12-13: Lesson links use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
  */
@@ -10,15 +11,17 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { colorHex } from "@/lib/presentation";
 import { coverColorHex, parseCoverPreset } from "@/lib/lesson-cover";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ArrowLeft, Route } from "lucide-react";
 
 export default async function LearningPathsPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
+  const lessonWhere = visibleLessonsWhereForSession(session);
   const [categories, completed] = await Promise.all([
-    prisma.category.findMany({ orderBy: { order: "asc" }, include: { lessons: { where: { isPublished: true }, orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { id: true, urlKey: true, title: true, coverImageUrl: true } } } }),
-    prisma.progress.findMany({ where: { userId: session.user.id, completed: true }, select: { lessonId: true } }),
+    prisma.category.findMany({ orderBy: { order: "asc" }, include: { lessons: { where: lessonWhere, orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { id: true, urlKey: true, title: true, coverImageUrl: true } } } }),
+    prisma.progress.findMany({ where: { userId: session.user.id, completed: true, lesson: lessonWhere }, select: { lessonId: true } }),
   ]);
   const completedIds = new Set(completed.map((item) => item.lessonId));
 

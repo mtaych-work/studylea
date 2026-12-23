@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-23: Required an active classroom membership for listing saved custom quizzes.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
@@ -8,6 +10,12 @@ type Context = { params: { id: string } };
 export async function GET(_request: Request, { params }: Context) {
   const session = await getActiveSession();
   if (!session) return NextResponse.json({ error: "Login required." }, { status: 401 });
+
+  const membership = await prisma.classroomMember.findFirst({
+    where: { classroomId: params.id, userId: session.user.id, status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (!membership) return NextResponse.json({ error: "Active classroom membership required." }, { status: 403 });
 
   const customQuizzes = await prisma.studentCustomQuiz.findMany({
     where: { userId: session.user.id, classroomId: params.id },

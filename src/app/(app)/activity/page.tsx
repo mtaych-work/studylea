@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-23: Scoped activity history, totals, and quiz scores to lessons visible to the signed-in role.
  * - 2026-12-15: Draft lessons are excluded from learner activity totals, quiz scores and recent activity; records are retained for restoration after re-publishing.
  * - 2026-12-13: Lesson links use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
  */
@@ -8,20 +9,22 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import prisma from "@/lib/prisma";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ArrowLeft, Brain, BookOpen, CheckCircle2, ClipboardCheck, Clock3, Coins, Target } from "lucide-react";
 
 export default async function LearningActivityPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
+  const lessonWhere = visibleLessonsWhereForSession(session);
   const [history, completed, totalLessons, exploredCount, quizAttempts, challengesAnswered, challengesCorrect, coinTransactions] = await Promise.all([
-    prisma.progress.findMany({ where: { userId: session.user.id, lesson: { isPublished: true } }, include: { lesson: { include: { category: { select: { name: true } } } }, }, orderBy: { createdAt: "desc" }, take: 30 }),
-    prisma.progress.count({ where: { userId: session.user.id, completed: true, lesson: { isPublished: true } } }),
-    prisma.lesson.count({ where: { isPublished: true } }),
-    prisma.progress.count({ where: { userId: session.user.id, lesson: { isPublished: true } } }),
-    prisma.quizAttempt.findMany({ where: { userId: session.user.id, lesson: { isPublished: true } }, select: { lessonId: true, score: true, totalQuestions: true, lesson: { select: { title: true, urlKey: true } } }, orderBy: { completedAt: "desc" } }),
-    prisma.challengeAttempt.count({ where: { userId: session.user.id, OR: [{ brainBreakId: null }, { brainBreak: { lessonId: null } }, { brainBreak: { lesson: { isPublished: true } } }] } }),
-    prisma.challengeAttempt.count({ where: { userId: session.user.id, correct: true, OR: [{ brainBreakId: null }, { brainBreak: { lessonId: null } }, { brainBreak: { lesson: { isPublished: true } } }] } }),
+    prisma.progress.findMany({ where: { userId: session.user.id, lesson: lessonWhere }, include: { lesson: { include: { category: { select: { name: true } } } }, }, orderBy: { createdAt: "desc" }, take: 30 }),
+    prisma.progress.count({ where: { userId: session.user.id, completed: true, lesson: lessonWhere } }),
+    prisma.lesson.count({ where: lessonWhere }),
+    prisma.progress.count({ where: { userId: session.user.id, lesson: lessonWhere } }),
+    prisma.quizAttempt.findMany({ where: { userId: session.user.id, lesson: lessonWhere }, select: { lessonId: true, score: true, totalQuestions: true, lesson: { select: { title: true, urlKey: true } } }, orderBy: { completedAt: "desc" } }),
+    prisma.challengeAttempt.count({ where: { userId: session.user.id, OR: [{ brainBreakId: null }, { brainBreak: { lessonId: null } }, { brainBreak: { lesson: lessonWhere } }] } }),
+    prisma.challengeAttempt.count({ where: { userId: session.user.id, correct: true, OR: [{ brainBreakId: null }, { brainBreak: { lessonId: null } }, { brainBreak: { lesson: lessonWhere } }] } }),
     prisma.coinTransaction.findMany({ where: { userId: session.user.id }, include: { classroom: { select: { name: true } } }, orderBy: { createdAt: "desc" } }),
   ]);
   const percent = totalLessons ? Math.round((completed / totalLessons) * 100) : 0;

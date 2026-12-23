@@ -1,9 +1,10 @@
 // Change history
+// - 2026-12-23: Added admin bypass for bulk classroom member actions.
 // - 2026-12-17: Added bulk block, unblock, and delete endpoint for selected classroom students.
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getTutorSession } from "@/lib/tutor-classrooms";
+import { accessibleClassroomWhere, getTutorSession } from "@/lib/tutor-classrooms";
 
 type Context = { params: { id: string } };
 
@@ -12,7 +13,7 @@ export async function POST(request: Request, { params }: Context) {
   if (!session) return NextResponse.json({ error: "Tutor access required." }, { status: 403 });
 
   const classroom = await prisma.classroom.findFirst({
-    where: { id: params.id, createdById: session.user.id },
+    where: accessibleClassroomWhere(session.user, params.id),
     select: { id: true },
   });
   if (!classroom) return NextResponse.json({ error: "Classroom not found." }, { status: 404 });

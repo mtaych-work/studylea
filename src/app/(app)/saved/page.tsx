@@ -1,5 +1,6 @@
 /*
  * Change history
+ * - 2026-12-23: Scoped saved lesson cards to lessons visible to the signed-in role.
  * - 2026-12-13: Lesson links use the lesson urlKey instead of the internal id, so IDs are not shown in the address bar.
  * - 2026-12-12: Prisma relation renamed from book to source (table Source); lesson.source is read for the author.
  * - 2026-12-12: Source names show without the type prefix, and the author comes from the book's author field.
@@ -13,13 +14,14 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import SavedLessons from "@/components/SavedLessons";
+import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 
 export default async function SavedLessonsPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
   const lessons = await prisma.lesson.findMany({
-    where: { isPublished: true },
+    where: visibleLessonsWhereForSession(session),
     include: {
       category: { select: { name: true, color: true } },
       source: { select: { author: true } },
