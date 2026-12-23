@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Normalized classroom owner memberships to use the TUTOR role instead of the legacy assistant role and simplified tutor-role protection checks.
 // - 2026-12-15: Added tutor-only classroom creation and management.
 // - 2026-12-17: Added PUT (edit name/description/subject/gradeRange) and DELETE (remove classroom) support.
 // - 2026-12-17: Added Classroom Member CRUD & Block endpoints.
@@ -64,12 +65,12 @@ export async function POST(request: Request) {
     }
   });
   
-  // Add the tutor as a classroom member with TUTOR_ASSISTANT role
+  // Add the tutor as a classroom member with the TUTOR role
   await prisma.classroomMember.create({
     data: {
       userId: session.user.id,
       classroomId: classroom.id,
-      role: "TUTOR_ASSISTANT",
+      role: "TUTOR",
       status: "ACTIVE"
     }
   });
@@ -277,9 +278,9 @@ async function DELETE_member(request: Request) {
   }
 
   // Don't allow removing the last tutor
-  if (member.role === "TUTOR" || member.role === "TUTOR_ASSISTANT") {
+  if (member.role === "TUTOR") {
     const tutorCount = await prisma.classroomMember.count({
-      where: { classroomId: member.classroomId, role: { in: ["TUTOR", "TUTOR_ASSISTANT"] } }
+      where: { classroomId: member.classroomId, role: "TUTOR" }
     });
     if (tutorCount <= 1) {
       return NextResponse.json({ error: "Cannot remove the last tutor from the classroom." }, { status: 400 });
@@ -318,8 +319,8 @@ async function POST_block(request: Request) {
   }
 
   // Don't allow blocking the tutor
-  if (member.role === "TUTOR" || member.role === "TUTOR_ASSISTANT") {
-    return NextResponse.json({ error: "Cannot block a tutor or tutor assistant." }, { status: 400 });
+  if (member.role === "TUTOR") {
+    return NextResponse.json({ error: "Cannot block a tutor." }, { status: 400 });
   }
 
   const updatedMember = await prisma.classroomMember.update({

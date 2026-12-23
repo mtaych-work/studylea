@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Assigned the TUTOR role to the creator's classroom membership instead of the legacy assistant role.
 // - 2026-12-23: Added admin bypass for classroom listing so admins retain global access while tutors only list their own classrooms.
 // - 2026-12-17: Added selectable classes to GET and source class student assignment on POST so a new tutor classroom can inherit active students from an existing class.
 // - 2026-12-17: Added tutor classroom list and create API for the classroom management module.
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
         data: {
           userId: session.user.id,
           classroomId: created.id,
-          role: "TUTOR_ASSISTANT",
+          role: "TUTOR",
           status: "ACTIVE",
         },
       });

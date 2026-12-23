@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Normalized classroom and class membership roles by removing the legacy assistant role; tutor classroom owners now use TUTOR.
 // - 2026-12-23: Added AppSettings.guideUrl so the Prisma schema matches the dev and prod databases.
 // - 2026-12-12: Added the optional author column to Book.
 // - 2026-12-12: Added CourseSubmission.bookId so a draft is linked to its book by ID instead of by source label.
@@ -363,7 +364,7 @@ model ClassroomMember {
   userId      String
   classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
   classroomId String
-  role        String // TUTOR_ASSISTANT | TUTOR | STUDENT
+  role        String // TUTOR | STUDENT
   status      String // ACTIVE | BLOCKED
   joinedAt    DateTime  @default(now())
 
@@ -793,7 +794,7 @@ model ChallengeAttempt {
     userId   String
     class    Class   @relation("ClassMemberClass", fields: [classId], references: [id], onDelete: Cascade)
     classId  String
-    role     String // TUTOR_ASSISTANT | TUTOR | STUDENT
+    role     String // TUTOR | STUDENT
     status   String // ACTIVE | BLOCKED
     joinedAt DateTime @default(now())
 
