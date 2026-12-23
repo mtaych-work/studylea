@@ -2,6 +2,7 @@
 
 /*
  * Change history
+ * - 2026-12-23: About panel version updated to 0.1.18.
  * - 2026-12-15: About panel version updated to 1.0.28h; generation debugging and application/use-case lesson tabs added.
  * - 2026-12-15: About panel version updated to 1.0.28g; lesson AI-generated note and disclaimer dialog wording updated.
  * - 2026-12-15: About panel version updated to 1.0.28f; generated lesson approval previews no longer render empty course-group or whitespace panels.
@@ -552,7 +553,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.17</dd>
+            <dd>0.1.18</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

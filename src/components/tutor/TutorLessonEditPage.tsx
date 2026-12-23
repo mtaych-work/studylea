@@ -1,5 +1,10 @@
 "use client";
 
+/*
+ * Change history
+ * - 2026-12-23: Added per-panel Insert Before/Insert After controls and allowed newly created empty panels to switch panel type.
+ */
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -95,6 +100,30 @@ const STARTER_HTML = `<div style="font-family: system-ui, sans-serif; padding: 1
   </script>
 </div>`;
 
+const PANEL_TYPE_OPTIONS: { value: LessonPanelType; label: string }[] = [
+  { value: "markdown", label: "Mark Down" },
+  { value: "richtext", label: "Rich Text" },
+  { value: "html", label: "HTML" },
+  { value: "attachment", label: "Attachment" },
+  { value: "url", label: "URL" },
+];
+
+function panelTypeLabel(panelType: LessonPanelType): string {
+  return PANEL_TYPE_OPTIONS.find((option) => option.value === panelType)?.label ?? "Rich Text";
+}
+
+function defaultPanelContent(panelType: LessonPanelType): string {
+  return panelType === "html" ? STARTER_HTML : "";
+}
+
+function panelHasContent(panel: LessonPanel): boolean {
+  if (panel.attachment) return true;
+  // The untouched starter HTML is a placeholder, not tutor-authored content,
+  // so a newly inserted HTML panel can still switch to another type.
+  if (panel.panelType === "html" && panel.content === STARTER_HTML) return false;
+  return panel.content.trim().length > 0;
+}
+
 function RichTextWysiwygEditor({
   value,
   onChange,
@@ -176,11 +205,30 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
   const [coverError, setCoverError] = useState("");
   const [classroomIds, setClassroomIds] = useState<string[]>(initialLesson.classroomIds);
   const [slides, setSlides] = useState<LessonSlideItem[]>(initialLesson.slides);
-  const [panels, setPanels] = useState<LessonPanel[]>(
-    initialLesson.panels.length > 0
-      ? initialLesson.panels
-      : [{ id: `panel-${Date.now()}`, panelType: "richtext", caption: "", content: initialLesson.content || "" }],
-  );
+  const [editorInitial] = useState(() => {
+    const initialPanels: LessonPanel[] =
+      initialLesson.panels.length > 0
+        ? initialLesson.panels
+        : [
+            {
+              id: `panel-${Date.now()}`,
+              panelType: "richtext",
+              caption: "",
+              content: initialLesson.content || "",
+            },
+          ];
+    const existingIds = new Set<string>();
+    if (!isCreateMode) {
+      initialLesson.panels.forEach((panel) => existingIds.add(panel.id));
+      // A legacy lesson content fallback represents an existing panel when editing.
+      if (initialLesson.panels.length === 0 && initialPanels[0]) {
+        existingIds.add(initialPanels[0].id);
+      }
+    }
+    return { initialPanels, existingIds };
+  });
+  const [panels, setPanels] = useState<LessonPanel[]>(editorInitial.initialPanels);
+  const existingPanelIds = editorInitial.existingIds;
   const [previewPanelIds, setPreviewPanelIds] = useState<Record<string, boolean>>({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
   const [panelUploadErrors, setPanelUploadErrors] = useState<Record<string, string>>({});
@@ -226,17 +274,48 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
     });
   }
 
+  function createPanel(panelType: LessonPanelType): LessonPanel {
+    return {
+      id: `panel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      panelType,
+      caption: "",
+      content: defaultPanelContent(panelType),
+    };
+  }
+
   function addPanel(panelType: LessonPanelType) {
-    const id = `panel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setPanels((curr) => [
-      ...curr,
-      {
-        id,
-        panelType,
-        caption: "",
-        content: panelType === "html" ? STARTER_HTML : "",
-      },
-    ]);
+    const panel = createPanel(panelType);
+    setPanels((curr) => [...curr, panel]);
+  }
+
+  function insertPanel(anchorId: string, position: "before" | "after", panelType: LessonPanelType) {
+    const panel = createPanel(panelType);
+    setPanels((curr) => {
+      const anchorIndex = curr.findIndex((item) => item.id === anchorId);
+      if (anchorIndex === -1) return curr;
+      const next = [...curr];
+      next.splice(position === "before" ? anchorIndex : anchorIndex + 1, 0, panel);
+      return next;
+    });
+  }
+
+  function switchPanelType(id: string, nextType: LessonPanelType) {
+    setPanels((curr) =>
+      curr.map((panel) => {
+        if (panel.id !== id) return panel;
+        // Only newly created panels with no content/attachment can change type.
+        if (existingPanelIds.has(panel.id) || panelHasContent(panel)) return panel;
+        if (panel.panelType === nextType) return panel;
+        return {
+          ...panel,
+          panelType: nextType,
+          content: defaultPanelContent(nextType),
+          attachment: undefined,
+        };
+      }),
+    );
+    setPreviewPanelIds((curr) => ({ ...curr, [id]: false }));
+    setPanelUploadErrors((curr) => ({ ...curr, [id]: "" }));
   }
 
   function updatePanel(id: string, patch: Partial<LessonPanel>) {
@@ -960,7 +1039,8 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
               <div>
                 <h2 className="text-base font-black text-slate-900 dark:text-white">Lesson Panels ({panels.length})</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Add, edit, reorder, clear, or delete Markdown, Rich Text, HTML, File Attachment, or URL panels.
+                  Add, insert before or after, edit, reorder, clear, or delete panels. Newly added panels can switch
+                  type until content is added; existing panels keep their type.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1013,16 +1093,15 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
               <div className="space-y-4">
                 {panels.map((panel, index) => {
                   const isPreview = Boolean(previewPanelIds[panel.id]);
-                  const typeLabel =
-                    panel.panelType === "markdown"
-                      ? "Mark Down"
-                      : panel.panelType === "html"
-                        ? "HTML"
-                        : panel.panelType === "attachment"
-                          ? "Attachment"
-                          : panel.panelType === "url"
-                            ? "URL"
-                            : "Rich Text";
+                  const isNewPanel = !existingPanelIds.has(panel.id);
+                  const hasContent = panelHasContent(panel);
+                  const canSwitchType = isNewPanel && !hasContent;
+                  const typeLabel = panelTypeLabel(panel.panelType);
+                  const typeSwitchTitle = !isNewPanel
+                    ? "Panel type cannot be changed for existing panels."
+                    : hasContent
+                      ? "Clear this panel's content to switch its type."
+                      : "Switch panel type before adding content.";
 
                   return (
                     <div
@@ -1031,13 +1110,41 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                     >
                       {/* Panel Header & Reorder/Delete Controls */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                             Panel {index + 1}
                           </span>
-                          <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-800 dark:bg-teal-400/15 dark:text-teal-300">
-                            {typeLabel}
-                          </span>
+                          {isNewPanel && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                              New
+                            </span>
+                          )}
+                          {isNewPanel ? (
+                            <select
+                              aria-label={`Panel ${index + 1} type`}
+                              value={panel.panelType}
+                              disabled={!canSwitchType}
+                              title={typeSwitchTitle}
+                              onChange={(e) =>
+                                switchPanelType(panel.id, e.target.value as LessonPanelType)
+                              }
+                              className={`rounded-full border px-2.5 py-1 text-xs font-bold outline-none transition ${
+                                canSwitchType
+                                  ? "cursor-pointer border-teal-300 bg-teal-50 text-teal-800 hover:border-teal-400 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200"
+                                  : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500 dark:border-white/10 dark:bg-slate-800 dark:text-slate-400"
+                              }`}
+                            >
+                              {PANEL_TYPE_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-800 dark:bg-teal-400/15 dark:text-teal-300">
+                              {typeLabel}
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -1063,6 +1170,22 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                                   : "Preview"}
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => insertPanel(panel.id, "before", panel.panelType)}
+                            title="Insert a new panel before this panel"
+                            className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-200 dark:hover:bg-teal-400/10"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Insert Before
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => insertPanel(panel.id, "after", panel.panelType)}
+                            title="Insert a new panel after this panel"
+                            className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-2.5 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-400/30 dark:text-teal-200 dark:hover:bg-teal-400/10"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Insert After
+                          </button>
                           <button
                             type="button"
                             disabled={!panel.content && !panel.attachment}
@@ -1100,6 +1223,14 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                           </button>
                         </div>
                       </div>
+
+                      {isNewPanel && (
+                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {canSwitchType
+                            ? "New panel: you can switch its type until you add content."
+                            : "Panel type is locked. Use Clear to remove this panel's content if you need to switch types."}
+                        </p>
+                      )}
 
                       {/* Caption Input */}
                       <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
