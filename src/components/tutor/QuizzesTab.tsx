@@ -1,9 +1,11 @@
+// Change history
+// - 2026-12-23: Replaced quiz and question bank preview modals with links to full-page student preview routes.
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Database, Download, Eye, Layers, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
-import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import FlashCardsTab, { type FlashCardDeckItem } from "@/components/tutor/FlashCardsTab";
 import ImportQuestionBankModal from "@/components/tutor/ImportQuestionBankModal";
@@ -128,23 +130,6 @@ export default function QuizzesTab() {
 
   // AI Question Generation page navigation (no modal state needed)
 
-  // Student-view Preview modal
-  const [previewItem, setPreviewItem] = useState<{
-    id: string;
-    title: string;
-    description: string;
-    questions: QuizQuestion[];
-    durationMinutes?: number | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!previewItem) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setPreviewItem(null);
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [previewItem]);
   const [importModalOpen, setImportModalOpen] = useState(false);
 
   async function load() {
@@ -172,8 +157,10 @@ export default function QuizzesTab() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("section") === "banks") setSection("banks");
-    if (params.get("section") === "flashcards") setSection("flashcards");
+    const sectionParam = params.get("section");
+    if (sectionParam === "banks") setSection("banks");
+    if (sectionParam === "quizzes") setSection("quizzes");
+    if (sectionParam === "flashcards") setSection("flashcards");
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -484,13 +471,12 @@ export default function QuizzesTab() {
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewItem({ id: quiz.id, title: quiz.title, description: quiz.description, questions: quiz.questions, durationMinutes: quiz.durationMinutes })}
+                      <Link
+                        href={`/tutor/quizzes/${quiz.id}/preview`}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
                       >
                         <Eye className="h-4 w-4" /> Preview
-                      </button>
+                      </Link>
                       <Link href={`/tutor/quizzes/${quiz.id}/edit`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5">
                         <Pencil className="h-4 w-4" /> Edit
                       </Link>
@@ -558,13 +544,12 @@ export default function QuizzesTab() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewItem({ id: bank.id, title: `[${bank.moduleCode}] ${bank.name}`, description: bank.description, questions: bank.questions })}
+                        <Link
+                          href={`/tutor/question-banks/${bank.id}/preview?from=banks`}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
                         >
                           <Eye className="h-4 w-4" /> Preview
-                        </button>
+                        </Link>
                         <a
                           href={`/api/tutor/question-banks/${bank.id}/export`}
                           download
@@ -877,47 +862,6 @@ export default function QuizzesTab() {
               <button type="submit" disabled={busy} className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : "Save question bank"}</button>
             </div>
           </form>
-        </div>
-      )}
-
-      {/* STUDENT-VIEW PREVIEW MODAL */}
-      {previewItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Preview: ${previewItem.title}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewItem(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f5f7f2] shadow-xl dark:bg-slate-900">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3.5 dark:border-white/10 dark:bg-slate-900">
-              <span className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                Student Preview
-              </span>
-              <button
-                type="button"
-                onClick={() => setPreviewItem(null)}
-                aria-label="Close preview"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
-              >
-                <X className="h-4 w-4" /> Close preview
-              </button>
-            </div>
-            <div className="overflow-y-auto p-6">
-              <ClassroomQuizPlayer
-                quizId={previewItem.id}
-                title={previewItem.title}
-                description={previewItem.description}
-                questions={previewItem.questions}
-                durationMinutes={previewItem.durationMinutes}
-                previewMode
-                initialOpen
-                onClose={() => setPreviewItem(null)}
-              />
-            </div>
-          </div>
         </div>
       )}
 

@@ -1,3 +1,6 @@
+// Change history
+// - 2026-12-23: Replaced in-page question bank previews (all questions, new question, and single questions) with navigation to the full-page student preview route using the current draft; renamed the main action to Preview.
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -5,10 +8,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRightLeft, Copy, Download, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import DuplicateQuestionModal from "@/components/tutor/DuplicateQuestionModal";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import { findSimilarQuestion } from "@/lib/question-similarity";
+import { saveQuizPreviewDraft } from "@/lib/quiz-preview";
 import {
   QUESTION_FORMATS,
   QUESTION_FORMAT_LABELS,
@@ -104,8 +107,6 @@ export default function QuestionBankDetailManager({
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
   const [sortBy, setSortBy] = useState<"ORDER" | "TOPIC" | "FORMAT" | "STATUS">("ORDER");
 
-  const [previewQuestions, setPreviewQuestions] = useState<QuizQuestion[] | null>(null);
-  const [previewTitle, setPreviewTitle] = useState("");
   const [duplicateConflict, setDuplicateConflict] = useState<{
     existingQuestion: QuizQuestion;
     newQuestion: QuizQuestion;
@@ -113,14 +114,6 @@ export default function QuestionBankDetailManager({
     score: number;
   } | null>(null);
 
-  useEffect(() => {
-    if (!previewQuestions) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setPreviewQuestions(null);
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [previewQuestions]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetBankId, setTargetBankId] = useState<string>(otherBanks[0]?.id ?? "");
   const [migrateBusy, setMigrateBusy] = useState(false);
@@ -446,6 +439,19 @@ export default function QuestionBankDetailManager({
     }
   }
 
+  function openPreviewPage(
+    previewTitle: string,
+    previewList: QuizQuestion[],
+    previewDescription = "",
+  ) {
+    saveQuizPreviewDraft("bank", initialBank.id, {
+      title: previewTitle,
+      description: previewDescription,
+      questions: previewList,
+    });
+    router.push(`/tutor/question-banks/${initialBank.id}/preview?draft=1&from=edit`);
+  }
+
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
@@ -472,13 +478,12 @@ export default function QuestionBankDetailManager({
               <button
                 type="button"
                 disabled={questions.length === 0}
-                onClick={() => {
-                  setPreviewTitle(`[${moduleCode}] ${name}`);
-                  setPreviewQuestions(questions);
-                }}
+                onClick={() =>
+                  openPreviewPage(`[${moduleCode}] ${name}`, questions, description)
+                }
                 className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
-                <Eye className="h-4 w-4 shrink-0" /> Preview all
+                <Eye className="h-4 w-4 shrink-0" /> Preview
               </button>
               <a
                 href={`/api/tutor/question-banks/${initialBank.id}/export`}
@@ -654,10 +659,7 @@ export default function QuestionBankDetailManager({
                 topicSuggestions={availableTopics}
                 onChange={setNewQuestionDraft}
                 onDelete={() => undefined}
-                onPreview={() => {
-                  setPreviewTitle("Preview: New Question");
-                  setPreviewQuestions([newQuestionDraft]);
-                }}
+                onPreview={() => openPreviewPage("Preview: New Question", [newQuestionDraft])}
               />
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-teal-200/70 pt-3 dark:border-teal-400/20">
                 <button
@@ -845,10 +847,9 @@ export default function QuestionBankDetailManager({
                     topicSuggestions={availableTopics}
                     selected={otherBanks.length > 0 ? isSelected : undefined}
                     onToggleSelect={otherBanks.length > 0 ? () => toggleSelectQuestion(question.id) : undefined}
-                    onPreview={() => {
-                      setPreviewTitle(`Preview: Question ${originalIndex + 1}`);
-                      setPreviewQuestions([question]);
-                    }}
+                    onPreview={() =>
+                      openPreviewPage(`Preview: Question ${originalIndex + 1}`, [question])
+                    }
                     onChange={(updated) => setQuestions((curr) => curr.map((item, idx) => (idx === originalIndex ? updated : item)))}
                     onDelete={() => handleDeleteQuestion(originalIndex)}
                   />
@@ -879,44 +880,6 @@ export default function QuestionBankDetailManager({
         </section>
       </div>
 
-      {/* Preview Modal */}
-      {previewQuestions && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Preview: ${previewTitle}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewQuestions(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f5f7f2] shadow-xl dark:bg-slate-900">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3.5 dark:border-white/10 dark:bg-slate-900">
-              <span className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                Student Preview
-              </span>
-              <button
-                type="button"
-                onClick={() => setPreviewQuestions(null)}
-                aria-label="Close preview"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
-              >
-                <X className="h-4 w-4" /> Close preview
-              </button>
-            </div>
-            <div className="overflow-y-auto p-6">
-              <ClassroomQuizPlayer
-                quizId={initialBank.id}
-                title={previewTitle}
-                questions={previewQuestions}
-                previewMode
-                initialOpen
-                onClose={() => setPreviewQuestions(null)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
       {duplicateConflict && (
         <DuplicateQuestionModal
           existingQuestion={duplicateConflict.existingQuestion}

@@ -1,11 +1,12 @@
+// Change history
+// - 2026-12-23: Reworked bulk student deletion to report classroom-tagged assignments separately from activity records and to move accounts plus classroom/activity dependencies into Deletion Records transactionally.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
 import {
   USER_SNAPSHOT_SELECT,
-  captureUserDeletionSnapshot,
   getUserLinkedRecordsSummary,
-  recordAccountDeletions,
+  moveAccountsToDeletionRecords,
 } from "@/lib/deletion-logs";
 
 async function adminSession() {
@@ -59,6 +60,11 @@ export async function POST(req: Request) {
           role: string;
           totalLinked: number;
           counts: Record<string, number>;
+          classroomAssignmentCount: number;
+          classroomMembershipCount: number;
+          classRosterCount: number;
+          activityRecordCount: number;
+          ownedRecordCount: number;
         }> = [];
         for (const u of candidates) {
           const linked = await getUserLinkedRecordsSummary(u.id);
@@ -69,34 +75,35 @@ export async function POST(req: Request) {
               role: u.role,
               totalLinked: linked.total,
               counts: linked.counts,
+              classroomAssignmentCount: linked.classroomAssignmentCount,
+              classroomMembershipCount: linked.classroomMembershipCount,
+              classRosterCount: linked.classRosterCount,
+              activityRecordCount: linked.activityRecordCount,
+              ownedRecordCount: linked.ownedRecordCount,
             });
           }
         }
         if (affectedUsers.length > 0) {
+          const classroomAssignedUsers = affectedUsers.filter((u) => u.classroomAssignmentCount > 0);
+          const activityLinkedUsers = affectedUsers.filter((u) => u.activityRecordCount > 0);
+          const error = classroomAssignedUsers.length > 0
+            ? `${classroomAssignedUsers.length} selected user(s) are still tagged to classroom records. Proceeding will move those classroom memberships and all activity records (coins, progress, attempts, saved lessons, etc.) to Deletion Records.`
+            : `${activityLinkedUsers.length || affectedUsers.length} selected user(s) still have linked activity or resource records. Proceeding will move all dependencies to Deletion Records.`;
           return NextResponse.json(
             {
               requiresConfirm: true,
               affectedUsers,
-              error: `${affectedUsers.length} selected user(s) are still linked to other tables.`,
+              classroomAssignedUserCount: classroomAssignedUsers.length,
+              activityLinkedUserCount: activityLinkedUsers.length,
+              error,
             },
             { status: 409 },
           );
         }
       }
 
-      const snapshots = await Promise.all(
-        candidates.map(async (u) => ({
-          email: u.email,
-          role: u.role,
-          method: "ADMIN" as const,
-          snapshot: await captureUserDeletionSnapshot(u.id),
-        })),
-      );
-      const deleteResult = await prisma.user.deleteMany({
-        where: { id: { in: candidates.map((u) => u.id) } },
-      });
-      await recordAccountDeletions(snapshots);
-      return NextResponse.json({ deletedCount: deleteResult.count, skippedCount: 0 });
+      const moved = await moveAccountsToDeletionRecords(candidates.map((u) => u.id));
+      return NextResponse.json({ deletedCount: moved.deletedCount, skippedCount: 0 });
     }
 
     return NextResponse.json({ error: "Unsupported bulk action." }, { status: 400 });

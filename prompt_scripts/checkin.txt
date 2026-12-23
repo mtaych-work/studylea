@@ -1,7 +1,7 @@
 sync dev db schema to prod db schema,
-sync lessons, questions, question banks, quizzes, flashcards data from dev db to prod db,  
+sync newer lessons, questions, question banks, quizzes, flashcards data from dev db to prod db,  
 check in and merge all enhancements, branches to main. 
-change version to Version 0.1.18. 
+change version to Version 0.1.20. 
 Update version.txt and about studylea panel.
 push, tag github. 
 remove all merged branches. 

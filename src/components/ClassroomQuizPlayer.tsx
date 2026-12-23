@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Added full-page student preview support with randomized question count/topic selection and no close action when embedded on a preview page.
 // - 2026-12-18: Upgraded quiz player to support all 6 question formats, randomized server delivery on start, tutor student-view preview, and student practice mode.
 // - 2026-12-17: Added countdown timer and auto-submit when a quiz has an admin-configured time limit.
 // - 2026-12-17: Added interactive quiz player for classroom-assigned quizzes.
@@ -51,6 +52,7 @@ type Props = {
   questions: ClassroomQuizQuestion[];
   durationMinutes?: number | null;
   questionCount?: number | null;
+  topicCounts?: Record<string, number> | null;
   previewMode?: boolean;
   practiceMode?: boolean;
   initialOpen?: boolean;
@@ -99,6 +101,7 @@ export default function ClassroomQuizPlayer({
   questions,
   durationMinutes,
   questionCount,
+  topicCounts,
   previewMode = false,
   practiceMode = false,
   initialOpen = false,
@@ -135,10 +138,18 @@ export default function ClassroomQuizPlayer({
   }, [activeQuestions]);
 
   useEffect(() => {
-    if (previewMode || practiceMode) {
-      setActiveQuestions(questions.map(normalizeToDelivered));
+    if (!previewMode && !practiceMode) return;
+    if (initialOpen) {
+      const randomized = pickAndShuffleQuizQuestions(
+        questions as QuizQuestion[],
+        questionCount,
+        topicCounts,
+      );
+      setActiveQuestions((randomized.length > 0 ? randomized : questions).map(normalizeToDelivered));
+      return;
     }
-  }, [questions, previewMode, practiceMode]);
+    setActiveQuestions(questions.map(normalizeToDelivered));
+  }, [questions, previewMode, practiceMode, initialOpen, questionCount, topicCounts]);
 
   useEffect(() => {
     if (!open || previewMode || deadline === null || result) return;
@@ -168,7 +179,7 @@ export default function ClassroomQuizPlayer({
 
   async function loadRandomizedQuestions() {
     if (previewMode || practiceMode) {
-      const randomized = pickAndShuffleQuizQuestions(questions as QuizQuestion[], questionCount);
+      const randomized = pickAndShuffleQuizQuestions(questions as QuizQuestion[], questionCount, topicCounts);
       setActiveQuestions((randomized.length > 0 ? randomized : questions).map(normalizeToDelivered));
       return true;
     }
@@ -330,7 +341,7 @@ export default function ClassroomQuizPlayer({
               {previewMode ? "Preview quiz" : "Start quiz"}
             </button>
           )
-        ) : (
+        ) : previewMode && !onClose ? null : (
           <button type="button" onClick={closeQuiz} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
             Close
           </button>

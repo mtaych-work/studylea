@@ -1,10 +1,21 @@
+// Change history
+// - 2026-12-23: Added a Preview action that opens each flash card deck in the full-page student preview route.
+// - 2026-12-23: Added flash card run settings (cards per run from 1 to all available, and 1-60 minute run time limit) to deck create/edit.
+// - 2026-12-23: Moved cards-per-run and time-limit inputs beside deck details and removed the all-available-cards checkbox in favor of a direct 1-to-all numeric limit.
+// - 2026-12-23: Made cards per run optional (blank = randomly pick all assigned cards from the assigned topics and question banks).
+// - 2026-12-23: Removed the cards-per-run field from the create/edit modal; student runs always use all assigned cards randomly.
 "use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Calendar, Layers, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { Calendar, Eye, Layers, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/quiz-types";
 import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
+import {
+  FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES,
+  FLASH_CARD_TIME_LIMIT_MAX_MINUTES,
+  FLASH_CARD_TIME_LIMIT_MIN_MINUTES,
+} from "@/lib/flashcard-config";
 
 export type FlashCardBankInput = {
   id: string;
@@ -25,6 +36,8 @@ export type FlashCardDeckItem = {
   description: string;
   status: string;
   topics: string[];
+  cardsPerRun: number | null;
+  timeLimitMinutes: number;
   questionBanks: { id: string; name: string; moduleCode: string; activeQuestionCount: number }[];
   classrooms: {
     id: string;
@@ -81,6 +94,9 @@ export default function FlashCardsTab({
   const [status, setStatus] = useState<"PUBLISHED" | "DRAFT">("DRAFT");
   const [questionBankIds, setQuestionBankIds] = useState<string[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState(
+    String(FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES),
+  );
   const [assignments, setAssignments] = useState<Record<string, AssignmentDraft>>({});
 
   const [busy, setBusy] = useState(false);
@@ -106,8 +122,10 @@ export default function FlashCardsTab({
     setTitle("");
     setDescription("");
     setStatus("DRAFT");
-    setQuestionBankIds(banks[0] ? [banks[0].id] : []);
+    const initialBankIds = banks[0] ? [banks[0].id] : [];
+    setQuestionBankIds(initialBankIds);
     setTopics([]);
+    setTimeLimitMinutes(String(FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES));
     const map: Record<string, AssignmentDraft> = {};
     for (const c of classrooms) {
       map[c.id] = { selected: false, isActive: true, availableFrom: "", availableUntil: "" };
@@ -122,8 +140,12 @@ export default function FlashCardsTab({
     setTitle(deck.title);
     setDescription(deck.description);
     setStatus(deck.status === "DRAFT" ? "DRAFT" : "PUBLISHED");
-    setQuestionBankIds(deck.questionBanks.map((b) => b.id));
+    const deckBankIds = deck.questionBanks.map((b) => b.id);
+    setQuestionBankIds(deckBankIds);
     setTopics(deck.topics);
+    setTimeLimitMinutes(
+      String(deck.timeLimitMinutes || FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES),
+    );
     const map: Record<string, AssignmentDraft> = {};
     const existingByClassroom = new Map(deck.classrooms.map((c) => [c.classroomId, c]));
     for (const c of classrooms) {
@@ -150,6 +172,17 @@ export default function FlashCardsTab({
     }
     if (questionBankIds.length === 0) {
       setError("Select at least one question bank.");
+      return;
+    }
+    const parsedTimeLimit = Number(timeLimitMinutes);
+    if (
+      !Number.isInteger(parsedTimeLimit) ||
+      parsedTimeLimit < FLASH_CARD_TIME_LIMIT_MIN_MINUTES ||
+      parsedTimeLimit > FLASH_CARD_TIME_LIMIT_MAX_MINUTES
+    ) {
+      setError(
+        `Time limit must be a whole number from ${FLASH_CARD_TIME_LIMIT_MIN_MINUTES} to ${FLASH_CARD_TIME_LIMIT_MAX_MINUTES} minutes.`,
+      );
       return;
     }
     setBusy(true);
@@ -179,6 +212,8 @@ export default function FlashCardsTab({
             status: effectiveStatus,
             questionBankIds,
             topics,
+            cardsPerRun: null,
+            timeLimitMinutes: parsedTimeLimit,
             classroomAssignments,
           }),
         },
@@ -233,7 +268,7 @@ export default function FlashCardsTab({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Configure named flash card decks, linked question banks, allowed topics, active date ranges, and classroom assignments.
+          Configure named flash card decks, linked question banks, allowed topics, student run settings, active date ranges, and classroom assignments.
         </p>
         <button
           type="button"
@@ -279,6 +314,10 @@ export default function FlashCardsTab({
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Topics: {deck.topics.length > 0 ? deck.topics.join(", ") : "All topics in selected bank(s)"}
                   </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Time limit: {deck.timeLimitMinutes || FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES} min · all
+                    assigned cards picked randomly each run
+                  </p>
                   {deck.classrooms.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {deck.classrooms.map((c) => {
@@ -303,7 +342,13 @@ export default function FlashCardsTab({
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/tutor/flashcards/${deck.id}/preview`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                  >
+                    <Eye className="h-3.5 w-3.5" /> Preview
+                  </Link>
                   <Link
                     href={`/tutor/flashcards/${deck.id}/edit`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
@@ -381,6 +426,24 @@ export default function FlashCardsTab({
                 placeholder="Short note shown to students"
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
               />
+            </label>
+
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+              Time limit (minutes)
+              <input
+                type="number"
+                required
+                min={FLASH_CARD_TIME_LIMIT_MIN_MINUTES}
+                max={FLASH_CARD_TIME_LIMIT_MAX_MINUTES}
+                step={1}
+                value={timeLimitMinutes}
+                onChange={(e) => setTimeLimitMinutes(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+              <span className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {FLASH_CARD_TIME_LIMIT_MIN_MINUTES} to {FLASH_CARD_TIME_LIMIT_MAX_MINUTES} minutes for
+                the entire run.
+              </span>
             </label>
 
             {/* Question Banks */}

@@ -1,5 +1,6 @@
 // Change history
 // - 2026-12-23: Scoped flash cards by role: students only see active-classroom assignments, tutors only see decks they created, and admins keep global access.
+// - 2026-12-23: Passed tutor-configured cards-per-run and run time-limit settings to the flash card player.
 
 import Link from "next/link";
 import { getServerSession } from "next-auth";
@@ -11,6 +12,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import FlashCardPlayer, { type FlashCardDeckOption } from "@/components/FlashCardPlayer";
 import { parseBankQuestions } from "@/lib/quiz-serialization";
 import { isAdminRole, normalizeRole } from "@/lib/tutor-classrooms";
+import { normalizeFlashCardTimeLimitMinutes } from "@/lib/flashcard-config";
 import type { QuizQuestion } from "@/lib/quiz-types";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,8 @@ type FlashCardDeckSource = {
   title: string;
   description: string | null;
   topics: unknown;
+  cardsPerRun: number | null;
+  timeLimitMinutes: number;
   questionBanks: { questionBank: Parameters<typeof parseBankQuestions>[0] }[];
 };
 
@@ -29,6 +33,8 @@ const deckContentSelect = {
   title: true,
   description: true,
   topics: true,
+  cardsPerRun: true,
+  timeLimitMinutes: true,
   questionBanks: {
     include: {
       questionBank: {
@@ -71,6 +77,8 @@ function buildDeckOption(deck: FlashCardDeckSource): FlashCardDeckOption {
     title: deck.title,
     description: deck.description ?? undefined,
     allowedTopics,
+    cardsPerRun: deck.cardsPerRun ?? null,
+    timeLimitMinutes: normalizeFlashCardTimeLimitMinutes(deck.timeLimitMinutes),
     questions,
   };
 }

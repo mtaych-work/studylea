@@ -1,3 +1,6 @@
+// Change history
+// - 2026-12-23: Included student name and student ID from saved deletion snapshots in the records listing for sortable columns and search/filtering.
+// - 2026-12-23: Added classroom-tagged vs activity dependency breakdowns, transactional account moves into Deletion Records, and explicit snapshot deletion reporting so student classroom memberships, progress, coins, and activity records are preserved and purged together.
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getDefaultPassword } from "@/lib/default-password";
@@ -112,7 +115,27 @@ function serializeRows(rows: unknown[]): Record<string, unknown>[] {
 export type LinkedRecordsSummary = {
   total: number;
   counts: Record<string, number>;
+  /** Records that still tie the account to a classroom (ClassroomMember) or class roster (ClassMember). */
+  classroomAssignmentCount: number;
+  classroomMembershipCount: number;
+  classRosterCount: number;
+  /** Learner activity and personal records such as coins, progress, attempts, and saved lessons. */
+  activityRecordCount: number;
+  /** Top-level resources owned by a tutor/admin such as classrooms, quizzes, and question banks. */
+  ownedRecordCount: number;
+  classroomCounts: Record<string, number>;
+  activityCounts: Record<string, number>;
+  ownedCounts: Record<string, number>;
 };
+
+const CLASSROOM_DEPENDENCY_KEYS = new Set(["classroomMembers", "classMembers"]);
+const OWNED_DEPENDENCY_KEYS = new Set([
+  "classrooms",
+  "questionBanks",
+  "quizzes",
+  "flashCardDecks",
+  "studyGroups",
+]);
 
 export async function getUserLinkedRecordsSummary(userId: string): Promise<LinkedRecordsSummary> {
   const [
@@ -195,14 +218,62 @@ export async function getUserLinkedRecordsSummary(userId: string): Promise<Linke
   };
 
   const counts: Record<string, number> = {};
+  const classroomCounts: Record<string, number> = {};
+  const activityCounts: Record<string, number> = {};
+  const ownedCounts: Record<string, number> = {};
   let total = 0;
   for (const [k, v] of Object.entries(raw)) {
     if (v > 0) {
       counts[k] = v;
       total += v;
+      if (CLASSROOM_DEPENDENCY_KEYS.has(k)) classroomCounts[k] = v;
+      else if (OWNED_DEPENDENCY_KEYS.has(k)) ownedCounts[k] = v;
+      else activityCounts[k] = v;
     }
   }
-  return { total, counts };
+  const sumCounts = (values: Record<string, number>) =>
+    Object.values(values).reduce((sum, value) => sum + value, 0);
+  return {
+    total,
+    counts,
+    classroomAssignmentCount: sumCounts(classroomCounts),
+    classroomMembershipCount: raw.classroomMembers,
+    classRosterCount: raw.classMembers,
+    activityRecordCount: sumCounts(activityCounts),
+    ownedRecordCount: sumCounts(ownedCounts),
+    classroomCounts,
+    activityCounts,
+    ownedCounts,
+  };
+}
+
+/** Builds a consistent 409 confirmation payload when deleting an account with classroom/activity dependencies. */
+export function buildDeletionDependencyPrompt(linked: LinkedRecordsSummary, subject = "This user") {
+  const parts: string[] = [];
+  if (linked.classroomAssignmentCount > 0) {
+    parts.push(`still tagged to ${linked.classroomAssignmentCount} classroom/class record(s)`);
+  }
+  if (linked.activityRecordCount > 0) {
+    parts.push(`has ${linked.activityRecordCount} activity record(s) such as coins, progress, attempts, and saved lessons`);
+  }
+  if (linked.ownedRecordCount > 0) {
+    parts.push(`owns ${linked.ownedRecordCount} classroom/content resource record(s)`);
+  }
+  return {
+    requiresConfirm: true,
+    hasClassroomAssignments: linked.classroomAssignmentCount > 0,
+    classroomAssignmentCount: linked.classroomAssignmentCount,
+    classroomMembershipCount: linked.classroomMembershipCount,
+    classRosterCount: linked.classRosterCount,
+    activityRecordCount: linked.activityRecordCount,
+    ownedRecordCount: linked.ownedRecordCount,
+    classroomRecords: linked.classroomCounts,
+    activityRecords: linked.activityCounts,
+    ownedRecords: linked.ownedCounts,
+    error: `${subject} is ${parts.join(" and ") || `still linked to ${linked.total} record(s) in other tables`}.`,
+    totalLinked: linked.total,
+    linkedRecords: linked.counts,
+  };
 }
 
 /**
@@ -461,10 +532,90 @@ export async function recordAccountDeletions(
   }
 }
 
+function countSnapshotDependents(snapshot: unknown): number {
+  if (!snapshot || typeof snapshot !== "object") return 0;
+  const snap = snapshot as UserDeletionSnapshot;
+  if (snap.dependents) {
+    return Object.values(snap.dependents).reduce(
+      (sum, rows) => sum + (Array.isArray(rows) ? rows.length : 0),
+      0,
+    );
+  }
+  return typeof snap.dependentCount === "number" ? snap.dependentCount : 0;
+}
+
+/**
+ * Captures each account plus all of its classroom/activity/owned records, deletes the live
+ * accounts (cascading live dependencies), and stores the snapshots in Deletion Records in
+ * one transaction so nothing is lost if logging fails.
+ */
+export async function moveAccountsToDeletionRecords(
+  userIds: string[],
+  method: "ADMIN" | "SELF_SERVICE" = "ADMIN",
+): Promise<{ deletedCount: number; snapshots: UserDeletionSnapshot[] }> {
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return { deletedCount: 0, snapshots: [] };
+
+  await ensureDeletionLogRoleColumn();
+  const users = await prisma.user.findMany({
+    where: { id: { in: uniqueIds } },
+    select: USER_SNAPSHOT_SELECT,
+  });
+  const captured: Array<{
+    userId: string;
+    email: string;
+    role: string;
+    snapshot: UserDeletionSnapshot;
+  }> = [];
+  for (const user of users) {
+    const snapshot = (await captureUserDeletionSnapshot(user.id)) ?? pickUserDeletionSnapshot(user);
+    captured.push({ userId: user.id, email: user.email, role: user.role, snapshot });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    if (captured.length > 0) {
+      await tx.user.deleteMany({ where: { id: { in: captured.map((entry) => entry.userId) } } });
+    }
+    for (const entry of captured) {
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "AccountDeletionLog" ("id", "email", "role", "method", "snapshot", "deletedAt") VALUES ($1, $2, $3, $4, $5::jsonb, NOW())`,
+        crypto.randomUUID(),
+        entry.email,
+        entry.role,
+        method,
+        JSON.stringify(entry.snapshot),
+      );
+    }
+  }, { timeout: 60000 });
+
+  return { deletedCount: captured.length, snapshots: captured.map((entry) => entry.snapshot) };
+}
+
+/**
+ * Permanently removes Deletion Records along with every saved dependency snapshot they hold.
+ */
+export async function deleteAccountDeletionLogs(
+  ids: string[],
+): Promise<{ deleted: number; deletedDependents: number }> {
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  if (uniqueIds.length === 0) return { deleted: 0, deletedDependents: 0 };
+  const rows = await prisma.accountDeletionLog.findMany({
+    where: { id: { in: uniqueIds } },
+    select: { id: true, snapshot: true },
+  });
+  const deletedDependents = rows.reduce((sum, row) => sum + countSnapshotDependents(row.snapshot), 0);
+  const result = await prisma.accountDeletionLog.deleteMany({
+    where: { id: { in: rows.map((row) => row.id) } },
+  });
+  return { deleted: result.count, deletedDependents };
+}
+
 export async function listAccountDeletionLogs(): Promise<
   Array<{
     id: string;
     email: string | null;
+    name: string | null;
+    studentId: string | null;
     role: string | null;
     method: string;
     deletedAt: Date;
@@ -477,6 +628,8 @@ export async function listAccountDeletionLogs(): Promise<
     Array<{
       id: string;
       email: string | null;
+      name: string | null;
+      studentId: string | null;
       role: string | null;
       method: string;
       deletedAt: Date;
@@ -484,9 +637,14 @@ export async function listAccountDeletionLogs(): Promise<
       dependentCount: number | null;
     }>
   >(
-    `SELECT "id", "email", "role", "method", "deletedAt", ("snapshot" IS NOT NULL) AS "hasSnapshot", COALESCE(("snapshot"->>'dependentCount')::int, 0) AS "dependentCount" FROM "AccountDeletionLog" ORDER BY "deletedAt" DESC`,
+    `SELECT "id", "email", "role", "method", "deletedAt", ("snapshot" IS NOT NULL) AS "hasSnapshot", COALESCE(("snapshot"->>'dependentCount')::int, 0) AS "dependentCount", NULLIF(TRIM("snapshot"->>'name'), '') AS "name", NULLIF(TRIM("snapshot"->>'studentId'), '') AS "studentId" FROM "AccountDeletionLog" ORDER BY "deletedAt" DESC`,
   );
-  return rows.map((r) => ({ ...r, dependentCount: Number(r.dependentCount ?? 0) }));
+  return rows.map((r) => ({
+    ...r,
+    name: typeof r.name === "string" ? r.name : null,
+    studentId: typeof r.studentId === "string" ? r.studentId : null,
+    dependentCount: Number(r.dependentCount ?? 0),
+  }));
 }
 
 const VALID_ROLES = new Set(["STUDENT", "TUTOR", "ADMIN"]);

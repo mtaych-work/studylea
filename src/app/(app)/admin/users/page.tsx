@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Show classroom-assignment and activity dependency breakdowns when deleting students, allowed confirmed deletion of classroom-tagged students, and clarified that deleting Deletion Records permanently removes saved dependencies together.
 // - 2026-12-17: Disable admin deletion of student accounts that still belong to any classroom and show their classroom association count.
 "use client";
 
@@ -17,8 +18,9 @@ type UserRow = {
   termsAcceptedAt: string | null;
   privacyAcceptedAt: string | null;
   isCurrentUser: boolean;
-  /** Number of classrooms (any status) this account belongs to; used to guard student deletion. */
+  /** Classroom memberships (any status) and class roster assignments; deleting students prompts before moving these to Deletion Records. */
   classroomCount?: number;
+  classRosterCount?: number;
   newPassword?: string;
 };
 
@@ -137,7 +139,7 @@ export default function UserManagementPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update account");
-      setUsers((current) => current.map((item) => item.id === user.id ? { ...data.user, classroomCount: item.classroomCount, isCurrentUser: item.isCurrentUser, newPassword: "" } : item));
+      setUsers((current) => current.map((item) => item.id === user.id ? { ...data.user, classroomCount: item.classroomCount, classRosterCount: item.classRosterCount, isCurrentUser: item.isCurrentUser, newPassword: "" } : item));
       setMessage({ text: `Saved changes for ${data.user.email}.`, error: false });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Could not update account", error: true });
@@ -147,8 +149,9 @@ export default function UserManagementPage() {
   }
 
   /**
-   * Deletes a user account via the admin API. Students still linked to any classroom
-   * are blocked by the API (and the Delete button is disabled in the UI).
+   * Deletes a user account via the admin API. Students still assigned to a classroom
+   * or holding activity records prompt the admin; proceeding moves all linked records
+   * into Deletion Records alongside the account.
    */
   async function deleteUser(user: UserRow) {
     if (user.isCurrentUser) {
@@ -163,11 +166,17 @@ export default function UserManagementPage() {
       let data = await response.json();
 
       if (response.status === 409 && data.requiresConfirm) {
-        const details = Object.entries((data.linkedRecords ?? {}) as Record<string, number>)
+        const classroomCount = Number(data.classroomAssignmentCount ?? 0);
+        const activityCount = Number(data.activityRecordCount ?? 0);
+        const ownedCount = Number(data.ownedRecordCount ?? 0);
+        const linkedDetails = Object.entries((data.linkedRecords ?? {}) as Record<string, number>)
           .map(([k, v]) => `• ${k}: ${v}`)
           .join("\n");
+        const classroomLine = classroomCount > 0
+          ? `${user.email} is still tagged to classrooms (${classroomCount} classroom/class record(s)).${activityCount > 0 ? ` It also has ${activityCount} activity record(s) such as coins, progress, attempts, and saved lessons.` : ""}`
+          : `${user.email} still has ${activityCount + ownedCount} linked record(s) such as progress, coins, attempts, saved lessons${ownedCount > 0 ? ", or owned classroom/content resources" : ""}.`;
         const ok = window.confirm(
-          `${user.email} is still linked to ${data.totalLinked} record(s) in other tables:\n\n${details}\n\nDo you really want to delete this user? All related records will be saved in Deletion Records and restored if you restore the user later.`,
+          `${classroomLine}\n\n${linkedDetails}\n\nDo you really want to delete this user? All of these classroom memberships and activity records will be moved to Deletion Records with the account, and remain restorable until the deletion record is permanently deleted.`,
         );
         if (!ok) return;
         response = await fetch(`/api/admin/users/${user.id}?force=true`, { method: "DELETE" });
@@ -176,7 +185,7 @@ export default function UserManagementPage() {
 
       if (!response.ok) throw new Error(data.error || "Could not delete account");
       setUsers((current) => current.filter((item) => item.id !== user.id));
-      setMessage({ text: `Moved ${user.email} (and related records) to Deletion Records.`, error: false });
+      setMessage({ text: `Moved ${user.email} and its linked classroom/activity records to Deletion Records.`, error: false });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Could not delete account", error: true });
     } finally {
@@ -249,14 +258,32 @@ export default function UserManagementPage() {
       let data = await response.json();
 
       if (response.status === 409 && data.requiresConfirm) {
-        const affected = (data.affectedUsers ?? []) as Array<{ email: string; totalLinked: number }>;
+        const affected = (data.affectedUsers ?? []) as Array<{
+          email: string;
+          totalLinked: number;
+          classroomAssignmentCount?: number;
+          activityRecordCount?: number;
+          ownedRecordCount?: number;
+        }>;
+        const classroomUsers = affected.filter((u) => (u.classroomAssignmentCount ?? 0) > 0);
         const summary = affected
           .slice(0, 8)
-          .map((u) => `• ${u.email} (${u.totalLinked} linked record${u.totalLinked === 1 ? "" : "s"})`)
+          .map((u) => {
+            const parts: string[] = [];
+            if ((u.classroomAssignmentCount ?? 0) > 0) {
+              parts.push(`${u.classroomAssignmentCount} classroom/class tag${u.classroomAssignmentCount === 1 ? "" : "s"}`);
+            }
+            const activityTotal = (u.activityRecordCount ?? 0) + (u.ownedRecordCount ?? 0);
+            if (activityTotal > 0) parts.push(`${activityTotal} activity/record${activityTotal === 1 ? "" : "s"}`);
+            return `• ${u.email} (${parts.join(", ") || `${u.totalLinked} linked record${u.totalLinked === 1 ? "" : "s"}`})`;
+          })
           .join("\n");
         const more = affected.length > 8 ? `\n...and ${affected.length - 8} more user(s).` : "";
+        const classroomLine = classroomUsers.length > 0
+          ? `${classroomUsers.length} selected user(s) still have records tagged to classrooms (classroom memberships or class rosters).\n\n`
+          : "";
         const ok = window.confirm(
-          `${affected.length} selected user(s) are still linked to other tables:\n\n${summary}${more}\n\nDo you really want to delete them? All related records will be saved in Deletion Records so they can be restored later.`,
+          `${classroomLine}${affected.length} selected user(s) still have linked records:\n\n${summary}${more}\n\nDo you really want to delete them? All classroom memberships and activity records (coins, progress, attempts, saved lessons, etc.) will be moved to Deletion Records with the accounts, and remain restorable until the deletion records are permanently deleted.`,
         );
         if (!ok) return;
         response = await fetch("/api/admin/users/bulk", {
@@ -268,7 +295,7 @@ export default function UserManagementPage() {
       }
 
       if (!response.ok) throw new Error(data.error || "Could not delete selected accounts");
-      setMessage({ text: `Moved ${data.deletedCount} account(s) (and related records) to Deletion Records.`, error: false });
+      setMessage({ text: `Moved ${data.deletedCount} account(s) and their linked classroom/activity records to Deletion Records.`, error: false });
       setSelectedIds([]);
       await loadUsers();
     } catch (error) {
@@ -398,9 +425,9 @@ export default function UserManagementPage() {
 
         {message && <p className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium ${message.error ? "bg-red-50 text-red-700 dark:bg-red-300/10 dark:text-red-200" : "bg-emerald-200 text-emerald-900 dark:bg-emerald-300/10 dark:text-emerald-200"}`} role="status" aria-live="polite">{message.text}</p>}
         {loading ? <p className="rounded-2xl bg-amber-200 p-8 text-center text-gray-700 dark:bg-slate-800 dark:text-slate-400">Loading accounts…</p> : filteredUsers.length === 0 ? <p className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">No matching accounts found.</p> : <div className="space-y-3">{filteredUsers.map((user) => <article key={user.id} className={`rounded-2xl border p-4 shadow-sm transition sm:p-5 ${selectedIds.includes(user.id) ? "border-teal-600 bg-teal-100 dark:border-teal-400/50 dark:bg-slate-800/95" : "border-teal-400 bg-teal-200 dark:border-white/10 dark:bg-slate-800"}`}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">{!user.isCurrentUser && <input type="checkbox" checked={selectedIds.includes(user.id)} onChange={() => toggleSelectUser(user.id)} aria-label={`Select ${user.email}`} className="h-4 w-4 rounded border-gray-300 text-teal-700 focus:ring-teal-500" />}<span className={`flex h-8 w-8 items-center justify-center rounded-xl ${user.role === "ADMIN" ? "bg-amber-200 text-amber-700 dark:bg-amber-300/15 dark:text-amber-200" : "bg-teal-200 text-teal-700 dark:bg-teal-300/15 dark:text-teal-200"}`}>{user.role === "ADMIN" ? <ShieldCheck className="h-4 w-4" /> : <Users className="h-4 w-4" />}</span>{user.isCurrentUser ? "You" : user.role === "ADMIN" ? "Administrator" : user.role === "TUTOR" ? "Tutor" : "Student"}<span className="font-normal text-gray-600">· Joined {new Date(user.createdAt).toLocaleDateString()}</span><span className="rounded-full bg-violet-200 px-2.5 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{user.trialEndsAt ? `Access ends ${new Date(user.trialEndsAt).toLocaleDateString()}` : "Unlimited access"}</span>{user.role === "STUDENT" && (user.classroomCount ?? 0) > 0 && <span className="rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-900 dark:bg-amber-300/15 dark:text-amber-200">In {user.classroomCount} {user.classroomCount === 1 ? "classroom" : "classrooms"} · remove before deleting</span>}<span className="text-sm font-normal text-gray-700 dark:text-slate-400">Terms: {user.termsAcceptedAt ? new Date(user.termsAcceptedAt).toLocaleString() : "not recorded"} · Privacy: {user.privacyAcceptedAt ? new Date(user.privacyAcceptedAt).toLocaleString() : "not recorded"}</span></div>{user.isCurrentUser && <span className="rounded-full bg-teal-200 px-2.5 py-1 text-sm font-bold text-teal-900 dark:bg-teal-300/10 dark:text-teal-200">Current account</span>}</div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">{!user.isCurrentUser && <input type="checkbox" checked={selectedIds.includes(user.id)} onChange={() => toggleSelectUser(user.id)} aria-label={`Select ${user.email}`} className="h-4 w-4 rounded border-gray-300 text-teal-700 focus:ring-teal-500" />}<span className={`flex h-8 w-8 items-center justify-center rounded-xl ${user.role === "ADMIN" ? "bg-amber-200 text-amber-700 dark:bg-amber-300/15 dark:text-amber-200" : "bg-teal-200 text-teal-700 dark:bg-teal-300/15 dark:text-teal-200"}`}>{user.role === "ADMIN" ? <ShieldCheck className="h-4 w-4" /> : <Users className="h-4 w-4" />}</span>{user.isCurrentUser ? "You" : user.role === "ADMIN" ? "Administrator" : user.role === "TUTOR" ? "Tutor" : "Student"}<span className="font-normal text-gray-600">· Joined {new Date(user.createdAt).toLocaleDateString()}</span><span className="rounded-full bg-violet-200 px-2.5 py-1 text-sm font-bold text-violet-900 dark:bg-violet-300/10 dark:text-violet-200">{user.trialEndsAt ? `Access ends ${new Date(user.trialEndsAt).toLocaleDateString()}` : "Unlimited access"}</span>{user.role === "STUDENT" && ((user.classroomCount ?? 0) > 0 || (user.classRosterCount ?? 0) > 0) && <span className="rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-900 dark:bg-amber-300/15 dark:text-amber-200">{[user.classroomCount ? `In ${user.classroomCount} ${user.classroomCount === 1 ? "classroom" : "classrooms"}` : "", user.classRosterCount ? `${user.classRosterCount} ${user.classRosterCount === 1 ? "class roster" : "class rosters"}` : ""].filter(Boolean).join(" · ")} · moved to Deletion Records on delete</span>}<span className="text-sm font-normal text-gray-700 dark:text-slate-400">Terms: {user.termsAcceptedAt ? new Date(user.termsAcceptedAt).toLocaleString() : "not recorded"} · Privacy: {user.privacyAcceptedAt ? new Date(user.privacyAcceptedAt).toLocaleString() : "not recorded"}</span></div>{user.isCurrentUser && <span className="rounded-full bg-teal-200 px-2.5 py-1 text-sm font-bold text-teal-900 dark:bg-teal-300/10 dark:text-teal-200">Current account</span>}</div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"><label className="text-sm font-bold text-gray-700 dark:text-slate-400">Name<input value={user.name ?? ""} onChange={(event) => updateDraft(user.id, { name: event.target.value })} className={`${fieldClass} mt-1.5 font-normal`} /></label><label className="text-sm font-bold text-gray-700 dark:text-slate-400">Email<input type="email" value={user.email} onChange={(event) => updateDraft(user.id, { email: event.target.value })} className={`${fieldClass} mt-1.5 font-normal`} /></label><label className="text-sm font-bold text-gray-700 dark:text-slate-400">Role<select value={user.role} disabled={user.isCurrentUser} onChange={(event) => updateDraft(user.id, { role: event.target.value as "STUDENT" | "TUTOR" | "ADMIN" })} className={`${fieldClass} mt-1.5 font-normal disabled:opacity-60`}><option value="STUDENT">Student</option><option value="TUTOR">Tutor</option><option value="ADMIN">Admin</option></select></label><label className="text-sm font-bold text-gray-700 dark:text-slate-400">Access expires<input type="date" value={dateInput(user.trialEndsAt)} onChange={(event) => updateDraft(user.id, { trialEndsAt: event.target.value ? new Date(`${event.target.value}T23:59:59`).toISOString() : null })} className={`${fieldClass} mt-1.5 font-normal`} /><span className="mt-1 block font-normal">Leave blank for unlimited</span></label><label className="text-sm font-bold text-gray-700 dark:text-slate-400"><span className="inline-flex items-center gap-1"><KeyRound className="h-3 w-3" />New password</span><input type="password" minLength={6} value={user.newPassword ?? ""} onChange={(event) => updateDraft(user.id, { newPassword: event.target.value })} placeholder="Leave empty to keep" className={`${fieldClass} mt-1.5 font-normal`} /></label></div>
-          <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => saveUser(user)} disabled={savingId === user.id} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"><Save className="h-4 w-4" />{savingId === user.id ? "Saving…" : "Save changes"}</button>{!user.isCurrentUser && <button type="button" onClick={() => deleteUser(user)} disabled={savingId === user.id || (user.role === "STUDENT" && (user.classroomCount ?? 0) > 0)} title={user.role === "STUDENT" && (user.classroomCount ?? 0) > 0 ? "Remove this student from all classrooms before deleting their account" : undefined} className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-300/20 dark:text-red-300 dark:hover:bg-red-300/10"><Trash2 className="h-4 w-4" />Delete</button>}</div>
+          <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => saveUser(user)} disabled={savingId === user.id} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"><Save className="h-4 w-4" />{savingId === user.id ? "Saving…" : "Save changes"}</button>{!user.isCurrentUser && <button type="button" onClick={() => deleteUser(user)} disabled={savingId === user.id} className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-300/20 dark:text-red-300 dark:hover:bg-red-300/10"><Trash2 className="h-4 w-4" />Delete</button>}</div>
         </article>)}</div>}
       </div>
     </main>

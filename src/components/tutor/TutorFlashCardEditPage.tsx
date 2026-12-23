@@ -1,12 +1,27 @@
+// Change history
+// - 2026-12-23: Right-aligned the Preview and Delete flash card header actions on desktop to match the other editor headers.
+// - 2026-12-23: Added a Preview action that opens the current unsaved flash card draft in the full-page student preview route.
+// - 2026-12-23: Added tutor configuration for number of cards flashed per run (1 to all) and a 1-60 minute time limit for the entire student run.
+// - 2026-12-23: Moved cards-per-run and time-limit inputs into Flash Card Details and removed the all-available-cards checkbox in favor of a direct 1-to-all numeric limit.
+// - 2026-12-23: Made cards per run optional (blank = randomly pick all assigned cards from the assigned topics and question banks).
+// - 2026-12-23: Removed the cards-per-run field from the edit form; student runs always use all assigned cards randomly.
 "use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, Save, Trash2 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
 import type { FlashCardBankInput, FlashCardClassroomInput } from "@/components/tutor/FlashCardsTab";
+import {
+  FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES,
+  FLASH_CARD_TIME_LIMIT_MAX_MINUTES,
+  FLASH_CARD_TIME_LIMIT_MIN_MINUTES,
+  normalizeFlashCardTimeLimitMinutes,
+} from "@/lib/flashcard-config";
+import { saveFlashCardPreviewDraft } from "@/lib/flashcard-preview";
+import type { QuizQuestion } from "@/lib/quiz-types";
 
 type AssignmentDraft = {
   selected: boolean;
@@ -27,6 +42,7 @@ type InitialFlashCardDeck = {
   description: string;
   status: "PUBLISHED" | "DRAFT";
   topics: string[];
+  timeLimitMinutes: number;
   questionBankIds: string[];
   classroomAssignments: Record<string, InitialFlashCardAssignment>;
 };
@@ -52,6 +68,9 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
   const [status, setStatus] = useState<"PUBLISHED" | "DRAFT">(initialDeck.status);
   const [questionBankIds, setQuestionBankIds] = useState<string[]>(initialDeck.questionBankIds);
   const [topics, setTopics] = useState<string[]>(initialDeck.topics);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState(
+    String(initialDeck.timeLimitMinutes || FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES),
+  );
 
   const [assignments, setAssignments] = useState<Record<string, AssignmentDraft>>(() => {
     const map: Record<string, AssignmentDraft> = {};
@@ -86,6 +105,45 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
     return Array.from(topicCounts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [banks, questionBankIds]);
 
+  const previewQuestions = useMemo(() => {
+    const selectedBanks = banks.filter((bank) => questionBankIds.includes(bank.id));
+    const allowedSet = new Set(
+      topics.map((topic) => topic.trim().toLowerCase()).filter(Boolean),
+    );
+    const seen = new Set<string>();
+    const pool: QuizQuestion[] = [];
+    for (const bank of selectedBanks) {
+      for (const question of bank.questions) {
+        if (question.isActive === false) continue;
+        if (seen.has(question.id)) continue;
+        if (
+          allowedSet.size > 0 &&
+          !allowedSet.has((question.topic.trim() || "General").toLowerCase())
+        ) {
+          continue;
+        }
+        seen.add(question.id);
+        pool.push(question);
+      }
+    }
+    return pool;
+  }, [banks, questionBankIds, topics]);
+
+  function previewDeck() {
+    if (previewQuestions.length === 0) return;
+    const parsedTimeLimit = timeLimitMinutes.trim()
+      ? normalizeFlashCardTimeLimitMinutes(Number(timeLimitMinutes))
+      : FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES;
+    saveFlashCardPreviewDraft(initialDeck.id, {
+      title: title.trim() || initialDeck.title,
+      description: description.trim() || null,
+      allowedTopics: topics.map((topic) => topic.trim()).filter(Boolean),
+      timeLimitMinutes: parsedTimeLimit,
+      questions: previewQuestions,
+    });
+    router.push(`/tutor/flashcards/${initialDeck.id}/preview?draft=1&from=edit`);
+  }
+
   async function saveDeck(event: React.FormEvent) {
     event.preventDefault();
     if (!title.trim()) {
@@ -94,6 +152,17 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
     }
     if (questionBankIds.length === 0) {
       setError("Select at least one question bank.");
+      return;
+    }
+    const parsedTimeLimit = Number(timeLimitMinutes);
+    if (
+      !Number.isInteger(parsedTimeLimit) ||
+      parsedTimeLimit < FLASH_CARD_TIME_LIMIT_MIN_MINUTES ||
+      parsedTimeLimit > FLASH_CARD_TIME_LIMIT_MAX_MINUTES
+    ) {
+      setError(
+        `Time limit must be a whole number from ${FLASH_CARD_TIME_LIMIT_MIN_MINUTES} to ${FLASH_CARD_TIME_LIMIT_MAX_MINUTES} minutes.`,
+      );
       return;
     }
     setBusy(true);
@@ -115,8 +184,10 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
           title: title.trim(),
           description: description.trim(),
           status,
-          questionBankIds,
           topics,
+          cardsPerRun: null,
+          timeLimitMinutes: parsedTimeLimit,
+          questionBankIds,
           classroomAssignments,
         }),
       });
@@ -160,8 +231,8 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <section className="rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-cyan-100 p-6 dark:border-teal-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">
                 Flash Card Management
               </p>
@@ -169,17 +240,27 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
                 Edit &ldquo;{title}&rdquo;
               </h1>
               <p className="mt-1 text-sm text-gray-700 dark:text-slate-300">
-                Configure flash card title, linked question banks, allowed topics, active date ranges, and classroom assignments.
+                Configure flash card title, linked question banks, allowed topics, student run settings, active date ranges, and classroom assignments.
               </p>
             </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void deleteDeck()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:bg-slate-800 dark:text-red-300"
-            >
-              <Trash2 className="h-4 w-4" /> Delete flash card
-            </button>
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+              <button
+                type="button"
+                disabled={busy || previewQuestions.length === 0}
+                onClick={previewDeck}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Eye className="h-4 w-4" /> Preview
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void deleteDeck()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:bg-slate-800 dark:text-red-300"
+              >
+                <Trash2 className="h-4 w-4" /> Delete flash card
+              </button>
+            </div>
           </div>
         </section>
 
@@ -228,6 +309,23 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
                   placeholder="Short note shown to students"
                   className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
                 />
+              </label>
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+                Time limit (minutes)
+                <input
+                  type="number"
+                  required
+                  min={FLASH_CARD_TIME_LIMIT_MIN_MINUTES}
+                  max={FLASH_CARD_TIME_LIMIT_MAX_MINUTES}
+                  step={1}
+                  value={timeLimitMinutes}
+                  onChange={(e) => setTimeLimitMinutes(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
+                <span className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {FLASH_CARD_TIME_LIMIT_MIN_MINUTES} to {FLASH_CARD_TIME_LIMIT_MAX_MINUTES} minutes for the
+                  entire run. The session ends automatically when time runs out.
+                </span>
               </label>
             </div>
           </section>

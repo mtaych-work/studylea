@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-23: Passed tutor-configured cards-per-run and run time-limit settings into the flash card edit form.
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -74,6 +76,7 @@ export default async function TutorFlashCardEditRoute({
         description: deck.description ?? "",
         status: deck.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
         topics,
+        timeLimitMinutes: deck.timeLimitMinutes,
         questionBankIds: deck.questionBanks.map((b) => b.questionBankId),
         classroomAssignments: assignmentsMap,
       }}

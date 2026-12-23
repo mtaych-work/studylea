@@ -1,11 +1,17 @@
+// Change history
+// - 2026-12-23: Added full-page tutor preview mode that starts immediately, uses all cards randomly, and skips attempt/coin recording and time-limit expiry.
+// - 2026-12-23: Applied tutor-configured cards per run and added a countdown time limit that auto-ends the entire flash card run when time expires.
+// - 2026-12-23: Removed student topic/shuffle controls so every run randomly picks cards from the tutor-assigned topics and question banks, including on restart.
+// - 2026-12-23: Removed the cards-per-run setting from student play; every run uses all assigned cards in random order within the tutor's time limit.
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Clock,
   Coins,
   Layers,
   Play,
@@ -29,18 +35,25 @@ import QuestionPromptText from "@/components/QuestionPromptText";
 import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { getMatchPairStyle } from "@/lib/matching-styles";
+import { normalizeFlashCardTimeLimitMinutes } from "@/lib/flashcard-config";
 
 export type FlashCardDeckOption = {
   id: string;
   title: string;
   description?: string;
   allowedTopics?: string[];
+  cardsPerRun?: number | null;
+  timeLimitMinutes?: number;
   questions: QuizQuestion[];
 };
 
 type Props = {
   decks: FlashCardDeckOption[];
   classroomId?: string;
+  previewMode?: boolean;
+  initialOpen?: boolean;
+  backHref?: string;
+  backLabel?: string;
 };
 
 type SessionPhase = "setup" | "active" | "summary";
@@ -61,12 +74,26 @@ function shuffleCards<T>(items: T[]): T[] {
   return arr;
 }
 
-export default function FlashCardPlayer({ decks, classroomId }: Props) {
+function formatCountdown(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+export default function FlashCardPlayer({
+  decks,
+  classroomId,
+  previewMode = false,
+  initialOpen = false,
+  backHref,
+  backLabel,
+}: Props) {
   const [phase, setPhase] = useState<SessionPhase>("setup");
+  const previewStartedRef = useRef(false);
   const [selectedDeckId, setSelectedDeckId] = useState<string>(decks[0]?.id ?? "");
-  const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
-  const [shuffleEnabled, setShuffleEnabled] = useState(true);
-  const [cardLimit, setCardLimit] = useState<string>("ALL");
+  const [sessionDeadline, setSessionDeadline] = useState<number | null>(null);
+  const [timeRemainingSeconds, setTimeRemainingSeconds] = useState<number | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
 
   const [deck, setDeck] = useState<QuizQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -91,6 +118,10 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
     [decks, selectedDeckId],
   );
 
+  const deckTimeLimitMinutes = normalizeFlashCardTimeLimitMinutes(
+    selectedDeck?.timeLimitMinutes,
+  );
+
   const poolForSelectedDeck = useMemo(() => {
     if (!selectedDeck) return [];
     const allowed = selectedDeck.allowedTopics ?? [];
@@ -106,44 +137,74 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
     return Array.from(topics).sort((a, b) => a.localeCompare(b));
   }, [poolForSelectedDeck]);
 
-  const matchingPool = useMemo(() => {
-    if (selectedTopic === "ALL") return poolForSelectedDeck;
-    return poolForSelectedDeck.filter(
-      (q) => (q.topic.trim() || "General").toLowerCase() === selectedTopic.toLowerCase(),
-    );
-  }, [poolForSelectedDeck, selectedTopic]);
-
-  function resetCardState() {
+  const resetCardState = useCallback(() => {
     setIsFlipped(false);
     setAnswer(undefined);
     setSelectedLeft(null);
     setFeedback(null);
     setInputError("");
     setCoinFeedback(null);
-  }
+  }, []);
 
-  function startSession(overrideDeck?: QuizQuestion[]) {
-    let cards = overrideDeck
-      ? [...overrideDeck]
-      : matchingPool.map((q) => shuffleQuestionOptions(q));
-    if (shuffleEnabled) cards = shuffleCards(cards);
-    if (!overrideDeck && cardLimit !== "ALL") {
-      const n = Math.max(1, Number(cardLimit) || cards.length);
-      cards = cards.slice(0, n);
-    }
+  useEffect(() => {
+    if (phase !== "active" || sessionDeadline === null) return;
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((sessionDeadline - Date.now()) / 1000),
+      );
+      setTimeRemainingSeconds(remaining);
+      if (remaining <= 0) {
+        setPhase("summary");
+        setSessionDeadline(null);
+        setTimedOut(true);
+        resetCardState();
+      }
+    };
+    tick();
+    const interval = window.setInterval(tick, 250);
+    return () => window.clearInterval(interval);
+  }, [phase, sessionDeadline, resetCardState]);
+
+  function startSession() {
+    const randomPool = poolForSelectedDeck.map((q) => shuffleQuestionOptions(q));
+    const cards = shuffleCards(randomPool);
     if (cards.length === 0) return;
+    const limitSeconds = deckTimeLimitMinutes * 60;
     setDeck(cards);
     setCurrentIndex(0);
     setStats({ correct: 0, incorrect: 0, skipped: 0 });
     setSessionCoins(0);
+    setTimedOut(false);
+    if (previewMode) {
+      setSessionDeadline(null);
+      setTimeRemainingSeconds(null);
+    } else {
+      setSessionDeadline(Date.now() + limitSeconds * 1000);
+      setTimeRemainingSeconds(limitSeconds);
+    }
     resetCardState();
     setPhase("active");
   }
 
+  useEffect(() => {
+    if (!previewMode || !initialOpen || previewStartedRef.current) return;
+    if (poolForSelectedDeck.length === 0) return;
+    previewStartedRef.current = true;
+    startSession();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewMode, initialOpen, poolForSelectedDeck.length]);
+
+  function endSession(timedOutByLimit = false) {
+    setPhase("summary");
+    setSessionDeadline(null);
+    setTimedOut(timedOutByLimit);
+    resetCardState();
+  }
+
   // (s1) End flash cards immediately
   function handleEndSession() {
-    setPhase("summary");
-    resetCardState();
+    endSession(false);
   }
 
   // (s2) Submit answer and flip card to show correctness + correct answer if wrong
@@ -170,7 +231,7 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
     }));
     setIsFlipped(true);
 
-    if (classroomId && selectedDeck?.id) {
+    if (!previewMode && classroomId && selectedDeck?.id) {
       fetch("/api/student/flashcards/attempt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -205,8 +266,7 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
     }
     const nextIdx = currentIndex + 1;
     if (nextIdx >= deck.length) {
-      setPhase("summary");
-      resetCardState();
+      endSession(false);
       return;
     }
     setCurrentIndex(nextIdx);
@@ -234,7 +294,7 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
           </p>
           <h2 className="mt-1 text-2xl font-black text-navy dark:text-white">Start a Flash Card Session</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Choose a flash card deck configured by your tutor. For each card, enter your answer to flip and check, skip to the next card, or end the session anytime.
+            Choose a flash card deck configured by your tutor. Each run randomly picks all cards from the assigned topics and question banks within your tutor&apos;s time limit. You can end the session anytime.
           </p>
         </div>
 
@@ -243,10 +303,7 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
             Flash Card Deck
             <select
               value={selectedDeck?.id ?? ""}
-              onChange={(e) => {
-                setSelectedDeckId(e.target.value);
-                setSelectedTopic("ALL");
-              }}
+              onChange={(e) => setSelectedDeckId(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
             >
               {decks.map((d) => (
@@ -264,55 +321,38 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-              Topic
-              <select
-                value={selectedTopic}
-                onChange={(e) => setSelectedTopic(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              >
-                <option value="ALL">All topics ({poolForSelectedDeck.length})</option>
-                {availableTopics.map((topic) => (
-                  <option key={topic} value={topic}>
-                    {topic}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
-              Number of Cards
-              <select
-                value={cardLimit}
-                onChange={(e) => setCardLimit(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              >
-                <option value="ALL">All matching ({matchingPool.length})</option>
-                <option value="5">5 cards</option>
-                <option value="10">10 cards</option>
-                <option value="20">20 cards</option>
-              </select>
-            </label>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Run time limit
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-100">
+                <Clock className="h-4 w-4" /> {deckTimeLimitMinutes} {deckTimeLimitMinutes === 1 ? "minute" : "minutes"}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                The run ends automatically when time expires.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Random selection
+              </p>
+              <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Each run randomly picks all {poolForSelectedDeck.length} assigned{" "}
+                {poolForSelectedDeck.length === 1 ? "card" : "cards"} across {availableTopics.length}{" "}
+                {availableTopics.length === 1 ? "topic" : "topics"}.
+              </p>
+            </div>
           </div>
-
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <input
-              type="checkbox"
-              checked={shuffleEnabled}
-              onChange={(e) => setShuffleEnabled(e.target.checked)}
-              className="h-4 w-4 rounded accent-teal-700"
-            />
-            Shuffle card order
-          </label>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {matchingPool.length} {matchingPool.length === 1 ? "card" : "cards"} available
+            {poolForSelectedDeck.length} {poolForSelectedDeck.length === 1 ? "card" : "cards"} assigned
+            {" · "}random order each run
           </span>
           <button
             type="button"
-            disabled={matchingPool.length === 0}
+            disabled={poolForSelectedDeck.length === 0}
             onClick={() => startSession()}
             className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-300 dark:text-slate-950"
           >
@@ -330,13 +370,17 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
       <section className="mx-auto max-w-xl space-y-6 rounded-3xl border border-teal-300 bg-white p-6 text-center shadow-sm dark:border-teal-400/20 dark:bg-slate-800 sm:p-8">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-[.16em] text-teal-700 dark:text-teal-300">
-            Session Complete
+            {previewMode ? "Preview Complete" : timedOut ? "Time Limit Reached" : "Session Complete"}
           </p>
           <h2 className="mt-1 text-3xl font-black text-navy dark:text-white">
             {selectedDeck?.title || "Flash Cards Ended"}
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Here is your summary for this session.
+            {previewMode
+              ? "Preview complete. Results are not saved to student records."
+              : timedOut
+                ? `This run ended automatically after the ${deckTimeLimitMinutes}-minute time limit.`
+                : "Here is your summary for this session."}
           </p>
         </div>
 
@@ -370,23 +414,25 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <button
             type="button"
-            onClick={() => startSession(deck)}
+            onClick={() => startSession()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
           >
             <RotateCcw className="h-4 w-4" /> Restart Same Deck
           </button>
-          <button
-            type="button"
-            onClick={() => setPhase("setup")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950"
-          >
-            <Layers className="h-4 w-4" /> Choose New Deck
-          </button>
+          {!previewMode && (
+            <button
+              type="button"
+              onClick={() => setPhase("setup")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-slate-950"
+            >
+              <Layers className="h-4 w-4" /> Choose New Deck
+            </button>
+          )}
           <Link
-            href={classroomId ? `/classes/${classroomId}` : "/dashboard"}
+            href={previewMode ? (backHref ?? "/tutor/quizzes?section=flashcards") : classroomId ? `/classes/${classroomId}` : "/dashboard"}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200"
           >
-            <ArrowLeft className="h-4 w-4" /> Return to Dashboard
+            <ArrowLeft className="h-4 w-4" /> {previewMode ? (backLabel ?? "Back to Flash Cards") : "Return to Dashboard"}
           </Link>
         </div>
       </section>
@@ -414,6 +460,17 @@ export default function FlashCardPlayer({ decks, classroomId }: Props) {
           <span className="text-navy dark:text-white">
             Card {currentIndex + 1} of {deck.length}
           </span>
+          {timeRemainingSeconds !== null && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 ${
+                timeRemainingSeconds <= 60
+                  ? "bg-red-100 text-red-800 dark:bg-red-400/20 dark:text-red-200"
+                  : "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-100"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" /> {formatCountdown(timeRemainingSeconds)} left
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-emerald-700 dark:text-emerald-300">✓ {stats.correct}</span>

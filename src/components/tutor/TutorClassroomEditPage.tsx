@@ -1,8 +1,10 @@
+// Change history
+// - 2026-12-23: Added a status filter and sortable student columns (name, student ID, email, status) to the classroom students section.
 "use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Ban, CheckCircle2, Save, Search, Trash2, UserCheck, UserPlus, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Ban, CheckCircle2, Save, Search, Trash2, UserCheck, UserPlus, Users, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export type ClassroomMemberRow = {
@@ -47,6 +49,43 @@ type Props = {
   availableClasses: AvailableClassOption[];
 };
 
+type StudentSortField = "name" | "studentId" | "email" | "status";
+type StudentSortDirection = "asc" | "desc";
+
+function StudentSortHeader({
+  label,
+  field,
+  sortField,
+  sortDirection,
+  onSort,
+}: {
+  label: string;
+  field: StudentSortField;
+  sortField: StudentSortField;
+  sortDirection: StudentSortDirection;
+  onSort: (field: StudentSortField) => void;
+}) {
+  const active = sortField === field;
+  const SortIcon = !active ? ArrowUpDown : sortDirection === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
+      className="whitespace-nowrap px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        title={`Sort by ${label.toLowerCase()}`}
+        className={`inline-flex items-center gap-1.5 transition hover:text-teal-700 dark:hover:text-teal-300 ${active ? "text-teal-800 dark:text-teal-300" : ""}`}
+      >
+        {label}
+        <SortIcon className="h-3.5 w-3.5" />
+      </button>
+    </th>
+  );
+}
+
 async function requestJson(url: string, options?: RequestInit) {
   const response = await fetch(url, {
     ...options,
@@ -68,6 +107,9 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
   const [members, setMembers] = useState<ClassroomMemberRow[]>(initialClassroom.members);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "BLOCKED">("ALL");
+  const [sortField, setSortField] = useState<StudentSortField>("name");
+  const [sortDirection, setSortDirection] = useState<StudentSortDirection>("asc");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -138,16 +180,53 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
     [members],
   );
 
+  const hasActiveFilters = Boolean(searchQuery.trim() || statusFilter !== "ALL");
+
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return students;
     return students.filter((m) => {
-      const n = (m.user.name || "").toLowerCase();
-      const sid = (m.user.studentId || "").toLowerCase();
-      const email = m.user.email.toLowerCase();
-      return n.includes(q) || sid.includes(q) || email.includes(q);
+      if (q) {
+        const n = (m.user.name || "").toLowerCase();
+        const sid = (m.user.studentId || "").toLowerCase();
+        const email = m.user.email.toLowerCase();
+        if (!n.includes(q) && !sid.includes(q) && !email.includes(q)) return false;
+      }
+      if (statusFilter !== "ALL" && (m.status || "").toUpperCase() !== statusFilter) return false;
+      return true;
     });
-  }, [students, searchQuery]);
+  }, [students, searchQuery, statusFilter]);
+
+  const sortedStudents = useMemo(() => {
+    const direction = sortDirection === "asc" ? 1 : -1;
+    const valueFor = (member: ClassroomMemberRow) => {
+      if (sortField === "name") return (member.user.name ?? "").toLowerCase();
+      if (sortField === "studentId") return (member.user.studentId ?? "").toLowerCase();
+      if (sortField === "email") return (member.user.email ?? "").toLowerCase();
+      return (member.status ?? "").toLowerCase();
+    };
+    return [...filteredStudents].sort((a, b) => {
+      const aValue = valueFor(a);
+      const bValue = valueFor(b);
+      const aEmpty = aValue.length === 0;
+      const bEmpty = bValue.length === 0;
+      if (aEmpty !== bEmpty) return aEmpty ? 1 : -1;
+      return aValue.localeCompare(bValue, undefined, { numeric: true, sensitivity: "base" }) * direction;
+    });
+  }, [filteredStudents, sortField, sortDirection]);
+
+  function handleSort(field: StudentSortField) {
+    if (sortField === field) {
+      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  }
+
+  function clearStudentFilters() {
+    setSearchQuery("");
+    setStatusFilter("ALL");
+  }
 
   async function saveDetails(event: React.FormEvent) {
     event.preventDefault();
@@ -262,7 +341,7 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
   }
 
   const allFilteredSelected =
-    filteredStudents.length > 0 && filteredStudents.every((s) => selectedIds.includes(s.id));
+    sortedStudents.length > 0 && sortedStudents.every((s) => selectedIds.includes(s.id));
 
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
@@ -395,15 +474,40 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-            <label className="relative flex w-full items-center sm:w-72">
-              <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search student name, ID, or email…"
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative flex w-full items-center sm:w-72">
+                <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search student name, ID, or email…"
+                  aria-label="Search classroom students by name, student ID, or email"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <span className="sr-only">Filter students by status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "BLOCKED")}
+                  aria-label="Filter classroom students by status"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <option value="ALL">All statuses</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="BLOCKED">Blocked</option>
+                </select>
+              </label>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearStudentFilters}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/5"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
 
             {selectedIds.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
@@ -421,11 +525,11 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
             )}
           </div>
 
-          {filteredStudents.length === 0 ? (
+          {sortedStudents.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
               {students.length === 0
                 ? "No students are associated with this classroom yet. Assign a class above to sync students."
-                : "No students match your search."}
+                : "No students match your search or status filter."}
             </p>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
@@ -435,36 +539,55 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
                   checked={allFilteredSelected}
                   onChange={() => {
                     if (allFilteredSelected) {
-                      setSelectedIds((curr) => curr.filter((id) => !filteredStudents.some((s) => s.id === id)));
+                      setSelectedIds((curr) => curr.filter((id) => !sortedStudents.some((s) => s.id === id)));
                     } else {
-                      setSelectedIds(Array.from(new Set([...selectedIds, ...filteredStudents.map((s) => s.id)])));
+                      setSelectedIds(Array.from(new Set([...selectedIds, ...sortedStudents.map((s) => s.id)])));
                     }
                   }}
                   className="h-4 w-4 rounded accent-teal-700"
                 />
-                <span>Select all ({filteredStudents.length})</span>
+                <span>Select all ({sortedStudents.length})</span>
               </div>
-              <ul className="divide-y divide-slate-100 dark:divide-white/10">
-                {filteredStudents.map((member) => {
-                  const isBlocked = member.status === "BLOCKED";
-                  return (
-                    <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(member.id)}
-                          onChange={() =>
-                            setSelectedIds((curr) =>
-                              curr.includes(member.id) ? curr.filter((id) => id !== member.id) : [...curr, member.id],
-                            )
-                          }
-                          className="h-4 w-4 rounded accent-teal-700"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                              {member.user.name || "Unnamed student"}
-                            </p>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] divide-y divide-slate-200 text-left text-sm dark:divide-white/10">
+                  <thead className="bg-slate-50 dark:bg-white/[0.03]">
+                    <tr>
+                      <th scope="col" className="w-10 px-3 py-2.5">
+                        <span className="sr-only">Select</span>
+                      </th>
+                      <StudentSortHeader label="Student Name" field="name" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                      <StudentSortHeader label="Student ID" field="studentId" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                      <StudentSortHeader label="Email" field="email" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                      <StudentSortHeader label="Status" field="status" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                      <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                    {sortedStudents.map((member) => {
+                      const isBlocked = member.status === "BLOCKED";
+                      return (
+                        <tr key={member.id} className={selectedIds.includes(member.id) ? "bg-teal-50/60 dark:bg-teal-300/5" : undefined}>
+                          <td className="px-3 py-3 align-top">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(member.id)}
+                              onChange={() =>
+                                setSelectedIds((curr) =>
+                                  curr.includes(member.id) ? curr.filter((id) => id !== member.id) : [...curr, member.id],
+                                )
+                              }
+                              aria-label={`Select ${member.user.name || member.user.email}`}
+                              className="mt-0.5 h-4 w-4 rounded accent-teal-700"
+                            />
+                          </td>
+                          <td className="px-3 py-3 font-bold text-slate-900 dark:text-white">
+                            {member.user.name || "Unnamed student"}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3 text-slate-700 dark:text-slate-200">
+                            {member.user.studentId || <span className="text-slate-400 dark:text-slate-500">Not set</span>}
+                          </td>
+                          <td className="break-all px-3 py-3 text-slate-700 dark:text-slate-200">{member.user.email}</td>
+                          <td className="whitespace-nowrap px-3 py-3">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                                 isBlocked
@@ -474,40 +597,38 @@ export default function TutorClassroomEditPage({ initialClassroom, availableClas
                             >
                               {isBlocked ? "Blocked" : "Active"}
                             </span>
-                          </div>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                            {member.user.studentId ? `ID: ${member.user.studentId} · ${member.user.email}` : member.user.email}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void toggleBlockStudent(member)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold disabled:opacity-50 ${
-                            isBlocked
-                              ? "border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-300/30 dark:text-emerald-200"
-                              : "border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-300/30 dark:text-amber-200"
-                          }`}
-                        >
-                          {isBlocked ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-                          {isBlocked ? "Unblock" : "Block"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void removeStudent(member)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" /> Remove
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                          </td>
+                          <td className="px-3 py-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void toggleBlockStudent(member)}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold disabled:opacity-50 ${
+                                  isBlocked
+                                    ? "border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-300/30 dark:text-emerald-200"
+                                    : "border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-300/30 dark:text-amber-200"
+                                }`}
+                              >
+                                {isBlocked ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+                                {isBlocked ? "Unblock" : "Block"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void removeStudent(member)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Remove
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </section>

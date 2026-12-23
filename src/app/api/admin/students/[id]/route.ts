@@ -1,11 +1,17 @@
 // Change history
+// - 2026-12-23: Replaced the hard classroom block with a dependency-aware confirmation; proceeding stores the student, classroom memberships, progress, coins, and all other dependencies together in Deletion Records.
 // - 2026-12-17: Created admin API to edit or delete an individual student account; deletion is blocked while any classroom membership remains.
 
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { USER_SNAPSHOT_SELECT, pickUserDeletionSnapshot, recordAccountDeletions } from "@/lib/deletion-logs";
+import {
+  USER_SNAPSHOT_SELECT,
+  buildDeletionDependencyPrompt,
+  getUserLinkedRecordsSummary,
+  moveAccountsToDeletionRecords,
+} from "@/lib/deletion-logs";
 import { studentPlaceholderEmail } from "@/lib/student-csv";
 
 type Context = { params: { id: string } };
@@ -93,9 +99,10 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 }
 
-export async function DELETE(_request: Request, { params }: Context) {
+export async function DELETE(request: Request, { params }: Context) {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const force = new URL(request.url).searchParams.get("force") === "true";
 
   try {
     const student = await prisma.user.findUnique({
@@ -107,22 +114,21 @@ export async function DELETE(_request: Request, { params }: Context) {
       return NextResponse.json({ error: "Only student accounts can be deleted here." }, { status: 400 });
     }
 
-    // Mirror the global rule: a student can only be deleted once removed from
-    // every classroom membership (active or blocked) across all tutors.
-    const classroomCount = await prisma.classMember.count({ where: { userId: student.id } });
-    if (classroomCount > 0) {
-      return NextResponse.json(
-        {
-          error: "This student is still associated with one or more classrooms. Remove them from all classrooms before deleting the account.",
-          classroomCount,
-        },
-        { status: 409 },
-      );
+    const linked = await getUserLinkedRecordsSummary(student.id);
+    if (linked.total > 0 && !force) {
+      return NextResponse.json(buildDeletionDependencyPrompt(linked, "This student"), { status: 409 });
     }
 
-    await prisma.user.delete({ where: { id: student.id } });
-    await recordAccountDeletions([{ email: student.email, role: student.role, method: "ADMIN", snapshot: pickUserDeletionSnapshot(student) }]);
-    return NextResponse.json({ success: true });
+    const moved = await moveAccountsToDeletionRecords([student.id]);
+    if (moved.deletedCount === 0) {
+      return NextResponse.json({ error: "Student not found." }, { status: 404 });
+    }
+    return NextResponse.json({
+      success: true,
+      movedToDeletionLog: true,
+      totalLinked: linked.total,
+      movedRecords: linked.total,
+    });
   } catch (error) {
     console.error("Delete student error:", error);
     return NextResponse.json({ error: "Could not delete the student account." }, { status: 500 });

@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Accepted both classId and classroomIds form/JSON fields so imports and confirmed existing-student assignments use the selected class consistently; existing students remain unassigned until confirmed.
 // - 2026-12-17: Updated admin CSV import to create new students immediately, flag existing student records in the response, and support a follow-up request that assigns flagged existing students to the selected class(es).
 // - 2026-12-17: Created admin CSV import endpoint that creates or updates student accounts and optionally assigns them to selected classrooms.
 
@@ -66,11 +67,16 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "The CSV file must be 2MB or smaller." }, { status: 400 });
       }
       csv = await file.text();
-      classId = (form.get("classId") || "").toString().trim();
+      const formClassId = (form.get("classId") || "").toString().trim();
+      const formClassIds = parseClassIds([
+        form.getAll("classroomIds"),
+        form.getAll("classIds"),
+      ]);
+      classId = formClassId || formClassIds[0] || "";
     } else {
       const body = await request.json().catch(() => null);
-      const classroomIds = parseClassIds([body?.classroomIds]);
-      classId = (body?.classId || "").toString().trim();
+      const classroomIds = parseClassIds([body?.classroomIds, body?.classId]);
+      classId = classroomIds[0] || "";
 
       // Follow-up confirmation step: assign existing (flagged) students to the
       // selected classrooms without re-uploading or re-importing the CSV.

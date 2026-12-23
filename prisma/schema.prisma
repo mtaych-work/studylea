@@ -263,18 +263,20 @@ model ClassroomQuiz {
 
 // Tutor-configured flash card deck drawn from one or more QuestionBanks.
 model FlashCardDeck {
-  id            String                  @id @default(cuid())
-  title         String
-  description   String?
-  status        String                  @default("PUBLISHED") // PUBLISHED | DRAFT
-  topics        Json? // Optional string[] of allowed topics (null/empty = all topics in linked banks)
-  createdBy     User                    @relation("FlashCardDeckCreated", fields: [createdById], references: [id], onDelete: Cascade)
-  createdById   String
-  createdAt     DateTime                @default(now())
-  updatedAt     DateTime                @updatedAt
+  id               String                  @id @default(cuid())
+  title            String
+  description      String?
+  status           String                  @default("PUBLISHED") // PUBLISHED | DRAFT
+  topics           Json? // Optional string[] of allowed topics (null/empty = all topics in linked banks)
+  cardsPerRun      Int? // Number of cards shown per student run (null = all available cards)
+  timeLimitMinutes Int                     @default(15) // 1-60 minute time limit for a student's entire run
+  createdBy        User                    @relation("FlashCardDeckCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById      String
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
 
-  questionBanks FlashCardQuestionBank[]
-  classrooms    ClassroomFlashCard[]
+  questionBanks    FlashCardQuestionBank[]
+  classrooms       ClassroomFlashCard[]
 
   @@index([createdById])
 }

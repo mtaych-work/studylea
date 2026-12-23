@@ -1,12 +1,15 @@
+// Change history
+// - 2026-12-23: Replaced the in-page quiz preview modal with navigation to a full-page student preview route using the current quiz draft.
+
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, Save, Trash2, X } from "lucide-react";
+import { ArrowLeft, Eye, Save, Trash2 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import ClassroomQuizPlayer from "@/components/ClassroomQuizPlayer";
 import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
+import { saveQuizPreviewDraft } from "@/lib/quiz-preview";
 import type { QuizQuestion } from "@/lib/quiz-types";
 
 type QuestionBankOption = {
@@ -78,16 +81,6 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
     return formatted;
   });
 
-  const [previewOpen, setPreviewOpen] = useState(false);
-
-  useEffect(() => {
-    if (!previewOpen) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setPreviewOpen(false);
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [previewOpen]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -114,6 +107,31 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
     }
     return counts;
   }, [effectivePool]);
+
+  function previewQuiz() {
+    if (effectivePool.length === 0) return;
+    const previewTopicCounts: Record<string, number> = {};
+    for (const [topic, count] of Object.entries(topicCounts)) {
+      if (count > 0 && topicSummary[topic]) {
+        previewTopicCounts[topic] = count;
+      }
+    }
+    const parsedDuration = durationMinutes.trim() ? Number(durationMinutes) : null;
+    const parsedQuestionCount = questionCount.trim() ? Number(questionCount) : null;
+    saveQuizPreviewDraft("quiz", initialQuiz.id, {
+      title,
+      description,
+      questions: effectivePool,
+      durationMinutes:
+        parsedDuration !== null && Number.isFinite(parsedDuration) ? parsedDuration : null,
+      questionCount:
+        parsedQuestionCount !== null && Number.isFinite(parsedQuestionCount)
+          ? parsedQuestionCount
+          : null,
+      topicCounts: Object.keys(previewTopicCounts).length > 0 ? previewTopicCounts : null,
+    });
+    router.push(`/tutor/quizzes/${initialQuiz.id}/preview?draft=1&from=edit`);
+  }
 
   async function saveQuiz(event: React.FormEvent) {
     event.preventDefault();
@@ -205,7 +223,7 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
               <button
                 type="button"
                 disabled={effectivePool.length === 0}
-                onClick={() => setPreviewOpen(true)}
+                onClick={previewQuiz}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
               >
                 <Eye className="h-4 w-4" /> Preview
@@ -431,47 +449,6 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
           </div>
         </form>
       </div>
-
-      {/* Preview Modal */}
-      {previewOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Preview: ${title}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-[#f5f7f2] shadow-xl dark:bg-slate-900">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3.5 dark:border-white/10 dark:bg-slate-900">
-              <span className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                Student Preview
-              </span>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                aria-label="Close preview"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
-              >
-                <X className="h-4 w-4" /> Close preview
-              </button>
-            </div>
-            <div className="overflow-y-auto p-6">
-              <ClassroomQuizPlayer
-                quizId={initialQuiz.id}
-                title={title}
-                description={description}
-                questions={effectivePool}
-                durationMinutes={durationMinutes.trim() ? Number(durationMinutes) : null}
-                previewMode
-                initialOpen
-                onClose={() => setPreviewOpen(false)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

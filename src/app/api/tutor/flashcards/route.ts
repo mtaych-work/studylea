@@ -1,7 +1,16 @@
+// Change history
+// - 2026-12-23: Added tutor-configured cards per run (1 to all available) and 1-60 minute run time limit to flash card deck create/list responses.
+// - 2026-12-23: Simplified the cards-per-run validation message for the direct numeric limit control.
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import { parseBankQuestions } from "@/lib/quiz-serialization";
+import {
+  countAvailableFlashCardQuestions,
+  FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES,
+  FLASH_CARD_TIME_LIMIT_MAX_MINUTES,
+  FLASH_CARD_TIME_LIMIT_MIN_MINUTES,
+} from "@/lib/flashcard-config";
 
 const deckInclude = {
   questionBanks: {
@@ -50,12 +59,43 @@ function parseDateOrNull(value: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+function parseCardsPerRun(value: unknown): { ok: true; value: number | null } | { ok: false; error: string } {
+  if (value === null || value === undefined || value === "") {
+    return { ok: true, value: null };
+  }
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return { ok: false, error: "Cards per run must be a whole number of at least 1." };
+  }
+  return { ok: true, value: parsed };
+}
+
+function parseTimeLimitMinutes(value: unknown): { ok: true; value: number } | { ok: false; error: string } {
+  if (value === null || value === undefined || value === "") {
+    return { ok: true, value: FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES };
+  }
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (
+    !Number.isInteger(parsed) ||
+    parsed < FLASH_CARD_TIME_LIMIT_MIN_MINUTES ||
+    parsed > FLASH_CARD_TIME_LIMIT_MAX_MINUTES
+  ) {
+    return {
+      ok: false,
+      error: `Time limit must be a whole number from ${FLASH_CARD_TIME_LIMIT_MIN_MINUTES} to ${FLASH_CARD_TIME_LIMIT_MAX_MINUTES} minutes.`,
+    };
+  }
+  return { ok: true, value: parsed };
+}
+
 function serializeDeck(deck: {
   id: string;
   title: string;
   description: string | null;
   status: string;
   topics: unknown;
+  cardsPerRun: number | null;
+  timeLimitMinutes: number;
   createdAt: Date;
   updatedAt: Date;
   questionBanks: Array<{
@@ -112,6 +152,8 @@ function serializeDeck(deck: {
     description: deck.description ?? "",
     status: deck.status,
     topics,
+    cardsPerRun: deck.cardsPerRun ?? null,
+    timeLimitMinutes: deck.timeLimitMinutes,
     questionBanks: banks,
     classrooms: deck.classrooms.map((c) => ({
       id: c.id,
@@ -150,6 +192,14 @@ export async function POST(request: Request) {
     const description = typeof body.description === "string" ? body.description.trim().slice(0, 1000) : "";
     const status = body.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
     const topics = parseTopics(body.topics);
+    const cardsPerRunResult = parseCardsPerRun(body.cardsPerRun);
+    if (!cardsPerRunResult.ok) {
+      return NextResponse.json({ error: cardsPerRunResult.error }, { status: 400 });
+    }
+    const timeLimitResult = parseTimeLimitMinutes(body.timeLimitMinutes);
+    if (!timeLimitResult.ok) {
+      return NextResponse.json({ error: timeLimitResult.error }, { status: 400 });
+    }
     const questionBankIds: string[] = Array.isArray(body.questionBankIds)
       ? Array.from(new Set(body.questionBankIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)))
       : [];
@@ -170,11 +220,35 @@ export async function POST(request: Request) {
         id: { in: questionBankIds },
         ...(isAdmin ? {} : { createdById: session.user.id }),
       },
-      select: { id: true },
+      select: {
+        id: true,
+        questions: true,
+        questionItems: { orderBy: { sortOrder: "asc" as const } },
+      },
     });
     const validBankIds = ownedBanks.map((b) => b.id);
     if (validBankIds.length === 0) {
       return NextResponse.json({ error: "No valid question banks selected." }, { status: 400 });
+    }
+
+    const availableCardCount = countAvailableFlashCardQuestions(
+      ownedBanks,
+      validBankIds,
+      topics,
+    );
+    if (
+      cardsPerRunResult.value !== null &&
+      cardsPerRunResult.value > availableCardCount
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            availableCardCount > 0
+              ? `Cards per run cannot exceed the ${availableCardCount} available active card${availableCardCount === 1 ? "" : "s"} in this deck.`
+              : "Select question banks with active cards before setting a cards-per-run limit.",
+        },
+        { status: 400 },
+      );
     }
 
     const ownedClassrooms =
@@ -199,6 +273,8 @@ export async function POST(request: Request) {
         description: description || null,
         status: effectiveStatus,
         topics: topics.length > 0 ? topics : [],
+        cardsPerRun: cardsPerRunResult.value,
+        timeLimitMinutes: timeLimitResult.value,
         createdById: session.user.id,
         questionBanks: {
           create: validBankIds.map((questionBankId) => ({ questionBankId })),

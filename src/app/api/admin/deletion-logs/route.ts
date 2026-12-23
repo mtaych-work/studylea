@@ -1,7 +1,8 @@
+// Change history
+// - 2026-12-23: Permanently deleting Deletion Records now removes each saved snapshot and reports how many linked records were purged together.
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
-import { listAccountDeletionLogs, restoreAccountDeletionLogs } from "@/lib/deletion-logs";
+import { deleteAccountDeletionLogs, listAccountDeletionLogs, restoreAccountDeletionLogs } from "@/lib/deletion-logs";
 
 async function adminSession() {
   const session = await getActiveSession();
@@ -38,8 +39,8 @@ export async function DELETE(req: Request) {
     if (ids.length === 0) {
       return NextResponse.json({ error: "Select at least one deletion record" }, { status: 400 });
     }
-    const result = await prisma.accountDeletionLog.deleteMany({ where: { id: { in: ids } } });
-    return NextResponse.json({ deleted: result.count });
+    const result = await deleteAccountDeletionLogs(ids);
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Delete deletion logs error:", error);
     return NextResponse.json({ error: "Could not delete the selected records" }, { status: 500 });

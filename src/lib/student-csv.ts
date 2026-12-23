@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Stopped auto-assigning existing student records during CSV import so the admin's "Assign existing students" or "Do not assign" choice is respected.
 // - 2026-12-17: Fixed headerless CSV detection so StudentID,Name files are parsed correctly by default (and Name,StudentID files are still detected heuristically).
 // - 2026-12-17: Changed CSV import to create new students immediately, flag existing student records, and allow assigning those flagged records to the class after confirmation.
 // - 2026-12-17: Moved CSV import to an admin-managed flow that can optionally assign students to multiple classrooms and reports new assignments.
@@ -411,13 +412,13 @@ export async function importStudentsFromCsv(
       // Student exists in User table - check if already in the target class
       const existingMember = targetClassId
         ? await prisma.classMember.findFirst({
-            where: { userId: existingUser.id, classId },
+            where: { userId: existingUser.id, classId: targetClassId },
             select: { id: true },
           })
         : null;
 
       if (existingMember) {
-        // Student is already a member of the class - just flag and skip classMember creation
+        // Student is already a member of the class - flag and leave untouched.
         result.duplicates!.push({
           row: row.row,
           studentId: row.studentId,
@@ -427,15 +428,13 @@ export async function importStudentsFromCsv(
           existingEmail: existingUser.email,
           alreadyMember: true,
         });
-        if (existingMember) result.alreadyMember++;
+        result.alreadyMember++;
         continue;
       }
 
       // Student exists in User table but is NOT in the target class.
-      // Assign them to the class by creating a ClassMember record.
-      await prisma.classMember.create({
-        data: { userId: existingUser.id, classId: targetClassId, role: "STUDENT", status: "ACTIVE" },
-      });
+      // Only flag them; assigning existing accounts happens after the admin
+      // explicitly confirms via assignExistingStudentsToClassrooms.
       result.duplicates!.push({
         row: row.row,
         studentId: row.studentId,
@@ -445,7 +444,6 @@ export async function importStudentsFromCsv(
         existingEmail: existingUser.email,
         alreadyMember: false,
       });
-      result.assigned++;
       continue;
     } catch (error) {
       console.error("CSV student import row error:", error);

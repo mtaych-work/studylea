@@ -1,3 +1,5 @@
+// Change history
+// - 2026-12-23: Passed tutor-configured cards-per-run and run time-limit settings to the classroom flash card player.
 import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
@@ -6,6 +8,7 @@ import { ModuleShell } from "@/components/ModuleShell";
 import FlashCardPlayer, { type FlashCardDeckOption } from "@/components/FlashCardPlayer";
 import CoinBadge from "@/components/CoinBadge";
 import { parseBankQuestions } from "@/lib/quiz-serialization";
+import { normalizeFlashCardTimeLimitMinutes } from "@/lib/flashcard-config";
 import type { QuizQuestion } from "@/lib/quiz-types";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +60,8 @@ export default async function ModuleFlashCardsPage({ params }: { params: { id: s
           title: true,
           description: true,
           topics: true,
+          cardsPerRun: true,
+          timeLimitMinutes: true,
           questionBanks: {
             include: {
               questionBank: {
@@ -101,6 +106,8 @@ export default async function ModuleFlashCardsPage({ params }: { params: { id: s
       title: flashCardDeck.title,
       description: flashCardDeck.description ?? undefined,
       allowedTopics,
+      cardsPerRun: flashCardDeck.cardsPerRun ?? null,
+      timeLimitMinutes: normalizeFlashCardTimeLimitMinutes(flashCardDeck.timeLimitMinutes),
       questions,
     };
   });

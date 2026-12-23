@@ -1,4 +1,5 @@
 // Change history
+// - 2026-12-23: Categorized classroom, activity, and owned dependencies in deletion prompts and stored full snapshots transactionally in Deletion Records before removing the live account.
 // - 2026-12-17: Restricted student account deletion to administrators and blocked it while the student still belongs to any classroom.
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
@@ -6,9 +7,9 @@ import prisma from "@/lib/prisma";
 import { getActiveSession } from "@/lib/account-access";
 import {
   USER_SNAPSHOT_SELECT,
-  captureUserDeletionSnapshot,
+  buildDeletionDependencyPrompt,
   getUserLinkedRecordsSummary,
-  recordAccountDeletions,
+  moveAccountsToDeletionRecords,
 } from "@/lib/deletion-logs";
 
 type Context = { params: { id: string } };
@@ -89,21 +90,19 @@ export async function DELETE(req: Request, { params }: Context) {
 
     const linked = await getUserLinkedRecordsSummary(user.id);
     if (linked.total > 0 && !force) {
-      return NextResponse.json(
-        {
-          requiresConfirm: true,
-          error: `This user is still linked to ${linked.total} record(s) in other tables.`,
-          totalLinked: linked.total,
-          linkedRecords: linked.counts,
-        },
-        { status: 409 },
-      );
+      return NextResponse.json(buildDeletionDependencyPrompt(linked, "This user"), { status: 409 });
     }
 
-    const snapshot = await captureUserDeletionSnapshot(user.id);
-    await prisma.user.delete({ where: { id: user.id } });
-    await recordAccountDeletions([{ email: user.email, role: user.role, method: "ADMIN", snapshot }]);
-    return NextResponse.json({ success: true, movedToDeletionLog: true, totalLinked: linked.total });
+    const moved = await moveAccountsToDeletionRecords([user.id]);
+    if (moved.deletedCount === 0) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    return NextResponse.json({
+      success: true,
+      movedToDeletionLog: true,
+      totalLinked: linked.total,
+      movedRecords: linked.total,
+    });
   } catch (error) {
     console.error("Delete user error:", error);
     return NextResponse.json({ error: "Could not delete account" }, { status: 500 });
