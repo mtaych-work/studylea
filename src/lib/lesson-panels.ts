@@ -115,6 +115,7 @@ export type LessonPanelAttachment = {
   dataUrl: string;
   extractedText?: string;
   slides?: LessonSlideItem[];
+  allowDownload?: boolean;
 };
 
 export type LessonPanel = {
@@ -162,6 +163,7 @@ export function parseLessonPanel(raw: string, fallbackId = ""): LessonPanel | nu
             dataUrl: String(parsed.attachment.dataUrl ?? ""),
             extractedText: typeof parsed.attachment.extractedText === "string" ? parsed.attachment.extractedText : undefined,
             slides: Array.isArray(parsed.attachment.slides) ? parsed.attachment.slides : undefined,
+            ...(parsed.attachment.allowDownload === false ? { allowDownload: false } : {}),
           }
         : undefined,
     };

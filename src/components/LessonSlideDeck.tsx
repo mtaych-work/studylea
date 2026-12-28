@@ -7,9 +7,10 @@ import { downloadLessonSlidesPptx, type LessonSlideItem } from "@/lib/pptx-expor
 type Props = {
   lessonTitle: string;
   slides: LessonSlideItem[];
+  allowDownload?: boolean;
 };
 
-export default function LessonSlideDeck({ lessonTitle, slides }: Props) {
+export default function LessonSlideDeck({ lessonTitle, slides, allowDownload = true }: Props) {
   const [index, setIndex] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -49,15 +50,17 @@ export default function LessonSlideDeck({ lessonTitle, slides }: Props) {
               {showNotes ? "Hide notes" : "Speaker notes"}
             </button>
           )}
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={() => void handleExport()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {exporting ? "Exporting…" : "Download .pptx"}
-          </button>
+          {allowDownload && (
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={() => void handleExport()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {exporting ? "Exporting…" : "Download .pptx"}
+            </button>
+          )}
         </div>
       </div>
 

@@ -2,6 +2,7 @@
 
 /*
  * Change history
+ * - 2026-12-28: Added per-attachment "Allow download" toggle so tutors can control whether attachment/PowerPoint panels are downloadable.
  * - 2026-12-23: Added per-panel Insert Before/Insert After controls and allowed newly created empty panels to switch panel type.
  */
 
@@ -1514,9 +1515,35 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                               />
                             </label>
                             {panel.attachment && (
-                              <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                                <FileText className="h-3.5 w-3.5" /> {panel.attachment.fileName}
-                              </span>
+                              <>
+                                <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                                  <FileText className="h-3.5 w-3.5" /> {panel.attachment.fileName}
+                                </span>
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-900 dark:text-slate-200">
+                                  <input
+                                    type="checkbox"
+                                    checked={panel.attachment.allowDownload !== false}
+                                    onChange={(e) => {
+                                      const allowed = e.target.checked;
+                                      setPanels((curr) =>
+                                        curr.map((item) =>
+                                          item.id === panel.id && item.attachment
+                                            ? {
+                                                ...item,
+                                                attachment: {
+                                                  ...item.attachment,
+                                                  allowDownload: allowed,
+                                                },
+                                              }
+                                            : item,
+                                        ),
+                                      );
+                                    }}
+                                    className="h-3.5 w-3.5 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                                  />
+                                  Allow download
+                                </label>
+                              </>
                             )}
                           </div>
 
