@@ -242,15 +242,6 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => window.print()}
-                title="Print or save this lesson as a PDF"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-200 bg-white/70 px-3 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"
-              >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Export PDF</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setWideWidth((v) => !v)}
                 title={wideWidth ? "Use standard reading width" : "Expand panels to fit screen width"}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold shadow-sm transition ${
