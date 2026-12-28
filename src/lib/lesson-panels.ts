@@ -2,6 +2,109 @@ import type { LessonSlideItem } from "@/lib/pptx-export";
 
 export type LessonPanelType = "markdown" | "richtext" | "html" | "attachment" | "url";
 
+export type LessonMarkdownTemplateId = "table" | "flashcards" | "quiz";
+
+export type LessonMarkdownTemplateResult = {
+  caption: string;
+  content: string;
+};
+
+export const MARKDOWN_TABLE_TEMPLATE = [
+  "| Column 1 | Column 2 | Column 3 |",
+  "| --- | --- | --- |",
+  "| Row 1 Col 1 | Row 1 Col 2 | Row 1 Col 3 |",
+  "| Row 2 Col 1 | Row 2 Col 2 | Row 2 Col 3 |",
+].join("\n");
+
+export function buildFlashCardBlock(number: number): string {
+  return `**Card ${number}:** Write your question or term here.\n\n- **Answer:** Write the answer or definition here.`;
+}
+
+export function buildQuizQuestionBlock(number: number): string {
+  return [
+    `**Q${number}. Write your question here?**`,
+    "",
+    "- Option A",
+    "- **Option B (Correct)**",
+    "- Option C",
+    "- Option D",
+    "",
+    "*Explanation:* Explain why Option B is correct.",
+  ].join("\n");
+}
+
+function nextSequentialNumber(content: string, regex: RegExp): number {
+  let max = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(content)) !== null) {
+    const num = Number.parseInt(match[1], 10);
+    if (Number.isFinite(num) && num > max) max = num;
+  }
+  return max + 1;
+}
+
+/**
+ * Generates or appends Markdown template content (table, flash cards, or quick quiz)
+ * matching the exact formats parsed by LessonRichText and InteractiveLessonWidgets.
+ */
+export function applyMarkdownPanelTemplate(
+  panel: Pick<LessonPanel, "caption" | "content">,
+  templateId: LessonMarkdownTemplateId,
+): LessonMarkdownTemplateResult {
+  const existingCaption = panel.caption.trim();
+  const existingContent = panel.content.trim();
+
+  if (templateId === "table") {
+    return {
+      caption: panel.caption,
+      content: existingContent
+        ? `${existingContent}\n\n${MARKDOWN_TABLE_TEMPLATE}\n`
+        : `${MARKDOWN_TABLE_TEMPLATE}\n`,
+    };
+  }
+
+  if (templateId === "flashcards") {
+    const caption = /flash\s*cards?/i.test(existingCaption)
+      ? panel.caption
+      : existingCaption
+        ? `${existingCaption} — Flash Cards`
+        : "Flash Cards";
+
+    if (!existingContent) {
+      return {
+        caption,
+        content: [buildFlashCardBlock(1), buildFlashCardBlock(2)].join("\n\n---\n\n"),
+      };
+    }
+
+    const nextNum = nextSequentialNumber(existingContent, /\*\*Card\s*(\d+):?\*\*/gi);
+    return {
+      caption,
+      content: `${existingContent}\n\n---\n\n${buildFlashCardBlock(nextNum)}`,
+    };
+  }
+
+  // templateId === "quiz"
+  const caption = /quiz/i.test(existingCaption)
+    ? panel.caption
+    : existingCaption
+      ? `${existingCaption} — Quick Quiz`
+      : "Quick Quiz";
+
+  if (!existingContent) {
+    return {
+      caption,
+      content: [buildQuizQuestionBlock(1), buildQuizQuestionBlock(2)].join("\n\n---\n\n"),
+    };
+  }
+
+  const nextNum = nextSequentialNumber(existingContent, /\*\*Q(\d+)\./gi);
+  return {
+    caption,
+    content: `${existingContent}\n\n---\n\n${buildQuizQuestionBlock(nextNum)}`,
+  };
+}
+
 export type LessonAttachmentKind = "image" | "pdf" | "word" | "powerpoint" | "html" | "other";
 
 export type LessonPanelAttachment = {

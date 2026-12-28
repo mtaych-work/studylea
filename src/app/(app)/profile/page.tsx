@@ -442,23 +442,32 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <div>
                 <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">Surface Mood</p>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {SURFACE_OPTIONS.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
                       onClick={() => updateSurface(opt.value)}
-                      className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition ${
+                      className={`flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition ${
                         surface === opt.value
                           ? "border-sky-600 bg-white text-sky-900 shadow-sm dark:border-sky-300 dark:bg-sky-300/15 dark:text-sky-100"
                           : "border-white/60 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300"
                       }`}
                     >
-                      <span className="block">{opt.label}</span>
-                      <span className="text-[11px] font-normal opacity-75">{opt.description}</span>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-6 w-6 shrink-0 overflow-hidden rounded-lg border border-black/15 shadow-inner dark:border-white/20"
+                      >
+                        <span className="h-full w-1/2" style={{ backgroundColor: opt.lightSwatch }} />
+                        <span className="h-full w-1/2" style={{ backgroundColor: opt.darkSwatch }} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate">{opt.label}</span>
+                        <span className="block truncate text-[11px] font-normal opacity-75">{opt.description}</span>
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -557,7 +566,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.21</dd>
+            <dd>0.1.22</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom, Singapore</dd>
           </dl>

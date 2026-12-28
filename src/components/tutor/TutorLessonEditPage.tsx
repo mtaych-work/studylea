@@ -22,8 +22,10 @@ import {
   Globe,
   Heading2,
   Italic,
+  Layers,
   Link2,
   List,
+  ListChecks,
   ListOrdered,
   Loader2,
   MoveHorizontal,
@@ -32,13 +34,13 @@ import {
   Plus,
   Save,
   Sparkles,
+  Table2,
   Trash2,
   Underline,
   Upload,
   X,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import LessonRichText from "@/components/LessonRichText";
 import LessonCoverHeader from "@/components/LessonCoverHeader";
 import TutorLessonPreviewShell from "@/components/tutor/TutorLessonPreviewShell";
 import TutorLLMSelector from "@/components/tutor/TutorLLMSelector";
@@ -54,7 +56,14 @@ import {
   type CoverPatternKey,
 } from "@/lib/lesson-cover";
 import { downloadLessonSlidesPptx, type LessonSlideItem } from "@/lib/pptx-export";
-import { buildLessonPanelsFromGenerated, serializeLessonPanel, type LessonPanel, type LessonPanelType } from "@/lib/lesson-panels";
+import {
+  applyMarkdownPanelTemplate,
+  buildLessonPanelsFromGenerated,
+  serializeLessonPanel,
+  type LessonMarkdownTemplateId,
+  type LessonPanel,
+  type LessonPanelType,
+} from "@/lib/lesson-panels";
 import type {
   GeneratedCodeExample,
   GeneratedShortLesson,
@@ -234,6 +243,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
   const [panelUploadErrors, setPanelUploadErrors] = useState<Record<string, string>>({});
   const [wideWidth, setWideWidth] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
+  const markdownTextareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
   // Additional AI resource generation state
   const [showGenPanel, setShowGenPanel] = useState(false);
@@ -344,12 +354,103 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
     setPanelUploadErrors((curr) => ({ ...curr, [id]: "" }));
   }
 
-  function appendMarkdownSnippet(panelId: string, snippet: string) {
+  function applyMarkdownFormat(
+    panelId: string,
+    kind: "bold" | "italic" | "heading" | "list" | "code",
+  ) {
+    const textarea = markdownTextareaRefs.current[panelId];
+    const panel = panels.find((p) => p.id === panelId);
+    if (!panel) return;
+
+    const text = panel.content;
+    const start = textarea ? textarea.selectionStart : text.length;
+    const end = textarea ? textarea.selectionEnd : text.length;
+    const selected = text.slice(start, end);
+    const before = text.slice(0, start);
+    const after = text.slice(end);
+
+    let replacement = "";
+    let nextSelStart = start;
+    let nextSelEnd = start;
+
+    if (kind === "bold") {
+      const inner = selected || "bold text";
+      replacement = `**${inner}**`;
+      nextSelStart = start + 2;
+      nextSelEnd = nextSelStart + inner.length;
+    } else if (kind === "italic") {
+      const inner = selected || "italic text";
+      replacement = `*${inner}*`;
+      nextSelStart = start + 1;
+      nextSelEnd = nextSelStart + inner.length;
+    } else if (kind === "heading") {
+      const needsLeadingNewline = before.length > 0 && !before.endsWith("\n");
+      const prefix = needsLeadingNewline ? "\n" : "";
+      if (selected) {
+        const formatted = selected
+          .split("\n")
+          .map((line) => (line.trim() ? `## ${line.replace(/^#{1,4}\s+/, "")}` : line))
+          .join("\n");
+        replacement = `${prefix}${formatted}`;
+        nextSelStart = start + prefix.length;
+        nextSelEnd = nextSelStart + formatted.length;
+      } else {
+        const inner = "Section Heading";
+        replacement = `${prefix}## ${inner}\n`;
+        nextSelStart = start + prefix.length + 3;
+        nextSelEnd = nextSelStart + inner.length;
+      }
+    } else if (kind === "list") {
+      const needsLeadingNewline = before.length > 0 && !before.endsWith("\n");
+      const prefix = needsLeadingNewline ? "\n" : "";
+      if (selected) {
+        const formatted = selected
+          .split("\n")
+          .map((line) => (line.trim() ? `- ${line.replace(/^[-*]\s+/, "")}` : line))
+          .join("\n");
+        replacement = `${prefix}${formatted}`;
+        nextSelStart = start + prefix.length;
+        nextSelEnd = nextSelStart + formatted.length;
+      } else {
+        const inner = "List item";
+        replacement = `${prefix}- ${inner}\n`;
+        nextSelStart = start + prefix.length + 2;
+        nextSelEnd = nextSelStart + inner.length;
+      }
+    } else {
+      // code
+      if (selected && !selected.includes("\n")) {
+        replacement = `\`${selected}\``;
+        nextSelStart = start + 1;
+        nextSelEnd = nextSelStart + selected.length;
+      } else {
+        const needsLeadingNewline = before.length > 0 && !before.endsWith("\n");
+        const prefix = needsLeadingNewline ? "\n" : "";
+        const inner = selected || "// code here";
+        const openFence = "```javascript title=\"Code caption\"\n";
+        replacement = `${prefix}${openFence}${inner}\n\`\`\`\n`;
+        nextSelStart = start + prefix.length + openFence.length;
+        nextSelEnd = nextSelStart + inner.length;
+      }
+    }
+
+    const nextContent = `${before}${replacement}${after}`;
+    updatePanel(panelId, { content: nextContent });
+
+    requestAnimationFrame(() => {
+      const el = markdownTextareaRefs.current[panelId];
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(nextSelStart, nextSelEnd);
+    });
+  }
+
+  function applyTemplate(panelId: string, templateId: LessonMarkdownTemplateId) {
     setPanels((curr) =>
       curr.map((p) => {
         if (p.id !== panelId) return p;
-        const prefix = p.content && !p.content.endsWith("\n") ? "\n" : "";
-        return { ...p, content: `${p.content}${prefix}${snippet}` };
+        const result = applyMarkdownPanelTemplate(p, templateId);
+        return { ...p, caption: result.caption, content: result.content };
       }),
     );
   }
@@ -1248,52 +1349,87 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                       {panel.panelType === "markdown" && (
                         isPreview ? (
                           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-800/60">
-                            <LessonRichText content={panel.content || "*Empty panel*"} />
+                            {panel.content.trim() ? (
+                              <LessonPanelContent panel={panel} />
+                            ) : (
+                              <p className="text-sm italic text-slate-500 dark:text-slate-400">Empty panel</p>
+                            )}
                           </div>
                         ) : (
                           <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1.5 dark:border-white/10 dark:bg-slate-800">
                               <button
                                 type="button"
-                                onClick={() => appendMarkdownSnippet(panel.id, "**bold text**")}
+                                onClick={() => applyMarkdownFormat(panel.id, "bold")}
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 <Bold className="h-3.5 w-3.5" /> Bold
                               </button>
                               <button
                                 type="button"
-                                onClick={() => appendMarkdownSnippet(panel.id, "*italic text*")}
+                                onClick={() => applyMarkdownFormat(panel.id, "italic")}
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 <Italic className="h-3.5 w-3.5" /> Italic
                               </button>
                               <button
                                 type="button"
-                                onClick={() => appendMarkdownSnippet(panel.id, "## Section Heading\n")}
+                                onClick={() => applyMarkdownFormat(panel.id, "heading")}
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 <Heading2 className="h-3.5 w-3.5" /> Heading
                               </button>
                               <button
                                 type="button"
-                                onClick={() => appendMarkdownSnippet(panel.id, "- List item\n")}
+                                onClick={() => applyMarkdownFormat(panel.id, "list")}
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 <List className="h-3.5 w-3.5" /> List
                               </button>
                               <button
                                 type="button"
-                                onClick={() => appendMarkdownSnippet(panel.id, "```javascript title=\"Code caption\"\n// code here\n```\n")}
+                                onClick={() => applyMarkdownFormat(panel.id, "code")}
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 <Code2 className="h-3.5 w-3.5" /> Code Block
                               </button>
+                              <span className="mx-1 hidden h-4 w-px bg-slate-300 dark:bg-white/15 sm:inline-block" aria-hidden="true" />
+                              <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Templates:
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => applyTemplate(panel.id, "table")}
+                                title="Insert a Markdown table template"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400/40 dark:hover:bg-teal-400/10 dark:hover:text-teal-200"
+                              >
+                                <Table2 className="h-3.5 w-3.5" /> Table
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => applyTemplate(panel.id, "flashcards")}
+                                title={panel.content.trim() ? "Append another flash card template" : "Insert Flash Cards template (sets caption to include 'Flash Cards')"}
+                                className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-white px-2 py-1 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-400/30 dark:bg-slate-900 dark:text-teal-200 dark:hover:bg-teal-400/10"
+                              >
+                                <Layers className="h-3.5 w-3.5" /> Flash Cards
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => applyTemplate(panel.id, "quiz")}
+                                title={panel.content.trim() ? "Append another quiz question template" : "Insert Quick Quiz template (sets caption to include 'Quiz')"}
+                                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-400/30 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-indigo-400/10"
+                              >
+                                <ListChecks className="h-3.5 w-3.5" /> Quiz
+                              </button>
                             </div>
                             <textarea
+                              ref={(el) => {
+                                markdownTextareaRefs.current[panel.id] = el;
+                              }}
                               rows={7}
                               value={panel.content}
                               onChange={(e) => updatePanel(panel.id, { content: e.target.value })}
-                              placeholder="Write Markdown content (**bold**, *italic*, headings, lists, and ```code``` blocks)..."
+                              placeholder="Write Markdown content (**bold**, *italic*, headings, lists, tables, and ```code``` blocks), or use a template above..."
                               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs leading-relaxed text-slate-900 dark:border-white/10 dark:bg-slate-800 dark:text-white"
                             />
                           </div>

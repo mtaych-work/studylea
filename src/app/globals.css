@@ -172,54 +172,54 @@ html[data-accent]:not([data-accent="teal"]) section.rounded-3xl.bg-gradient-to-b
   color: color-mix(in srgb, var(--accent) 28%, #ffffff) !important;
 }
 
-/* Surface mood overrides (distinct in both light and dark modes) */
+/* Surface mood overrides (distinct pastel hues in light mode, rich tinted hues in dark mode) */
 html[data-surface="warm"]:not(.dark) {
-  --background: #f2e5cf;
-  --surface: #fbf3e4;
-  --muted-surface: #e8d8bc;
-  --line: #d4bf9b;
+  --background: #ecd3a8;
+  --surface: #f9eedb;
+  --muted-surface: #e0bf87;
+  --line: #c49e5c;
 }
 html.dark[data-surface="warm"] {
-  --background: #1f1711;
-  --surface: #2e2219;
-  --muted-surface: #3b2c20;
-  --line: #544030;
+  --background: #261b10;
+  --surface: #382819;
+  --muted-surface: #4a3522;
+  --line: #6e5134;
 }
 html[data-surface="midnight"]:not(.dark) {
-  --background: #d8e5f5;
-  --surface: #edf4fc;
-  --muted-surface: #c8daf0;
-  --line: #a4bee0;
+  --background: #a8d2fb;
+  --surface: #dfeffe;
+  --muted-surface: #8ac0f7;
+  --line: #5a9ee6;
 }
 html.dark[data-surface="midnight"] {
-  --background: #080e1d;
-  --surface: #111e38;
-  --muted-surface: #19294a;
-  --line: #2e4573;
+  --background: #0c1f3d;
+  --surface: #14305c;
+  --muted-surface: #1c427a;
+  --line: #2b5ca8;
 }
 html[data-surface="forest"]:not(.dark) {
-  --background: #d8eadc;
-  --surface: #edf7ef;
-  --muted-surface: #c4dec9;
-  --line: #9bc4a4;
+  --background: #b6e8bd;
+  --surface: #e2f7e5;
+  --muted-surface: #96dba0;
+  --line: #65b874;
 }
 html.dark[data-surface="forest"] {
-  --background: #0b1c14;
-  --surface: #132d21;
-  --muted-surface: #1b3d2d;
-  --line: #2c5c46;
+  --background: #0d2b18;
+  --surface: #154026;
+  --muted-surface: #1e5735;
+  --line: #2d7a4c;
 }
 html[data-surface="lavender"]:not(.dark) {
-  --background: #e4dbf4;
-  --surface: #f4effb;
-  --muted-surface: #d4c6eb;
-  --line: #b49fd6;
+  --background: #d3bbfc;
+  --surface: #efe6fe;
+  --muted-surface: #bf9cf9;
+  --line: #9a72e6;
 }
 html.dark[data-surface="lavender"] {
-  --background: #151026;
-  --surface: #231b3d;
-  --muted-surface: #302552;
-  --line: #49397a;
+  --background: #21133d;
+  --surface: #311e59;
+  --muted-surface: #412975;
+  --line: #5f3fa3;
 }
 html[data-surface="obsidian"]:not(.dark) {
   --background: #ffffff;
@@ -233,17 +233,95 @@ html.dark[data-surface="obsidian"] {
   --muted-surface: #18181f;
   --line: #343444;
 }
+html[data-surface="butter"]:not(.dark) {
+  --background: #fce682;
+  --surface: #fef7ce;
+  --muted-surface: #f7d959;
+  --line: #d4b12c;
+}
+html.dark[data-surface="butter"] {
+  --background: #2c2408;
+  --surface: #3f340e;
+  --muted-surface: #544514;
+  --line: #7a661e;
+}
+html[data-surface="terracotta"]:not(.dark) {
+  --background: #fcc5a4;
+  --surface: #fee8da;
+  --muted-surface: #f8ab7f;
+  --line: #df8552;
+}
+html.dark[data-surface="terracotta"] {
+  --background: #36180a;
+  --surface: #4e2410;
+  --muted-surface: #663117;
+  --line: #944a26;
+}
+html[data-surface="rose"]:not(.dark) {
+  --background: #fbbad0;
+  --surface: #fee4ed;
+  --muted-surface: #f79ab9;
+  --line: #de739a;
+}
+html.dark[data-surface="rose"] {
+  --background: #36101f;
+  --surface: #4f182e;
+  --muted-surface: #69213e;
+  --line: #96335b;
+}
+html[data-surface="plum"]:not(.dark) {
+  --background: #ebb3ea;
+  --surface: #fae3fa;
+  --muted-surface: #df91de;
+  --line: #c26bc0;
+}
+html.dark[data-surface="plum"] {
+  --background: #301032;
+  --surface: #46194a;
+  --muted-surface: #5d2362;
+  --line: #85358c;
+}
+html[data-surface="mint"]:not(.dark) {
+  --background: #9fe8e0;
+  --surface: #d9f7f3;
+  --muted-surface: #7adbd0;
+  --line: #4ab5aa;
+}
+html.dark[data-surface="mint"] {
+  --background: #092a29;
+  --surface: #11403e;
+  --muted-surface: #195653;
+  --line: #257874;
+}
+html[data-surface="slate"]:not(.dark) {
+  --background: #c8d3de;
+  --surface: #e8edf2;
+  --muted-surface: #b2c0cf;
+  --line: #8899ab;
+}
+html.dark[data-surface="slate"] {
+  --background: #181d24;
+  --surface: #252c36;
+  --muted-surface: #323c4a;
+  --line: #4a5768;
+}
 html[data-surface]:not([data-surface="standard"]) body,
-html[data-surface]:not([data-surface="standard"]) main.min-h-screen {
+html[data-surface]:not([data-surface="standard"]) main.min-h-screen,
+html[data-surface]:not([data-surface="standard"]) div.min-h-screen {
   background-color: var(--background) !important;
 }
-html[data-surface]:not([data-surface="standard"]) header.sticky {
+html[data-surface]:not([data-surface="standard"]) header.sticky,
+html[data-surface]:not([data-surface="standard"]) nav.sticky,
+html[data-surface]:not([data-surface="standard"]) header.border-b,
+html[data-surface]:not([data-surface="standard"]) nav.border-b {
   background-color: color-mix(in srgb, var(--surface) 92%, transparent) !important;
   border-color: var(--line) !important;
 }
-html[data-surface]:not([data-surface="standard"]) a.rounded-2xl,
-html[data-surface]:not([data-surface="standard"]) section.rounded-3xl:not(.bg-gradient-to-br),
-html[data-surface]:not([data-surface="standard"]) section.rounded-\[2rem\]:not(.bg-gradient-to-br) {
+html[data-surface]:not([data-surface="standard"]) :is(a, article, form, section).rounded-2xl:not(.bg-gradient-to-br),
+html[data-surface]:not([data-surface="standard"]) :is(article, form, section).rounded-3xl:not(.bg-gradient-to-br),
+html[data-surface]:not([data-surface="standard"]) section.rounded-\[2rem\]:not(.bg-gradient-to-br),
+html[data-surface]:not([data-surface="standard"]):not(.dark) div:is(.rounded-2xl, .rounded-3xl):is(.bg-white, [class*="bg-white/"]):not(.bg-gradient-to-br),
+html.dark[data-surface]:not([data-surface="standard"]) div:is(.rounded-2xl, .rounded-3xl):is(.dark\:bg-slate-800, .dark\:bg-slate-900, [class*="dark:bg-slate-800/"], [class*="dark:bg-slate-900/"], .dark\:bg-\[\#172625\], [class*="dark:bg-[#172625]/"]):not(.bg-gradient-to-br) {
   background-color: var(--surface) !important;
   border-color: var(--line) !important;
 }
@@ -254,17 +332,17 @@ html.dark[data-wallpaper]:not([data-wallpaper="none"]) section.rounded-3xl:not(.
 }
 
 /* Subtle-but-clear page wallpapers (rendered cleanly across light and dark modes) */
-html[data-wallpaper="dots"] main.min-h-screen {
+html[data-wallpaper="dots"] :is(main, div).min-h-screen {
   background-image: radial-gradient(color-mix(in srgb, var(--accent) 34%, transparent) 1.6px, transparent 1.6px);
   background-size: 24px 24px;
 }
-html[data-wallpaper="grid"] main.min-h-screen {
+html[data-wallpaper="grid"] :is(main, div).min-h-screen {
   background-image:
     linear-gradient(color-mix(in srgb, var(--accent) 24%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent) 1px, transparent 1px);
   background-size: 28px 28px;
 }
-html[data-wallpaper="diagonal"] main.min-h-screen {
+html[data-wallpaper="diagonal"] :is(main, div).min-h-screen {
   background-image: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--accent) 24%, transparent) 0px,
@@ -273,14 +351,14 @@ html[data-wallpaper="diagonal"] main.min-h-screen {
     transparent 18px
   );
 }
-html[data-wallpaper="aurora"] main.min-h-screen {
+html[data-wallpaper="aurora"] :is(main, div).min-h-screen {
   background-image:
     radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 44%),
     radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--accent-strong) 28%, transparent), transparent 40%),
     radial-gradient(circle at 50% 92%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 46%);
   background-attachment: fixed;
 }
-html[data-wallpaper="waves"] main.min-h-screen {
+html[data-wallpaper="waves"] :is(main, div).min-h-screen {
   background-image: repeating-radial-gradient(
     circle at 90% 8%,
     color-mix(in srgb, var(--accent) 24%, transparent) 0px,
@@ -289,12 +367,12 @@ html[data-wallpaper="waves"] main.min-h-screen {
     transparent 26px
   );
 }
-html[data-wallpaper="crosshatch"] main.min-h-screen {
+html[data-wallpaper="crosshatch"] :is(main, div).min-h-screen {
   background-image:
     repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 18%, transparent) 0px, color-mix(in srgb, var(--accent) 18%, transparent) 1px, transparent 1px, transparent 20px),
     repeating-linear-gradient(-45deg, color-mix(in srgb, var(--accent) 18%, transparent) 0px, color-mix(in srgb, var(--accent) 18%, transparent) 1px, transparent 1px, transparent 20px);
 }
-html[data-wallpaper="diamonds"] main.min-h-screen {
+html[data-wallpaper="diamonds"] :is(main, div).min-h-screen {
   background-image:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent) 25%, transparent 25%),
     linear-gradient(225deg, color-mix(in srgb, var(--accent) 18%, transparent) 25%, transparent 25%),
@@ -303,7 +381,7 @@ html[data-wallpaper="diamonds"] main.min-h-screen {
   background-position: 18px 0, 18px 0, 0 0, 0 0;
   background-size: 36px 36px;
 }
-html[data-wallpaper="blueprint"] main.min-h-screen {
+html[data-wallpaper="blueprint"] :is(main, div).min-h-screen {
   background-image:
     linear-gradient(color-mix(in srgb, var(--accent) 26%, transparent) 1.5px, transparent 1.5px),
     linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent) 1.5px, transparent 1.5px),
@@ -446,4 +524,220 @@ html[data-card-pattern="frame"] section.rounded-3xl.bg-gradient-to-br::after {
   border-right: 3px solid var(--corner-line);
   border-top-right-radius: 18px;
   box-shadow: inset -12px 12px 0 -10px var(--corner-line);
+}
+
+/* ============================================================
+   Print-Optimized Lesson PDF (forces crisp light mode paper)
+   ============================================================ */
+@media print {
+  @page {
+    size: auto;
+    margin: 0mm;
+  }
+
+  /* Reset all dark mode / surface mood variables to crisp white paper */
+  html,
+  html.dark,
+  html[data-surface],
+  html.dark[data-surface] {
+    --background: #ffffff !important;
+    --surface: #ffffff !important;
+    --muted-surface: #f1f5f9 !important;
+    --line: #cbd5e1 !important;
+    color-scheme: light !important;
+  }
+
+  html,
+  body,
+  main,
+  main.min-h-screen,
+  div.min-h-screen {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Remove extra horizontal/vertical padding from page wrapper when printing */
+  main.mx-auto,
+  div.mx-auto {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .lesson-print-root {
+    width: 100% !important;
+    max-width: 100% !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    text-align: left !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+  }
+
+  .lesson-print-root section,
+  .lesson-print-root article {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* Prevent horizontal clipping on scroll wrappers (tables & code blocks) */
+  .lesson-print-root .overflow-x-auto,
+  .lesson-print-root .overflow-auto {
+    overflow: visible !important;
+  }
+
+  .lesson-print-root img,
+  .lesson-print-root svg {
+    max-width: 100% !important;
+    height: auto !important;
+    break-inside: avoid;
+  }
+
+  .lesson-print-root [data-print-badge] {
+    color: #ffffff !important;
+  }
+
+  /* Ensure readable dark text on white paper without touching badges or code blocks */
+  .lesson-print-root :is(p, li, h1, h2, h3, h4, strong, th, td, figcaption, a):not([data-print-badge]) {
+    color: #0f172a !important;
+  }
+
+  /* Make code blocks crisp light-theme and wrap long lines instead of cropping */
+  .lesson-print-root figure.bg-\[\#0d1117\] {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] > div:first-child,
+  .lesson-print-root figure.bg-\[\#0d1117\] figcaption {
+    background-color: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] button {
+    display: none !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] table {
+    table-layout: fixed !important;
+    width: 100% !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] td {
+    color: #0f172a !important;
+    border-color: #e2e8f0 !important;
+    vertical-align: top !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] td:first-child {
+    width: 34px !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] td:last-child {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-teal-300 {
+    background-color: #e2e8f0 !important;
+    color: #0f766e !important;
+  }
+
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-sky-300 { color: #0369a1 !important; }
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-emerald-300 { color: #047857 !important; }
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-fuchsia-300 { color: #86198f !important; }
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-amber-300 { color: #b45309 !important; }
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-orange-300 { color: #c2410c !important; }
+  .lesson-print-root figure.bg-\[\#0d1117\] span.text-slate-400 { color: #475569 !important; }
+
+  .lesson-print-root figure,
+  .lesson-print-root pre,
+  .lesson-print-root table:not(.print-frame) tr {
+    break-inside: avoid;
+  }
+
+  .lesson-print-root table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .lesson-print-root th,
+  .lesson-print-root td {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    vertical-align: top !important;
+  }
+
+  .lesson-print-root thead tr {
+    background-color: #f1f5f9 !important;
+  }
+
+  .lesson-print-root thead.print-running-header tr,
+  .lesson-print-root tfoot.print-running-footer tr {
+    background-color: #ffffff !important;
+  }
+
+  .lesson-print-root thead.print-running-header span,
+  .lesson-print-root tfoot.print-running-footer span {
+    color: #0f172a !important;
+    opacity: 1 !important;
+  }
+
+  .lesson-print-root thead.print-running-header th {
+    padding: 12mm 14mm 3mm 14mm !important;
+  }
+
+  .lesson-print-root tfoot.print-running-footer td {
+    padding: 3mm 14mm 10mm 14mm !important;
+  }
+
+  .lesson-print-root table.print-frame > tbody > tr > td {
+    padding: 4mm 14mm !important;
+  }
+
+  .lesson-print-root thead.print-running-header {
+    display: table-header-group;
+  }
+
+  .lesson-print-root tfoot.print-running-footer {
+    display: table-footer-group;
+  }
+
+  .lesson-print-root tbody tr {
+    background-color: #ffffff !important;
+  }
+
+  .lesson-print-root code:not(pre code) {
+    background-color: #f1f5f9 !important;
+    color: #0f766e !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
 }

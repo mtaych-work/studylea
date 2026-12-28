@@ -29,6 +29,7 @@ import LessonRichText from "@/components/LessonRichText";
 import LessonCoverHeader from "@/components/LessonCoverHeader";
 import { coverColorHex, parseCoverPreset } from "@/lib/lesson-cover";
 import LessonPanelView from "@/components/LessonPanelView";
+import LessonPrintView from "@/components/LessonPrintView";
 import LessonSlideDeck from "@/components/LessonSlideDeck";
 import type { LessonSlideItem } from "@/lib/pptx-export";
 import { DEEP_DIVE_CONTENT_TYPE, type DeepDive, parseDeepDiveContent } from "@/lib/deep-dives";
@@ -146,6 +147,11 @@ export default function LessonReader({ lesson, heroFooter, showLessonId = false,
     .sort((a, b) => b.score - a.score)[0];
   const generatedVisual = generatedVisualMatch?.visual;
   const generatedVisualAnchorId = generatedVisualMatch?.paragraph.id;
+  const inlineDiagramEntries = contentItems
+    .filter((item) => item.type === "text" || item.type === "illustration")
+    .map((item) => [item.id, lessonSupportingDiagram([item.content], lesson.category?.color)] as const)
+    .filter((entry): entry is readonly [string, string] => Boolean(entry[1]));
+  const inlineDiagramByItemId = new Map<string, string>(inlineDiagramEntries);
   const inlineDiagramMatch = generatedVisual ? undefined : contentItems
     .filter((item) => item.type === "text")
     .map((item) => ({ itemId: item.id, svg: lessonSupportingDiagram([item.content], lesson.category?.color) }))
@@ -153,6 +159,7 @@ export default function LessonReader({ lesson, heroFooter, showLessonId = false,
 
   return (
     <>
+      <div className="print:hidden">
       {/* Lesson header */}
       <div
         className="mb-8 overflow-hidden rounded-3xl shadow-md ring-1 ring-black/5 dark:bg-slate-800 dark:ring-white/10"
@@ -356,6 +363,31 @@ export default function LessonReader({ lesson, heroFooter, showLessonId = false,
           </div>
         </section>
       )}
+      </div>
+
+      <LessonPrintView
+        title={lesson.title}
+        description={lesson.description}
+        categoryName={categoryName}
+        categoryColor={lesson.category?.color ?? null}
+        heroColor={heroColor}
+        coverImageUrl={lesson.coverImageUrl}
+        savedHeroArt={savedHeroArt}
+        showHeroArt={Boolean(heroArt)}
+        sourceName={sourceName}
+        disclaimerText={displayedTopicDisclaimer.replace(/^\*\*Educational Disclaimer\*\*\s*/i, "").replace(/\*\*([^*]+)\*\*/g, "$1")}
+        deckSlides={deckSlides}
+        contentItems={contentItems}
+        deepDivesByParagraph={deepDivesByParagraph}
+        paragraphIndexById={paragraphIndexById}
+        generatedVisualSvg={generatedVisual?.content}
+        generatedVisualAnchorId={generatedVisualAnchorId}
+        inlineDiagramByItemId={inlineDiagramByItemId}
+        application={application}
+        useCases={useCases}
+        keyTakeaways={keyTakeaways}
+        hideMissingHeader={hideMissingHeader}
+      />
     </>
   );
 }

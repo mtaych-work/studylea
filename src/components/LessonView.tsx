@@ -16,7 +16,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { XCircle, ArrowLeft, ArrowRight, Home, Bookmark, MoveHorizontal, Pencil } from "lucide-react";
+import { XCircle, ArrowLeft, ArrowRight, Home, Bookmark, MoveHorizontal, Pencil, Printer } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
 import SaveLessonButton from "@/components/SaveLessonButton";
@@ -220,13 +220,22 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-[#101a1a] dark:via-[#172625] dark:to-[#211e38]">
       {/* Header */}
-      <header className="bg-white/80 backdrop-blur border-b border-slate-200 sticky top-0 z-20 dark:bg-[#172625]/90 dark:border-white/10">
+      <header className="bg-white/80 backdrop-blur border-b border-slate-200 sticky top-0 z-20 dark:bg-[#172625]/90 dark:border-white/10 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3 h-16">
             <div className="flex min-w-0 items-center gap-2">
               <Link href={guestMode ? "/try" : "/dashboard"} aria-label="Idealea home" className="rounded transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"><IdealeaBrand /></Link>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                title="Print or save this lesson as a PDF"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-200 bg-white/70 px-3 text-sm font-semibold text-gray-600 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Export PDF</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setWideWidth((v) => !v)}
@@ -266,7 +275,15 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-teal-900/10 dark:bg-white/10"><div className="h-full rounded-full bg-teal-600 transition-all dark:bg-teal-300" style={{ width: `${Math.round((learningPath.completed / Math.max(learningPath.total, 1)) * 100)}%` }} /></div>
               </div>}
               {viewerId && <SaveLessonButton userId={viewerId} lessonId={lesson.id} className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-400 bg-amber-200 px-4 text-sm font-bold text-amber-900 transition hover:bg-amber-300 sm:w-auto dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100 dark:hover:bg-amber-300/20" />}
-               {viewerId && !guestMode && <ShareLessonButton lessonId={lesson.id} className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-teal-400 bg-teal-200 px-4 text-sm font-bold text-teal-900 transition hover:bg-teal-300 disabled:opacity-60 sm:w-auto dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100 dark:hover:bg-teal-300/20" />}
+              {viewerId && !guestMode && <ShareLessonButton lessonId={lesson.id} className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-teal-400 bg-teal-200 px-4 text-sm font-bold text-teal-900 transition hover:bg-teal-300 disabled:opacity-60 sm:w-auto dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100 dark:hover:bg-teal-300/20" />}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                title="Print or save this lesson as a PDF"
+                className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-4 text-sm font-bold text-slate-800 transition hover:bg-white sm:w-auto dark:border-white/20 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/20"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" /> Print
+              </button>
               {isAdmin && !guestMode && (
                 <button
                   type="button"
@@ -295,7 +312,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
         )}
 
 
-        <section className="mt-8 overflow-hidden rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-emerald-100 p-6 shadow-sm dark:border-teal-300/15 dark:from-[#183b36] dark:via-[#172625] dark:to-[#1c3935] sm:p-8">
+        <section className="mt-8 overflow-hidden rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-100 via-white to-emerald-100 p-6 shadow-sm dark:border-teal-300/15 dark:from-[#183b36] dark:via-[#172625] dark:to-[#1c3935] sm:p-8 print:hidden">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-900 dark:text-teal-300">Keep the momentum</p>
