@@ -12,6 +12,8 @@
   --muted: #5f706b;
   --accent: #087e70;
   --accent-strong: #06685e;
+  --accent-base: #0d9488;
+  --accent-deep: #0f4c5c;
   --glow: rgb(20 184 166 / 0.18);
 }
 
@@ -25,6 +27,8 @@
   --muted: #a0b7ae;
   --accent: #57d6be;
   --accent-strong: #86ead5;
+  --accent-base: #0d9488;
+  --accent-deep: #0f4c5c;
   --glow: rgb(45 212 191 / 0.16);
 }
 
@@ -137,39 +141,73 @@ html[data-font-family="mono"] body {
    ============================================================ */
 
 /* Accent color overrides */
-html[data-accent="ocean"] { --accent: #2563eb; --accent-strong: #1d4ed8; --glow: rgb(37 99 235 / 0.2); }
-html.dark[data-accent="ocean"] { --accent: #60a5fa; --accent-strong: #93c5fd; --glow: rgb(96 165 250 / 0.18); }
+html[data-accent="teal"] { --accent-base: #0d9488; --accent-deep: #0f4c5c; }
 
-html[data-accent="violet"] { --accent: #7c3aed; --accent-strong: #6d28d9; --glow: rgb(124 58 237 / 0.2); }
-html.dark[data-accent="violet"] { --accent: #a78bfa; --accent-strong: #c4b5fd; --glow: rgb(167 139 250 / 0.18); }
+html[data-accent="ocean"] { --accent: #2563eb; --accent-strong: #1d4ed8; --accent-base: #2563eb; --accent-deep: #1e3a8a; --glow: rgb(37 99 235 / 0.2); }
+html.dark[data-accent="ocean"] { --accent: #60a5fa; --accent-strong: #93c5fd; --accent-base: #2563eb; --accent-deep: #1e3a8a; --glow: rgb(96 165 250 / 0.18); }
 
-html[data-accent="emerald"] { --accent: #059669; --accent-strong: #047857; --glow: rgb(5 150 105 / 0.2); }
-html.dark[data-accent="emerald"] { --accent: #34d399; --accent-strong: #6ee7b7; --glow: rgb(52 211 153 / 0.18); }
+html[data-accent="violet"] { --accent: #7c3aed; --accent-strong: #6d28d9; --accent-base: #7c3aed; --accent-deep: #4c1d95; --glow: rgb(124 58 237 / 0.2); }
+html.dark[data-accent="violet"] { --accent: #a78bfa; --accent-strong: #c4b5fd; --accent-base: #7c3aed; --accent-deep: #4c1d95; --glow: rgb(167 139 250 / 0.18); }
 
-html[data-accent="amber"] { --accent: #d97706; --accent-strong: #b45309; --glow: rgb(217 119 6 / 0.2); }
-html.dark[data-accent="amber"] { --accent: #fbbf24; --accent-strong: #fcd34d; --glow: rgb(251 191 36 / 0.18); }
+html[data-accent="emerald"] { --accent: #059669; --accent-strong: #047857; --accent-base: #059669; --accent-deep: #064e3b; --glow: rgb(5 150 105 / 0.2); }
+html.dark[data-accent="emerald"] { --accent: #34d399; --accent-strong: #6ee7b7; --accent-base: #059669; --accent-deep: #064e3b; --glow: rgb(52 211 153 / 0.18); }
 
-html[data-accent="rose"] { --accent: #db2777; --accent-strong: #be185d; --glow: rgb(219 39 119 / 0.2); }
-html.dark[data-accent="rose"] { --accent: #f472b6; --accent-strong: #f9a8d4; --glow: rgb(244 114 182 / 0.18); }
+html[data-accent="amber"] { --accent: #d97706; --accent-strong: #b45309; --accent-base: #b45309; --accent-deep: #78350f; --glow: rgb(217 119 6 / 0.2); }
+html.dark[data-accent="amber"] { --accent: #fbbf24; --accent-strong: #fcd34d; --accent-base: #b45309; --accent-deep: #78350f; --glow: rgb(251 191 36 / 0.18); }
 
-html[data-accent="crimson"] { --accent: #dc2626; --accent-strong: #b91c1c; --glow: rgb(220 38 38 / 0.2); }
-html.dark[data-accent="crimson"] { --accent: #f87171; --accent-strong: #fca5a5; --glow: rgb(248 113 113 / 0.18); }
+html[data-accent="rose"] { --accent: #db2777; --accent-strong: #be185d; --accent-base: #be185d; --accent-deep: #831843; --glow: rgb(219 39 119 / 0.2); }
+html.dark[data-accent="rose"] { --accent: #f472b6; --accent-strong: #f9a8d4; --accent-base: #be185d; --accent-deep: #831843; --glow: rgb(244 114 182 / 0.18); }
 
-/* Apply chosen accent to focus rings, text selection, and hero banners */
+html[data-accent="crimson"] { --accent: #dc2626; --accent-strong: #b91c1c; --accent-base: #b91c1c; --accent-deep: #7f1d1d; --glow: rgb(220 38 38 / 0.2); }
+html.dark[data-accent="crimson"] { --accent: #f87171; --accent-strong: #fca5a5; --accent-base: #b91c1c; --accent-deep: #7f1d1d; --glow: rgb(248 113 113 / 0.18); }
+
+/* Apply chosen accent/surface consistently to ALL page hero banners in both light and dark modes */
 html[data-accent]:not([data-accent="teal"]) ::selection { background: var(--glow); }
-html[data-accent]:not([data-accent="teal"]) section.rounded-\[2rem\].bg-gradient-to-br,
-html[data-accent]:not([data-accent="teal"]) section.rounded-3xl.bg-gradient-to-br {
+section.rounded-\[2rem\].bg-gradient-to-br,
+section.rounded-3xl.bg-gradient-to-br {
   background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--accent-strong) 82%, #0f172a) 0%,
-    var(--accent) 55%,
-    color-mix(in srgb, var(--accent) 60%, #0f172a) 100%
+    var(--accent-deep) 0%,
+    var(--accent-base) 58%,
+    color-mix(in srgb, var(--accent-base) 72%, #0f172a) 100%
   ) !important;
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent-base) 42%, rgba(255, 255, 255, 0.2)) !important;
+  color: #ffffff !important;
 }
-html[data-accent]:not([data-accent="teal"]) section.rounded-\[2rem\].bg-gradient-to-br p.text-teal-100,
-html[data-accent]:not([data-accent="teal"]) section.rounded-3xl.bg-gradient-to-br p[class*="text-teal-"] {
-  color: color-mix(in srgb, var(--accent) 28%, #ffffff) !important;
+/* When accent is default teal and a custom surface mood is active, harmonize the banner with the surface mood */
+html[data-surface]:not([data-surface="standard"]):not([data-accent]),
+html[data-surface]:not([data-surface="standard"])[data-accent="teal"] {
+  --banner-from: color-mix(in srgb, var(--line) 72%, #0f172a);
+  --banner-mid: color-mix(in srgb, var(--line) 88%, #1e293b);
+  --banner-to: color-mix(in srgb, var(--surface) 75%, #0f172a);
+}
+html[data-surface]:not([data-surface="standard"]):not([data-accent]) section.rounded-\[2rem\].bg-gradient-to-br,
+html[data-surface]:not([data-surface="standard"]):not([data-accent]) section.rounded-3xl.bg-gradient-to-br,
+html[data-surface]:not([data-surface="standard"])[data-accent="teal"] section.rounded-\[2rem\].bg-gradient-to-br,
+html[data-surface]:not([data-surface="standard"])[data-accent="teal"] section.rounded-3xl.bg-gradient-to-br {
+  background-image: linear-gradient(
+    135deg,
+    var(--banner-from) 0%,
+    var(--banner-mid) 58%,
+    var(--banner-to) 100%
+  ) !important;
+  border-color: color-mix(in srgb, var(--line) 75%, rgba(255, 255, 255, 0.22)) !important;
+}
+section.rounded-\[2rem\].bg-gradient-to-br :is(h1, h2, h3, strong),
+section.rounded-3xl.bg-gradient-to-br :is(h1, h2, h3, strong) {
+  color: #ffffff !important;
+}
+section.rounded-\[2rem\].bg-gradient-to-br :is(p, li),
+section.rounded-3xl.bg-gradient-to-br :is(p, li) {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+section.rounded-\[2rem\].bg-gradient-to-br p[class*="uppercase"],
+section.rounded-3xl.bg-gradient-to-br p[class*="uppercase"] {
+  color: color-mix(in srgb, var(--accent-base) 16%, #ffffff) !important;
+}
+section.rounded-\[2rem\].bg-gradient-to-br a:not([class*="bg-white"]):not([class*="bg-teal-"]):not([class*="bg-slate-"]),
+section.rounded-3xl.bg-gradient-to-br a:not([class*="bg-white"]):not([class*="bg-teal-"]):not([class*="bg-slate-"]) {
+  color: #ffffff !important;
 }
 
 /* Surface mood overrides (distinct pastel hues in light mode, rich tinted hues in dark mode) */
@@ -318,11 +356,13 @@ html[data-surface]:not([data-surface="standard"]) nav.border-b {
   border-color: var(--line) !important;
 }
 html[data-surface]:not([data-surface="standard"]) :is(a, article, form, section).rounded-2xl:not(.bg-gradient-to-br),
+html[data-surface]:not([data-surface="standard"]) a.rounded-2xl.bg-gradient-to-br,
 html[data-surface]:not([data-surface="standard"]) :is(article, form, section).rounded-3xl:not(.bg-gradient-to-br),
 html[data-surface]:not([data-surface="standard"]) section.rounded-\[2rem\]:not(.bg-gradient-to-br),
 html[data-surface]:not([data-surface="standard"]):not(.dark) div:is(.rounded-2xl, .rounded-3xl):is(.bg-white, [class*="bg-white/"]):not(.bg-gradient-to-br),
 html.dark[data-surface]:not([data-surface="standard"]) div:is(.rounded-2xl, .rounded-3xl):is(.dark\:bg-slate-800, .dark\:bg-slate-900, [class*="dark:bg-slate-800/"], [class*="dark:bg-slate-900/"], .dark\:bg-\[\#172625\], [class*="dark:bg-[#172625]/"]):not(.bg-gradient-to-br) {
   background-color: var(--surface) !important;
+  background-image: none !important;
   border-color: var(--line) !important;
 }
 html.dark[data-wallpaper]:not([data-wallpaper="none"]) a.rounded-2xl,
@@ -395,12 +435,7 @@ html[data-card-pattern]:not([data-card-pattern="none"]) section.rounded-\[2rem\]
 html[data-card-pattern]:not([data-card-pattern="none"]) section.rounded-3xl.bg-gradient-to-br {
   position: relative;
   overflow: hidden;
-  --corner-line: color-mix(in srgb, var(--accent-strong) 42%, transparent);
-}
-html.dark[data-card-pattern]:not([data-card-pattern="none"]) section.rounded-\[2rem\].bg-gradient-to-br,
-html.dark[data-card-pattern]:not([data-card-pattern="none"]) section.rounded-3xl.bg-gradient-to-br,
-html[data-card-pattern]:not([data-card-pattern="none"]) section.text-white.bg-gradient-to-br {
-  --corner-line: rgba(255, 255, 255, 0.40);
+  --corner-line: rgba(255, 255, 255, 0.36);
 }
 
 html[data-card-pattern="arcs"] section.rounded-\[2rem\].bg-gradient-to-br::after,

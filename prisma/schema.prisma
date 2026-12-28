@@ -23,6 +23,7 @@ model User {
   mustChangePassword Boolean   @default(false) // true for teacher-created student accounts using a default password
   interests          String    @default("[]") // JSON array of preferred category ids
   recommendationMode String    @default("INTERESTS") // INTERESTS | RANDOM
+  preferences        Json?     // Per-user UI settings: { theme, fontSize, fontFamily, accent, surface, wallpaper, cardPattern, brainBreaksEnabled }
   trialEndsAt        DateTime?
   sharesCreated      Int       @default(0) // lifetime count of share links this learner created; not reduced when links are deleted
   termsAcceptedAt    DateTime? // set at registration when the Terms of Use checkbox is ticked

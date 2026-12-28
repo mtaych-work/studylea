@@ -144,15 +144,15 @@ export default async function ModuleQuizzesPage({ params }: { params: { id: stri
 
   return (
     <ModuleShell classroom={classroom} active="quizzes">
-      <div className="mb-6">
-        <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-teal-700 dark:text-aqua">
+      <section className="mb-6 rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-800 via-emerald-700 to-cyan-800 p-6 text-white shadow-sm sm:p-8">
+        <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-teal-100">
           <ClipboardList className="h-4 w-4" /> Module quizzes
         </p>
-        <h1 className="mt-1 text-3xl font-black tracking-tight text-navy dark:text-white">Quizzes</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <h1 className="mt-1 text-3xl font-black tracking-tight text-white">Quizzes</h1>
+        <p className="mt-1 text-sm text-white/85">
           Start any available quiz assigned to this classroom, or configure and run your own quiz from available question banks.
         </p>
-      </div>
+      </section>
 
       <div className="space-y-8">
         <section aria-labelledby="assigned-quizzes-heading" className="space-y-4">

@@ -93,6 +93,65 @@ export const CARD_PATTERN_OPTIONS: { value: CardPatternOption; label: string }[]
   { value: "frame", label: "Frame" },
 ];
 
+export type ThemeModeOption = "light" | "dark";
+
+export type UserDisplayPreferences = {
+  theme?: ThemeModeOption;
+  fontSize: FontSizeOption;
+  fontFamily: FontFamilyOption;
+  accent: AccentOption;
+  surface: SurfaceOption;
+  wallpaper: WallpaperOption;
+  cardPattern: CardPatternOption;
+  brainBreaksEnabled: boolean;
+};
+
+export const DEFAULT_USER_PREFERENCES: UserDisplayPreferences = {
+  fontSize: "md",
+  fontFamily: "sans",
+  accent: "teal",
+  surface: "standard",
+  wallpaper: "none",
+  cardPattern: "none",
+  brainBreaksEnabled: true,
+};
+
+const VALID_FONT_SIZES = new Set<string>(FONT_SIZE_OPTIONS.map((o) => o.value));
+const VALID_FONT_FAMILIES = new Set<string>(FONT_FAMILY_OPTIONS.map((o) => o.value));
+const VALID_ACCENTS = new Set<string>(ACCENT_OPTIONS.map((o) => o.value));
+const VALID_SURFACES = new Set<string>(SURFACE_OPTIONS.map((o) => o.value));
+const VALID_WALLPAPERS = new Set<string>(WALLPAPER_OPTIONS.map((o) => o.value));
+const VALID_CARD_PATTERNS = new Set<string>(CARD_PATTERN_OPTIONS.map((o) => o.value));
+
+export function normalizeUserPreferences(raw: unknown): UserDisplayPreferences {
+  const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return {
+    ...(rec.theme === "dark" || rec.theme === "light" ? { theme: rec.theme } : {}),
+    fontSize: typeof rec.fontSize === "string" && VALID_FONT_SIZES.has(rec.fontSize) ? (rec.fontSize as FontSizeOption) : DEFAULT_USER_PREFERENCES.fontSize,
+    fontFamily: typeof rec.fontFamily === "string" && VALID_FONT_FAMILIES.has(rec.fontFamily) ? (rec.fontFamily as FontFamilyOption) : DEFAULT_USER_PREFERENCES.fontFamily,
+    accent: typeof rec.accent === "string" && VALID_ACCENTS.has(rec.accent) ? (rec.accent as AccentOption) : DEFAULT_USER_PREFERENCES.accent,
+    surface: typeof rec.surface === "string" && VALID_SURFACES.has(rec.surface) ? (rec.surface as SurfaceOption) : DEFAULT_USER_PREFERENCES.surface,
+    wallpaper: typeof rec.wallpaper === "string" && VALID_WALLPAPERS.has(rec.wallpaper) ? (rec.wallpaper as WallpaperOption) : DEFAULT_USER_PREFERENCES.wallpaper,
+    cardPattern: typeof rec.cardPattern === "string" && VALID_CARD_PATTERNS.has(rec.cardPattern) ? (rec.cardPattern as CardPatternOption) : DEFAULT_USER_PREFERENCES.cardPattern,
+    brainBreaksEnabled: typeof rec.brainBreaksEnabled === "boolean" ? rec.brainBreaksEnabled : DEFAULT_USER_PREFERENCES.brainBreaksEnabled,
+  };
+}
+
+export function extractValidPreferencePatch(raw: unknown): Partial<UserDisplayPreferences> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const rec = raw as Record<string, unknown>;
+  const patch: Partial<UserDisplayPreferences> = {};
+  if (rec.theme === "dark" || rec.theme === "light") patch.theme = rec.theme;
+  if (typeof rec.fontSize === "string" && VALID_FONT_SIZES.has(rec.fontSize)) patch.fontSize = rec.fontSize as FontSizeOption;
+  if (typeof rec.fontFamily === "string" && VALID_FONT_FAMILIES.has(rec.fontFamily)) patch.fontFamily = rec.fontFamily as FontFamilyOption;
+  if (typeof rec.accent === "string" && VALID_ACCENTS.has(rec.accent)) patch.accent = rec.accent as AccentOption;
+  if (typeof rec.surface === "string" && VALID_SURFACES.has(rec.surface)) patch.surface = rec.surface as SurfaceOption;
+  if (typeof rec.wallpaper === "string" && VALID_WALLPAPERS.has(rec.wallpaper)) patch.wallpaper = rec.wallpaper as WallpaperOption;
+  if (typeof rec.cardPattern === "string" && VALID_CARD_PATTERNS.has(rec.cardPattern)) patch.cardPattern = rec.cardPattern as CardPatternOption;
+  if (typeof rec.brainBreaksEnabled === "boolean") patch.brainBreaksEnabled = rec.brainBreaksEnabled;
+  return patch;
+}
+
 export function applyFontSettings(size: FontSizeOption, family: FontFamilyOption) {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.fontSize = size;
@@ -112,5 +171,5 @@ export function applyAppearanceSettings(
   document.documentElement.dataset.cardPattern = cardPattern;
 }
 
-// Runs before paint to avoid a light-to-dark, font, or appearance flash. Keep in sync with ThemeToggle and ProfilePage.
-export const themeInitScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("${THEME_STORAGE_KEY}");var dark=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;if(dark)d.classList.add("dark");var fs=localStorage.getItem("${FONT_SIZE_STORAGE_KEY}");if(fs==="sm"||fs==="md"||fs==="lg"||fs==="xl")d.dataset.fontSize=fs;var ff=localStorage.getItem("${FONT_FAMILY_STORAGE_KEY}");if(ff==="sans"||ff==="serif"||ff==="mono"||ff==="readable")d.dataset.fontFamily=ff;var ac=localStorage.getItem("${ACCENT_STORAGE_KEY}");if(ac==="teal"||ac==="ocean"||ac==="violet"||ac==="emerald"||ac==="amber"||ac==="rose"||ac==="crimson")d.dataset.accent=ac;var sf=localStorage.getItem("${SURFACE_STORAGE_KEY}");if(sf==="standard"||sf==="warm"||sf==="butter"||sf==="terracotta"||sf==="rose"||sf==="plum"||sf==="lavender"||sf==="midnight"||sf==="mint"||sf==="forest"||sf==="slate"||sf==="obsidian")d.dataset.surface=sf;var wp=localStorage.getItem("${WALLPAPER_STORAGE_KEY}");if(wp==="none"||wp==="dots"||wp==="grid"||wp==="diagonal"||wp==="crosshatch"||wp==="diamonds"||wp==="blueprint"||wp==="aurora"||wp==="waves")d.dataset.wallpaper=wp;var cp=localStorage.getItem("${CARD_PATTERN_STORAGE_KEY}");if(cp==="none"||cp==="arcs"||cp==="rays"||cp==="grid"||cp==="dots"||cp==="diamonds"||cp==="stripes"||cp==="frame")d.dataset.cardPattern=cp;}catch(e){}})();`;
+// Runs before paint only to match system dark preference when signed out (no shared browser-level user profile settings).
+export const themeInitScript = `(function(){try{var d=document.documentElement;if(!d.dataset.themeLocked){var dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(dark)d.classList.add("dark");}}catch(e){}})();`;

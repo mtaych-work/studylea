@@ -20,7 +20,7 @@ type DeletionLog = {
   dependentCount?: number;
 };
 
-type SortField = "name" | "studentId" | "email" | "role" | "method" | "deletedAt";
+type SortField = "name" | "studentId" | "role" | "deletedAt";
 type SortDirection = "asc" | "desc";
 
 function SortableHeader({
@@ -66,7 +66,6 @@ export default function DeletionLogsPage() {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [nameFilter, setNameFilter] = useState("");
   const [studentIdFilter, setStudentIdFilter] = useState("");
-  const [emailFilter, setEmailFilter] = useState("");
   const [sortField, setSortField] = useState<SortField>("deletedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
@@ -112,23 +111,20 @@ export default function DeletionLogsPage() {
   function clearFilters() {
     setNameFilter("");
     setStudentIdFilter("");
-    setEmailFilter("");
     setSelected(new Set());
   }
 
-  const hasActiveFilters = Boolean(nameFilter.trim() || studentIdFilter.trim() || emailFilter.trim());
+  const hasActiveFilters = Boolean(nameFilter.trim() || studentIdFilter.trim());
 
   const filteredLogs = useMemo(() => {
     const nameQuery = nameFilter.trim().toLowerCase();
     const studentIdQuery = studentIdFilter.trim().toLowerCase();
-    const emailQuery = emailFilter.trim().toLowerCase();
     return logs.filter((log) => {
       if (nameQuery && !(log.name ?? "").toLowerCase().includes(nameQuery)) return false;
       if (studentIdQuery && !(log.studentId ?? "").toLowerCase().includes(studentIdQuery)) return false;
-      if (emailQuery && !(log.email ?? "").toLowerCase().includes(emailQuery)) return false;
       return true;
     });
-  }, [logs, nameFilter, studentIdFilter, emailFilter]);
+  }, [logs, nameFilter, studentIdFilter]);
 
   const sortedLogs = useMemo(() => {
     const direction = sortDirection === "asc" ? 1 : -1;
@@ -254,7 +250,7 @@ export default function DeletionLogsPage() {
           <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-700 dark:text-teal-300">Accounts &amp; access</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">Deletion Records</h1>
           <p className="mt-2 text-base text-gray-600 dark:text-slate-300">
-            Each record shows a deleted account&apos;s student name, student ID, email, role, time of deletion, and method. Click <strong>Restore</strong> to recover an account — records with a saved snapshot restore the original profile, password, and dependent table records, while older records without a snapshot recreate the account with the default password configured in User Management (forced change on sign-in). Permanently deleting selected records also deletes all saved student dependencies such as classroom memberships, coins, progress, and activity records together. Records are removed automatically 3 months after deletion.
+            Each record shows a deleted account&apos;s student name, student ID, role, and time of deletion. Click <strong>Restore</strong> to recover an account — records with a saved snapshot restore the original profile, password, and dependent table records, while older records without a snapshot recreate the account with the default password configured in User Management (forced change on sign-in). Permanently deleting selected records also deletes all saved student dependencies such as classroom memberships, coins, progress, and activity records together. Records are removed automatically 3 months after deletion.
           </p>
         </div>
 
@@ -292,7 +288,7 @@ export default function DeletionLogsPage() {
         </div>
 
         <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-800">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-bold text-gray-700 dark:text-slate-300">
               Filter by student name
               <div className="relative mt-1.5">
@@ -315,19 +311,6 @@ export default function DeletionLogsPage() {
                   onChange={(event) => updateFilter(setStudentIdFilter, event.target.value)}
                   placeholder="Search student ID…"
                   aria-label="Filter deletion records by student ID"
-                  className={inputClass}
-                />
-              </div>
-            </label>
-            <label className="text-sm font-bold text-gray-700 dark:text-slate-300">
-              Filter by email
-              <div className="relative mt-1.5">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <input
-                  value={emailFilter}
-                  onChange={(event) => updateFilter(setEmailFilter, event.target.value)}
-                  placeholder="Search email…"
-                  aria-label="Filter deletion records by student email"
                   className={inputClass}
                 />
               </div>
@@ -362,7 +345,7 @@ export default function DeletionLogsPage() {
           <p className="rounded-2xl bg-sky-200 p-8 text-center text-gray-700 dark:bg-slate-800 dark:text-slate-400">No deletion records.</p>
         ) : sortedLogs.length === 0 ? (
           <div className="rounded-2xl bg-sky-200 p-8 text-center text-gray-700 dark:bg-slate-800 dark:text-slate-400">
-            <p>No deletion records match the student name, student ID, or email filters.</p>
+            <p>No deletion records match the student name or student ID filters.</p>
             <button
               type="button"
               onClick={clearFilters}
@@ -373,7 +356,7 @@ export default function DeletionLogsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-violet-400 bg-white shadow-sm dark:border-white/10 dark:bg-slate-800">
-            <table className="min-w-[980px] w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
+            <table className="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
               <thead className="bg-violet-100 dark:bg-slate-900/60">
                 <tr>
                   <th scope="col" className="w-10 px-4 py-3">
@@ -388,12 +371,7 @@ export default function DeletionLogsPage() {
                   </th>
                   <SortableHeader label="Student Name" field="name" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                   <SortableHeader label="Student ID" field="studentId" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                  <SortableHeader label="Email" field="email" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                   <SortableHeader label="Role" field="role" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                  <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-gray-700 dark:text-slate-200">
-                    Snapshot
-                  </th>
-                  <SortableHeader label="Method" field="method" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                   <SortableHeader label="Deleted At" field="deletedAt" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                   <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-gray-700 dark:text-slate-200">
                     Action
@@ -411,40 +389,21 @@ export default function DeletionLogsPage() {
                         type="checkbox"
                         checked={selected.has(log.id)}
                         onChange={() => toggle(log.id)}
-                        aria-label={`Select deletion record for ${log.email ?? log.studentId ?? log.id}`}
+                        aria-label={`Select deletion record for ${log.studentId ?? log.name ?? log.id}`}
                         className="h-4 w-4 rounded border-gray-300 text-teal-700 focus:ring-teal-500"
                       />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900 dark:text-white">
                       {log.name ?? <span className="font-normal text-gray-500 dark:text-slate-400">Not recorded</span>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-gray-800 dark:text-slate-200">
-                      {log.studentId ?? <span className="text-gray-500 dark:text-slate-400">Not recorded</span>}
-                    </td>
-                    <td className="break-all px-4 py-3 font-semibold text-gray-900 dark:text-white">
-                      {log.email ?? "Email not recorded"}
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-900 dark:text-white">
+                      {log.studentId ?? <span className="font-normal text-gray-500 dark:text-slate-400">Not recorded</span>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-slate-800 dark:bg-white/10 dark:text-slate-200">
                         {log.role ?? "Unknown role"}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          log.hasSnapshot
-                            ? "bg-teal-100 text-teal-900 dark:bg-teal-400/20 dark:text-teal-200"
-                            : "bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-200"
-                        }`}
-                      >
-                        {log.hasSnapshot
-                          ? log.dependentCount && log.dependentCount > 0
-                            ? `Full snapshot (${log.dependentCount} linked)`
-                            : "Full snapshot"
-                          : "Basic restore"}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm font-bold text-gray-700 dark:text-slate-300">{log.method}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-700 dark:text-slate-300">{new Date(log.deletedAt).toLocaleString()}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <button

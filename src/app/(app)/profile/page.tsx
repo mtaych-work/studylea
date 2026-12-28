@@ -42,24 +42,20 @@ import { sourceDisplayName } from "@/lib/source-display";
 import { SUPPORT_SUMMARY } from "@/lib/support";
 import {
   ACCENT_OPTIONS,
-  ACCENT_STORAGE_KEY,
   applyAppearanceSettings,
   applyFontSettings,
   CARD_PATTERN_OPTIONS,
-  CARD_PATTERN_STORAGE_KEY,
   FONT_FAMILY_OPTIONS,
-  FONT_FAMILY_STORAGE_KEY,
   FONT_SIZE_OPTIONS,
-  FONT_SIZE_STORAGE_KEY,
+  normalizeUserPreferences,
   SURFACE_OPTIONS,
-  SURFACE_STORAGE_KEY,
   WALLPAPER_OPTIONS,
-  WALLPAPER_STORAGE_KEY,
   type AccentOption,
   type CardPatternOption,
   type FontFamilyOption,
   type FontSizeOption,
   type SurfaceOption,
+  type UserDisplayPreferences,
   type WallpaperOption,
 } from "@/lib/theme";
 
@@ -104,33 +100,6 @@ export default function ProfilePage() {
   const [mySubmissions, setMySubmissions] = useState<MySubmission[]>([]);
 
   useEffect(() => {
-    setBrainBreaksEnabled(window.localStorage.getItem("mindvault-brain-breaks") !== "disabled");
-    const savedSize = window.localStorage.getItem(FONT_SIZE_STORAGE_KEY) as FontSizeOption | null;
-    const savedFamily = window.localStorage.getItem(FONT_FAMILY_STORAGE_KEY) as FontFamilyOption | null;
-    if (savedSize === "sm" || savedSize === "md" || savedSize === "lg" || savedSize === "xl") {
-      setFontSize(savedSize);
-    }
-    if (savedFamily === "sans" || savedFamily === "serif" || savedFamily === "mono" || savedFamily === "readable") {
-      setFontFamily(savedFamily);
-    }
-    const savedAccent = window.localStorage.getItem(ACCENT_STORAGE_KEY) as AccentOption | null;
-    const savedSurface = window.localStorage.getItem(SURFACE_STORAGE_KEY) as SurfaceOption | null;
-    const savedWallpaper = window.localStorage.getItem(WALLPAPER_STORAGE_KEY) as WallpaperOption | null;
-    const savedCardPattern = window.localStorage.getItem(CARD_PATTERN_STORAGE_KEY) as CardPatternOption | null;
-    const initAccent: AccentOption = savedAccent && ACCENT_OPTIONS.some((o) => o.value === savedAccent) ? savedAccent : "teal";
-    const initSurface: SurfaceOption = savedSurface && SURFACE_OPTIONS.some((o) => o.value === savedSurface) ? savedSurface : "standard";
-    const initWallpaper: WallpaperOption = savedWallpaper && WALLPAPER_OPTIONS.some((o) => o.value === savedWallpaper) ? savedWallpaper : "none";
-    const initCardPattern: CardPatternOption = savedCardPattern && CARD_PATTERN_OPTIONS.some((o) => o.value === savedCardPattern) ? savedCardPattern : "none";
-    setAccent(initAccent);
-    setSurface(initSurface);
-    setWallpaper(initWallpaper);
-    setCardPattern(initCardPattern);
-    setSavedAppearance({
-      accent: initAccent,
-      surface: initSurface,
-      wallpaper: initWallpaper,
-      cardPattern: initCardPattern,
-    });
     fetch("/api/profile")
       .then(async (response) => {
         const data = await response.json();
@@ -139,11 +108,40 @@ export default function ProfilePage() {
         setCategories(data.categories ?? []);
         setInterests(data.profile?.interests ?? []);
         setMode(data.profile?.recommendationMode === "RANDOM" ? "RANDOM" : "INTERESTS");
+        const prefs = normalizeUserPreferences(data.profile?.preferences);
+        setBrainBreaksEnabled(prefs.brainBreaksEnabled);
+        setFontSize(prefs.fontSize);
+        setFontFamily(prefs.fontFamily);
+        applyFontSettings(prefs.fontSize, prefs.fontFamily);
+        setAccent(prefs.accent);
+        setSurface(prefs.surface);
+        setWallpaper(prefs.wallpaper);
+        setCardPattern(prefs.cardPattern);
+        setSavedAppearance({
+          accent: prefs.accent,
+          surface: prefs.surface,
+          wallpaper: prefs.wallpaper,
+          cardPattern: prefs.cardPattern,
+        });
+        applyAppearanceSettings(prefs.accent, prefs.surface, prefs.wallpaper, prefs.cardPattern);
       })
       .catch((error) => setMessage(error instanceof Error ? error.message : "Could not load profile"))
       .finally(() => setLoading(false));
     void loadMySubmissions();
   }, []);
+
+  async function persistPreferences(patch: Partial<UserDisplayPreferences>): Promise<boolean> {
+    try {
+      const response = await fetch("/api/profile/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
 
   async function loadMySubmissions() {
     try {
@@ -156,20 +154,19 @@ export default function ProfilePage() {
   function toggleBrainBreaks() {
     const enabled = !brainBreaksEnabled;
     setBrainBreaksEnabled(enabled);
-    if (enabled) window.localStorage.removeItem("mindvault-brain-breaks");
-    else window.localStorage.setItem("mindvault-brain-breaks", "disabled");
+    void persistPreferences({ brainBreaksEnabled: enabled });
   }
 
   function updateFontSize(nextSize: FontSizeOption) {
     setFontSize(nextSize);
-    window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, nextSize);
     applyFontSettings(nextSize, fontFamily);
+    void persistPreferences({ fontSize: nextSize });
   }
 
   function updateFontFamily(nextFamily: FontFamilyOption) {
     setFontFamily(nextFamily);
-    window.localStorage.setItem(FONT_FAMILY_STORAGE_KEY, nextFamily);
     applyFontSettings(fontSize, nextFamily);
+    void persistPreferences({ fontFamily: nextFamily });
   }
 
   const appearanceDirty =
@@ -202,11 +199,12 @@ export default function ProfilePage() {
     applyAppearanceSettings(accent, surface, wallpaper, next);
   }
 
-  function saveAppearanceSettings() {
-    window.localStorage.setItem(ACCENT_STORAGE_KEY, accent);
-    window.localStorage.setItem(SURFACE_STORAGE_KEY, surface);
-    window.localStorage.setItem(WALLPAPER_STORAGE_KEY, wallpaper);
-    window.localStorage.setItem(CARD_PATTERN_STORAGE_KEY, cardPattern);
+  async function saveAppearanceSettings() {
+    const ok = await persistPreferences({ accent, surface, wallpaper, cardPattern });
+    if (!ok) {
+      setAppearanceMessage("Could not save appearance changes.");
+      return;
+    }
     setSavedAppearance({ accent, surface, wallpaper, cardPattern });
     applyAppearanceSettings(accent, surface, wallpaper, cardPattern);
     setAppearanceMessage("Appearance changes saved.");
@@ -226,19 +224,28 @@ export default function ProfilePage() {
     setAppearanceMessage("");
   }
 
-  function resetFontSettings() {
-    updateFontSize("md");
-    updateFontFamily("sans");
+  async function resetFontSettings() {
+    setFontSize("md");
+    setFontFamily("sans");
     setAccent("teal");
     setSurface("standard");
     setWallpaper("none");
     setCardPattern("none");
-    window.localStorage.setItem(ACCENT_STORAGE_KEY, "teal");
-    window.localStorage.setItem(SURFACE_STORAGE_KEY, "standard");
-    window.localStorage.setItem(WALLPAPER_STORAGE_KEY, "none");
-    window.localStorage.setItem(CARD_PATTERN_STORAGE_KEY, "none");
-    setSavedAppearance({ accent: "teal", surface: "standard", wallpaper: "none", cardPattern: "none" });
+    applyFontSettings("md", "sans");
     applyAppearanceSettings("teal", "standard", "none", "none");
+    const ok = await persistPreferences({
+      fontSize: "md",
+      fontFamily: "sans",
+      accent: "teal",
+      surface: "standard",
+      wallpaper: "none",
+      cardPattern: "none",
+    });
+    if (!ok) {
+      setAppearanceMessage("Could not reset appearance.");
+      return;
+    }
+    setSavedAppearance({ accent: "teal", surface: "standard", wallpaper: "none", cardPattern: "none" });
     setAppearanceMessage("Reset to default appearance.");
   }
 
@@ -566,7 +573,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.27</dd>
+            <dd>0.1.28</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom</dd>
           </dl>

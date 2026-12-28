@@ -94,7 +94,20 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
   const [continuing, setContinuing] = useState(false);
   const [continueError, setContinueError] = useState("");
   const [showBrainBreak, setShowBrainBreak] = useState(false);
+  const [brainBreaksEnabled, setBrainBreaksEnabled] = useState(true);
   const [wideWidth, setWideWidth] = useState(false);
+
+  useEffect(() => {
+    if (guestMode) return;
+    fetch("/api/profile/preferences")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.preferences && typeof data.preferences.brainBreaksEnabled === "boolean") {
+          setBrainBreaksEnabled(data.preferences.brainBreaksEnabled);
+        }
+      })
+      .catch(() => {});
+  }, [guestMode]);
 
   useEffect(() => {
     setLoading(true);
@@ -133,7 +146,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
   }
 
   function shouldOfferBrainBreak(availableChallengeCount: number): boolean {
-    if (window.localStorage.getItem("mindvault-brain-breaks") === "disabled") return false;
+    if (!brainBreaksEnabled) return false;
     if (availableChallengeCount < 1) return false;
     const counterKey = "mindvault-brain-break-completions";
     const previous = Number.parseInt(window.localStorage.getItem(counterKey) ?? "0", 10);
@@ -329,7 +342,7 @@ export default function LessonView({ params, guestMode = false }: { params: { ke
           </div>
         </section>
       </main>
-      {showBrainBreak && <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-sm sm:grid sm:place-items-center"><div className="mx-auto w-full max-w-3xl py-6"><QuickChallenge challenges={quickChallenges} onAnswer={guestMode ? undefined : recordChallengeAnswer} onContinue={continueWithoutBrainBreak} onDisable={() => { window.localStorage.setItem("mindvault-brain-breaks", "disabled"); continueWithoutBrainBreak(); }} /></div></div>}
+      {showBrainBreak && <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-sm sm:grid sm:place-items-center"><div className="mx-auto w-full max-w-3xl py-6"><QuickChallenge challenges={quickChallenges} onAnswer={guestMode ? undefined : recordChallengeAnswer} onContinue={continueWithoutBrainBreak} onDisable={() => { setBrainBreaksEnabled(false); if (!guestMode) { void fetch("/api/profile/preferences", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brainBreaksEnabled: false }) }).catch(() => {}); } continueWithoutBrainBreak(); }} /></div></div>}
     </div>
   );
 }

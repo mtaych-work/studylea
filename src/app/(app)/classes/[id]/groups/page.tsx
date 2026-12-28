@@ -40,12 +40,13 @@ export default async function StudentChallengeGroupsPage({ params }: { params: {
       classroom={{ ...membership.classroom, flashCardsEnabled: activeFlashCardCount > 0 }}
       active="groups"
     >
-      <div className="mb-6">
-        <h1 className="text-3xl font-black tracking-tight text-navy dark:text-white">Challenge Groups</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <section className="mb-6 rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-800 via-emerald-700 to-cyan-800 p-6 text-white shadow-sm sm:p-8">
+        <p className="text-xs font-extrabold uppercase tracking-[.14em] text-teal-100">Challenge groups</p>
+        <h1 className="mt-1 text-3xl font-black tracking-tight text-white">Challenge Groups</h1>
+        <p className="mt-1 text-sm text-white/85">
           Form a challenge group with your classmates to compete on the group leaderboard.
         </p>
-      </div>
+      </section>
       <ChallengeGroupsView
         classroomId={membership.classroom.id}
         leaderboardHref={`/classes/${membership.classroom.id}/leaderboard`}

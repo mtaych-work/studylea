@@ -5,6 +5,7 @@ import { getActiveSession } from "@/lib/account-access";
 import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { normalizeUserPreferences } from "@/lib/theme";
 
 function parseInterests(value: string): string[] {
   try {
@@ -23,7 +24,7 @@ export async function GET() {
   const [user, categories] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { name: true, email: true, studentId: true, role: true, interests: true, recommendationMode: true, trialEndsAt: true },
+      select: { name: true, email: true, studentId: true, role: true, interests: true, recommendationMode: true, preferences: true, trialEndsAt: true },
     }),
     prisma.category.findMany({
       where: { lessons: { some: lessonWhere } },
@@ -39,7 +40,11 @@ export async function GET() {
 
   const visibleCategoryIds = new Set(categories.map((category) => category.id));
   const profile = user
-    ? { ...user, interests: parseInterests(user.interests).filter((id) => visibleCategoryIds.has(id)) }
+    ? {
+        ...user,
+        interests: parseInterests(user.interests).filter((id) => visibleCategoryIds.has(id)),
+        preferences: normalizeUserPreferences(user.preferences),
+      }
     : null;
 
   return NextResponse.json({ profile, categories });

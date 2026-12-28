@@ -8,7 +8,6 @@
 import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Mail, Lock, ArrowRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import IdealeaBrand from "@/components/IdealeaBrand";
@@ -21,7 +20,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showBlurb, setShowBlurb] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
-  const router = useRouter();
 
   useEffect(() => {
     // Dev-only preview: always show the blurb and skip the random roll and interval.
@@ -64,18 +62,18 @@ export default function LoginPage() {
         if (consentRes.ok) {
           const data: { accepted?: boolean; mustChangePassword?: boolean } = await consentRes.json();
           if (data.mustChangePassword) {
-            router.push("/change-password");
+            window.location.assign("/change-password");
             return;
           }
           if (data.accepted === false) {
-            router.push("/consent");
+            window.location.assign("/consent");
             return;
           }
         }
       } catch (err) {
         console.error("Unable to reach consent endpoint", err);
       }
-      router.push("/dashboard");
+      window.location.assign("/dashboard");
     } catch (err) {
       setError("An unexpected error occurred");
       console.error(err);

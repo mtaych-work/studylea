@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { THEME_STORAGE_KEY } from "@/lib/theme";
 import AppTips from "@/components/AppTips";
 
 export default function ThemeToggle() {
@@ -15,8 +14,14 @@ export default function ThemeToggle() {
   function toggleTheme() {
     const next = !isDark;
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
+    document.documentElement.dataset.themeLocked = "1";
     setIsDark(next);
+    // Persist per-user when signed in; unauthenticated toggles affect only the current page session.
+    void fetch("/api/profile/preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: next ? "dark" : "light" }),
+    }).catch(() => {});
   }
 
   return (
