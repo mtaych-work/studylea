@@ -11,6 +11,7 @@ export type StudentModule = {
   name: string;
   subject: string;
   description: string | null;
+  flashCardsEnabled: boolean;
 };
 
 /** Prisma filter for published lessons assigned to one module (classroom). */
@@ -32,7 +33,25 @@ export async function getActiveStudentModule(userId: string, classroomId: string
       classroom: { select: { id: true, name: true, subject: true, description: true } },
     },
   });
-  return membership?.classroom ?? null;
+  if (!membership) return null;
+
+  const now = new Date();
+  const activeFlashCardCount = await prisma.classroomFlashCard.count({
+    where: {
+      classroomId,
+      isActive: true,
+      AND: [
+        { OR: [{ availableFrom: null }, { availableFrom: { lte: now } }] },
+        { OR: [{ availableUntil: null }, { availableUntil: { gte: now } }] },
+      ],
+      flashCardDeck: { status: "PUBLISHED" },
+    },
+  });
+
+  return {
+    ...membership.classroom,
+    flashCardsEnabled: activeFlashCardCount > 0,
+  };
 }
 
 /** Lesson card shape with category/order metadata used by module learning paths. */
