@@ -33,7 +33,7 @@ export default async function TutorQuizzesPage() {
           </p>
         </section>
 
-        <QuizzesTab />
+        <QuizzesTab canExportQuiz={role === "TUTOR"} />
       </div>
     </main>
   );

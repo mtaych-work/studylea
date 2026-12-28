@@ -1,0 +1,9 @@
+1. Please review the lesson content for the following lesson:
+lessonid (cmxso34nv000c4dlhk4tivrf2) 
+titled (Introduction to Dynamic Programming) 
+in the dev database. 
+
+2. Then Organise by arranging them in different lesson panels if required.  
+The outcome so that it is appropriate and relevant for a beginner student studying in "Data Structure & Algorithm" subject will get to better understand the topic.  
+
+3. If required, also add on additional bridging materials to complement whatever lesson content there are already in the lesson. These lessons can be in forms of new lessons, slides, coding examples, flash cards, quizzes. 

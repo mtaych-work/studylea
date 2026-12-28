@@ -1,7 +1,4 @@
-Generate questions on the following topics on its concepts, theory, background, use case, how to apply it, real world application, code application, code analysis, code tracing using greedy algorithm, what are the in-progress stages state and content value:
-
-Question Topics:
-Greedy Algorithm
+Generate questions on the hashtable on what is a hashtable, how to use and apply it, code analysis on what are outcome at a certain stage of using a hashtable, what are the value and index of the certain hashtable, what are the in-progress stages of the hashtable and what value are index and data?
 
 All the generated questions must be designed such that the answers expected from students must not be ambiguous and they are not required to write open ended responses. 
 

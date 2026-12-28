@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Database, Download, Eye, Layers, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Check, Database, Download, Eye, Layers, Loader2, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import FlashCardsTab, { type FlashCardDeckItem } from "@/components/tutor/FlashCardsTab";
 import ImportQuestionBankModal from "@/components/tutor/ImportQuestionBankModal";
@@ -90,7 +90,7 @@ function toDatetimeLocal(iso?: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function QuizzesTab() {
+export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: boolean }) {
   const [section, setSection] = useState<"quizzes" | "banks" | "flashcards">("banks");
   const [flashCardDecks, setFlashCardDecks] = useState<FlashCardDeckItem[]>([]);
   const [quizzes, setQuizzes] = useState<TutorQuiz[]>([]);
@@ -100,6 +100,8 @@ export default function QuizzesTab() {
   const [moduleFilter, setModuleFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [exportingQuizId, setExportingQuizId] = useState<string | null>(null);
+  const [exportedQuizId, setExportedQuizId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -291,6 +293,41 @@ export default function QuizzesTab() {
     }
   }
 
+  async function exportQuizApp(quiz: TutorQuiz) {
+    if (exportingQuizId) return;
+    setExportingQuizId(quiz.id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/tutor/quizzes/${quiz.id}/export`, { cache: "no-store" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.error === "string" ? data.error : "Could not export quiz.");
+      }
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/i);
+      const fileName = match?.[1] || `quiz-${quiz.id}.html`;
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setExportedQuizId(quiz.id);
+      setNotice(`Exported "${quiz.title}" as ${fileName}.`);
+      window.setTimeout(() => {
+        setExportedQuizId((curr) => (curr === quiz.id ? null : curr));
+      }, 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not export quiz.");
+    } finally {
+      setExportingQuizId(null);
+    }
+  }
+
   // Question Bank modal handlers
   function openCreateBank() {
     setEditingBank(null);
@@ -471,6 +508,26 @@ export default function QuizzesTab() {
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      {canExportQuiz && (
+                        <button
+                          type="button"
+                          onClick={() => void exportQuizApp(quiz)}
+                          disabled={exportingQuizId !== null}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
+                            exportedQuizId === quiz.id
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+                              : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-300/30 dark:bg-teal-400/10 dark:text-teal-200 dark:hover:bg-teal-400/20"
+                          }`}
+                        >
+                          {exportingQuizId === quiz.id ? (
+                            <><Loader2 className="h-4 w-4 animate-spin" /> Exporting…</>
+                          ) : exportedQuizId === quiz.id ? (
+                            <><Check className="h-4 w-4" /> Exported!</>
+                          ) : (
+                            <><Download className="h-4 w-4" /> Export App</>
+                          )}
+                        </button>
+                      )}
                       <Link
                         href={`/tutor/quizzes/${quiz.id}/preview`}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"

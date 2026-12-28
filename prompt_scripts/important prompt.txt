@@ -1,0 +1,107 @@
+#Establish the database. 
+
+I am preparing to review and improve an existing lesson in the Studylea application.
+
+Before doing anything else, investigate the database configuration.
+
+I need to establish whether the application is currently configured to connect to the DEVELOPMENT database.
+
+Tasks:
+
+1. Inspect the Prisma schema and database configuration.
+2. Inspect the Prisma client initialisation.
+3. Identify all environment variables that can influence the database connection.
+4. Determine which environment variable takes precedence when the application runs.
+5. Inspect the available local environment configuration without displaying passwords or secrets.
+6. Identify whether the configured database is local, development-hosted or production-hosted, based on available evidence.
+7. Determine whether the active database can be positively identified as the development database.
+
+Important restrictions:
+
+- Do not modify any environment variables.
+- Do not change database configuration.
+- Do not run migrations.
+- Do not execute INSERT, UPDATE or DELETE statements.
+- Do not expose connection strings, passwords or API keys.
+- Do not assume that `.env.local` is necessarily the active configuration.
+
+If you cannot conclusively establish that the database is the development database, stop and explain what information is missing.
+
+Return a concise report containing:
+- Database type.
+- Active configuration source.
+- Relevant environment variable names.
+- How the connection is selected.
+- Whether development database access has been verified.
+- Any risks identified.
+
+=================================================
+# Step 6 inspect the lesson
+
+I am preparing to review an existing lesson in Studylea.
+
+Lesson:
+- Title: Introduction to Dynamic Programming
+- Lesson ID: cmxso34nv000c4dlhk4tivrf2
+
+First, inspect the Prisma schema and relevant application code to understand how educational content is stored.
+
+Identify the database models and relationships for:
+
+1. Lessons.
+2. Lesson panels or sections.
+3. Slides or learning content.
+4. Coding examples.
+5. Flashcards.
+6. Quizzes and questions.
+7. Other related learning materials, if any.
+
+Also identify the appropriate Prisma queries for retrieving these records.
+
+Restrictions:
+- Do not modify database records.
+- Do not modify application files.
+- Do not run migrations.
+- Do not execute database writes.
+- Do not access production data.
+- Do not expose credentials or secrets.
+
+Save your findings to:
+
+docs/lesson-reviews/dynamic-programming/01-database-structure.md
+
+If the directory does not exist, create it.
+
+Verify that the document was saved and report its location.
+
+=================================
+
+#Step 6B — Inspect lesson overview and panel structure
+
+Inspect the following lesson in the Studylea DEVELOPMENT database:
+
+- Lesson title: Introduction to Dynamic Programming
+- Lesson ID: cmxso34nv000c4dlhk4tivrf2
+
+Retrieve:
+
+1. Lesson metadata.
+2. Lesson description.
+3. Learning objectives, if available.
+4. Existing panel titles.
+5. Panel ordering.
+6. A brief summary of each panel's content.
+
+Do not retrieve the complete slide content, coding examples, flashcards or quizzes yet.
+
+Verify that the lesson ID and title match.
+
+Do not modify anything in the database or application.
+
+Save your findings to:
+
+docs/lesson-reviews/dynamic-programming/02-lesson-overview.md
+
+Include the existing panel sequence and a concise description of each panel.
+
+Do not access production data. Verify that the document was saved.

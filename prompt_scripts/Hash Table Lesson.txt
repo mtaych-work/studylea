@@ -1,0 +1,11 @@
+1. Please review the lesson content for the following lesson:
+lessonid (cmxw2x3bt001miavp1bcfvzg5) 
+titled (Introduction to Hash Tables) 
+in the dev database. 
+
+2. Review the attached PDF on Hash Table. 
+
+3. Add on additional materials to complement whatever lesson content there are already in the StudyLea lesson. 
+These additional materials can be in terms of new lesson panels, slides, code tracing, code examples, flash cards, quizzes. 
+
+4. Organise them by re-arranging them in different lesson panels if required. The outcome should be that it is appropriate and relevant for beginner students studying in "Data Structure & Algorithm" subject will get to better understand the topic.  
