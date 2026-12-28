@@ -1,6 +1,6 @@
 {
   "name": "studylea",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,6 +9,7 @@
     "lint": "next lint",
     "db:push": "prisma db push",
     "db:seed": "tsx --env-file=.env.local prisma/seed.ts",
+    "db:create-admin": "tsx prisma/create-admin.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -25,15 +25,9 @@ export default function HomePage() {
           <ThemeToggle />
           <Link
             href="/login"
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/register"
             className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
           >
-            Register
+            Sign in
           </Link>
         </div>
       </nav>
@@ -53,22 +47,16 @@ export default function HomePage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/register"
-              className="rounded-xl bg-teal-700 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
-            >
-              Get started
-            </Link>
-            <Link
               href="/login"
-              className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-slate-800 transition hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
+              className="rounded-xl bg-teal-700 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
             >
               Sign in
             </Link>
             <Link
-              href="/support"
+              href="/guide"
               className="rounded-xl border border-teal-300 bg-teal-50 px-6 py-3 font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-400/25 dark:bg-teal-400/10 dark:text-teal-200 dark:hover:bg-teal-400/20"
             >
-              Support
+              User Guide
             </Link>
           </div>
         </div>

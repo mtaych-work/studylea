@@ -170,14 +170,8 @@ export default function LoginPage() {
             </div>
           )}
 
-          <p className="mt-6 text-center text-sm text-gray-600">
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/register"
-              className="font-medium text-indigo-600 hover:text-indigo-500"
-            >
-              Create an account
-            </Link>
+          <p className="mt-6 text-center text-xs text-gray-500 dark:text-slate-400">
+            Accounts are provisioned by your administrator or tutor.
           </p>
           <p className="mt-3 text-center text-xs text-gray-500">
             Need help?{" "}

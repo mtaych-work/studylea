@@ -36,20 +36,12 @@ export default async function PublicPageHeader({
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
           {!isSignedIn && (
-            <>
-              <Link
-                href="/login"
-                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-white sm:text-sm"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 sm:text-sm"
-              >
-                Register
-              </Link>
-            </>
+            <Link
+              href="/login"
+              className="rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 sm:text-sm"
+            >
+              Sign in
+            </Link>
           )}
         </div>
       </div>
