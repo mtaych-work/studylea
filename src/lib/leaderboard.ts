@@ -294,9 +294,7 @@ export async function computeClassroomLeaderboard(
 
   individualAll.sort((a, b) => {
     if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-    if (b.coins !== a.coins) return b.coins - a.coins;
-    if (b.correctFlashCards !== a.correctFlashCards) return b.correctFlashCards - a.correctFlashCards;
-    return a.studentId.localeCompare(b.studentId);
+    return a.studentId.localeCompare(b.studentId, undefined, { numeric: true, sensitivity: "base" });
   });
 
   individualAll.forEach((entry, idx) => {
@@ -337,8 +335,7 @@ export async function computeClassroomLeaderboard(
 
   groupsAll.sort((a, b) => {
     if (b.avgScore !== a.avgScore) return b.avgScore - a.avgScore;
-    if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-    return a.name.localeCompare(b.name);
+    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
   });
 
   groupsAll.forEach((g, idx) => {

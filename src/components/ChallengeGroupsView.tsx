@@ -461,36 +461,62 @@ export default function ChallengeGroupsView({
               />
             </label>
 
-            <div className="space-y-1.5">
-              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                Add Members <span className="text-xs font-normal text-slate-500">(max {data.maxGroupSize} total including leader)</span>
-              </p>
-              {availableStudentsForNew.length === 0 ? (
-                <p className="text-xs text-slate-500">No unassigned classmates available right now.</p>
-              ) : (
-                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2.5 dark:border-white/10 dark:bg-slate-900">
-                  {availableStudentsForNew.map((c) => {
-                    const checked = newMemberIds.includes(c.userId);
-                    return (
-                      <label key={c.userId} className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setNewMemberIds((curr) =>
-                              checked ? curr.filter((id) => id !== c.userId) : [...curr, c.userId],
-                            )
-                          }
-                          className="rounded accent-teal-700"
-                        />
-                        <span className="font-bold">{c.studentId}</span>
-                        <span className="text-slate-500">({c.name})</span>
-                      </label>
-                    );
-                  })}
+            {(() => {
+              const maxSelectable = isTutorOrAdmin ? data.maxGroupSize : Math.max(0, data.maxGroupSize - 1);
+              const atLimit = newMemberIds.length >= maxSelectable;
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                      Add Members{" "}
+                      <span className="text-xs font-normal text-slate-500">
+                        (max {data.maxGroupSize} total{isTutorOrAdmin ? "" : " including leader"})
+                      </span>
+                    </p>
+                    <span className={`text-xs font-bold ${atLimit ? "text-amber-600 dark:text-amber-300" : "text-slate-500 dark:text-slate-400"}`}>
+                      {newMemberIds.length} / {maxSelectable} selected
+                    </span>
+                  </div>
+                  {availableStudentsForNew.length === 0 ? (
+                    <p className="text-xs text-slate-500">No unassigned classmates available right now.</p>
+                  ) : (
+                    <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2.5 dark:border-white/10 dark:bg-slate-900">
+                      {availableStudentsForNew.map((c) => {
+                        const checked = newMemberIds.includes(c.userId);
+                        const disabled = !checked && atLimit;
+                        return (
+                          <label
+                            key={c.userId}
+                            className={`flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 ${disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer"}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={disabled}
+                              onChange={() =>
+                                setNewMemberIds((curr) => {
+                                  if (checked) return curr.filter((id) => id !== c.userId);
+                                  if (curr.length >= maxSelectable) return curr;
+                                  return [...curr, c.userId];
+                                })
+                              }
+                              className="rounded accent-teal-700 disabled:cursor-not-allowed"
+                            />
+                            <span className="font-bold">{c.studentId}</span>
+                            <span className="text-slate-500">({c.name})</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {atLimit && (
+                    <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                      Maximum of {data.maxGroupSize} member{data.maxGroupSize === 1 ? "" : "s"} reached. Uncheck someone to select another.
+                    </p>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
 
             <div className="flex justify-end gap-2 pt-2">
               <button

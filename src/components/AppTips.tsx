@@ -10,11 +10,37 @@ type Tip = { title: string; message: string; href: string; action: string };
 const learnerTips: Tip[] = [
   { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: "/paths", action: "Explore learning paths" },
   { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },
+  { title: "Your look follows your account", message: "Surface Mood, Accent Color, Wallpaper, font size, and light/dark mode are saved to your account—even on shared computers.", href: "/profile", action: "Customize appearance" },
+  { title: "Practice with timed Flash Cards", message: "Open the Flash Cards tab inside your classroom to flip through decks, beat the timer, and earn daily coins.", href: "/classes", action: "Go to My Classes" },
+  { title: "Run your own DIY quiz", message: "Pick topics, question formats, count, and time limit inside your classroom's Quizzes tab to practice at your own pace.", href: "/classes", action: "Open quizzes" },
+  { title: "Save lessons as clean PDFs", message: "Use Print / Save PDF inside any lesson for crisp, light-mode paper notes with wrapping code blocks and tables.", href: "/classes", action: "Browse lessons" },
+  { title: "Join a Challenge Group", message: "Team up with classmates in your classroom's Challenge Groups tab to climb the group leaderboard together.", href: "/classes", action: "View classrooms" },
+  { title: "Check the Leaderboard", message: "Open your classroom's Leaderboard tab to see Top 5 Individual and Group rankings across This Week, Month, and All Time.", href: "/classes", action: "View classrooms" },
+  { title: "Track activity & coins", message: "Visit My Activity inside your classroom to review your completed quizzes, flash card sessions, and coins earned.", href: "/classes", action: "Open My Activity" },
+  { title: "Share a lesson", message: "Use the Share button inside a lesson to create a temporary read-only link you can send to friends or classmates.", href: "/classes", action: "Browse lessons" },
+  { title: "Take tutor-assigned quizzes", message: "Open your classroom's Quizzes tab to take timed quizzes prepared by your tutor and review your graded breakdown afterward.", href: "/classes", action: "Go to Quizzes" },
+  { title: "Revisit saved lessons", message: "Bookmark any lesson to find it quickly later in your Saved Lessons tab.", href: "/saved", action: "Open Saved Lessons" },
+  { title: "Explore lessons", message: "Browse all lessons assigned to your classroom, filter by topic, and pick up right where you left off.", href: "/classes", action: "Explore lessons" },
+];
+
+const tutorTips: Tip[] = [
+  { title: "Export offline interactive quizzes", message: "Click Export App on any quiz you created to download a standalone HTML quiz with timer and auto-grading—no internet or StudyLea access required.", href: "/tutor/quizzes", action: "Open Quizzes" },
+  { title: "Control attachment downloads", message: "Use the Allow download toggle on PDF, PowerPoint, and file panels in Edit Lesson to hide or show download options for students.", href: "/tutor/lessons", action: "Manage lessons" },
+  { title: "Use Markdown panel templates", message: "Insert ready-made Table, Flash Cards, or Quiz templates and format text quickly with the Markdown toolbar inside Edit Lesson.", href: "/tutor/lessons", action: "Open Lesson Management" },
+  { title: "Preview as a student first", message: "Open full-page student previews for draft Question Banks, Quizzes, and Flash Cards to verify formatting before publishing.", href: "/tutor/quizzes", action: "Preview quizzes" },
+  { title: "Set Flash Card time limits", message: "Configure 1–60 minute timed runs across randomized assigned cards for each classroom Flash Card deck.", href: "/tutor/quizzes", action: "Configure Flash Cards" },
+  { title: "Review progress & Trash Bin", message: "Inspect class and individual student breakdowns in Progress Reports, or restore removed items from your Trash Bin.", href: "/tutor/progress", action: "View Progress Reports" },
+  { title: "Your look follows your account", message: "Accent Color, Surface Mood, Wallpaper, and font preferences are saved per account and apply immediately at sign-in.", href: "/profile", action: "Customize appearance" },
 ];
 
 const adminTips: Tip[] = [
-  { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: "/paths", action: "Explore learning paths" },
-  { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },
+  { title: "Accounts are managed centrally", message: "Public self-registration is disabled. Create tutor and student accounts or import CSV rosters from User Management.", href: "/admin/users", action: "Open User Management" },
+  { title: "Restore deleted accounts", message: "Filter Deletion Records by Student Name or Student ID to restore accounts along with saved profiles and linked records.", href: "/admin/deletion-logs", action: "View Deletion Records" },
+  { title: "Set default temporary passwords", message: "Configure the default password used for newly created, CSV-imported, and legacy restored accounts in User Management.", href: "/admin/users", action: "Configure defaults" },
+  { title: "CLI first-admin recovery", message: "If the database is ever reset, run scripts\\create-admin.cmd or npm run db:create-admin to create or recover an admin account.", href: "/guide", action: "Open User Guide" },
+  { title: "Share LLM providers selectively", message: "Configure system LLM API keys and choose which tutors can access them from the Providers panel.", href: "/admin", action: "Open Admin Dashboard" },
+  { title: "Keep platform links up to date", message: "Manage your User Guide URL, Support email, Terms, Privacy, and voluntary contribution settings in Admin.", href: "/admin", action: "Manage settings" },
+  { title: "Per-user appearance settings", message: "Every user's Accent Color, Surface Mood, dark/light mode, and font choices are isolated to their own account.", href: "/profile", action: "Customize appearance" },
 ];
 
 const AppTipsContext = createContext(false);
@@ -27,7 +53,8 @@ export default function AppTips() {
   const enabled = useContext(AppTipsContext);
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
-  const tips = isAdmin ? adminTips : learnerTips;
+  const isTutor = pathname.startsWith("/tutor");
+  const tips = isAdmin ? adminTips : isTutor ? tutorTips : learnerTips;
   const [tipIndex, setTipIndex] = useState(0);
   const [glowing, setGlowing] = useState(false);
   const [open, setOpen] = useState(false);
