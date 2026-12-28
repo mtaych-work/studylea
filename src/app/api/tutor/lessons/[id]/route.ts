@@ -227,6 +227,10 @@ export async function DELETE(_request: Request, { params }: Context) {
     return NextResponse.json({ success: true, trashed: true });
   } catch (error) {
     console.error("Delete tutor lesson error:", error);
-    return NextResponse.json({ error: "Could not delete lesson." }, { status: 500 });
+    const code =
+      error && typeof error === "object" && "code" in error && typeof error.code === "string"
+        ? ` (${error.code})`
+        : "";
+    return NextResponse.json({ error: `Could not delete lesson.${code}` }, { status: 500 });
   }
 }

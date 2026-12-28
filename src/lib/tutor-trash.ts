@@ -101,51 +101,66 @@ type QuestionBankSnapshot = {
   classrooms: { classroomId: string; isActive: boolean }[];
 };
 
+const TRASH_TRANSACTION_OPTIONS = { maxWait: 10000, timeout: 20000 };
+
 export async function moveTutorLessonToTrash(lessonId: string, ownerId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
-    const lesson = await tx.lesson.findUnique({
-      where: { id: lessonId },
-      include: {
-        contents: { orderBy: { order: "asc" } },
-        classrooms: { select: { classroomId: true } },
-        category: { select: { name: true } },
-      },
-    });
-    if (!lesson) return false;
-
-    const snapshot: LessonSnapshot = {
-      lesson: {
-        urlKey: lesson.urlKey,
-        title: lesson.title,
-        slug: lesson.slug,
-        description: lesson.description,
-        content: lesson.content,
-        summary: lesson.summary,
-        categoryId: lesson.categoryId,
-        difficulty: lesson.difficulty,
-        estimatedMinutes: lesson.estimatedMinutes,
-        order: lesson.order,
-        isPublished: lesson.isPublished,
-        coverImageUrl: lesson.coverImageUrl,
-        createdById: lesson.createdById,
-      },
-      contents: lesson.contents.map(({ type, content, order }) => ({ type, content, order })),
-      classroomIds: lesson.classrooms.map((c) => c.classroomId),
-    };
-
-    await tx.tutorTrashItem.create({
-      data: {
-        ownerId: lesson.createdById ?? ownerId,
-        itemType: "LESSON",
-        originalId: lesson.id,
-        title: lesson.title,
-        summary: `${lesson.category.name} · ${lesson.isPublished ? "Published" : "Draft"}`,
-        snapshot: JSON.stringify(snapshot),
-      },
-    });
-    await tx.lesson.delete({ where: { id: lesson.id } });
-    return true;
+  // Fetch and serialize outside the transaction so pooled DB connections are not held
+  // during large LessonContent reads or JSON serialization.
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: lessonId },
+    include: {
+      contents: { orderBy: { order: "asc" } },
+      classrooms: { select: { classroomId: true } },
+      category: { select: { name: true } },
+    },
   });
+  if (!lesson) return false;
+
+  const snapshot: LessonSnapshot = {
+    lesson: {
+      urlKey: lesson.urlKey,
+      title: lesson.title,
+      slug: lesson.slug,
+      description: lesson.description,
+      content: lesson.content,
+      summary: lesson.summary,
+      categoryId: lesson.categoryId,
+      difficulty: lesson.difficulty,
+      estimatedMinutes: lesson.estimatedMinutes,
+      order: lesson.order,
+      isPublished: lesson.isPublished,
+      coverImageUrl: lesson.coverImageUrl,
+      createdById: lesson.createdById,
+    },
+    contents: lesson.contents.map(({ type, content, order }) => ({ type, content, order })),
+    classroomIds: lesson.classrooms.map((c) => c.classroomId),
+  };
+  const serializedSnapshot = JSON.stringify(snapshot);
+  const summary = `${lesson.category.name} · ${lesson.isPublished ? "Published" : "Draft"}`;
+  const trashOwnerId = lesson.createdById ?? ownerId;
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // Delete first so concurrent delete attempts hit P2025 instead of creating duplicate trash rows.
+      await tx.lesson.delete({ where: { id: lesson.id } });
+      await tx.tutorTrashItem.create({
+        data: {
+          ownerId: trashOwnerId,
+          itemType: "LESSON",
+          originalId: lesson.id,
+          title: lesson.title,
+          summary,
+          snapshot: serializedSnapshot,
+        },
+      });
+      return true;
+    }, TRASH_TRANSACTION_OPTIONS);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return false;
+    }
+    throw error;
+  }
 }
 
 export async function moveTutorQuizToTrash(quizId: string, ownerId: string): Promise<boolean> {
