@@ -6,12 +6,19 @@ import prisma from "@/lib/prisma";
  * Returns the total number of coins newly awarded.
  */
 export async function awardLessonCompletionCoins(userId: string, lessonId: string): Promise<number> {
+  // Only award coins for published lessons.
+  const lesson = await prisma.lesson.findFirst({
+    where: { id: lessonId, isPublished: true },
+    select: { id: true },
+  });
+  if (!lesson) return 0;
+
   const memberships = await prisma.classroomMember.findMany({
     where: {
       userId,
       status: "ACTIVE",
       classroom: {
-        lessons: { some: { lessonId } },
+        lessons: { some: { lessonId, lesson: { isPublished: true } } },
       },
     },
     select: {

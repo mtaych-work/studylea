@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList, User } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList, Coins, Layers, User } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -39,6 +39,7 @@ export default async function TutorStudentProgressPage({
       : { id: params.classroomId, createdById: session.user.id },
     include: {
       lessons: {
+        where: { lesson: { isPublished: true } },
         include: {
           lesson: {
             select: {
@@ -52,8 +53,21 @@ export default async function TutorStudentProgressPage({
         orderBy: { assignedAt: "asc" },
       },
       quizzes: {
+        where: { isActive: true, quiz: { status: "PUBLISHED" } },
         include: {
           quiz: {
+            select: {
+              id: true,
+              title: true,
+            },
+          },
+        },
+        orderBy: { assignedAt: "asc" },
+      },
+      flashCards: {
+        where: { isActive: true, flashCardDeck: { status: "PUBLISHED" } },
+        include: {
+          flashCardDeck: {
             select: {
               id: true,
               title: true,
@@ -89,9 +103,11 @@ export default async function TutorStudentProgressPage({
   if (!membership) notFound();
 
   const lessonIds = classroom.lessons.map((l) => l.lessonId);
+  const publishedLessonNotes = new Set(lessonIds.map((id) => `lesson:${id}`));
   const quizIds = classroom.quizzes.map((q) => q.quizId);
+  const flashCardDeckIds = classroom.flashCards.map((f) => f.flashCardDeckId);
 
-  const [progressRows, attemptRows] = await Promise.all([
+  const [progressRows, attemptRows, flashCardAttemptRows, rawCoinRows] = await Promise.all([
     lessonIds.length > 0
       ? prisma.progress.findMany({
           where: {
@@ -113,7 +129,44 @@ export default async function TutorStudentProgressPage({
           orderBy: { completedAt: "desc" },
         })
       : Promise.resolve([]),
+    flashCardDeckIds.length > 0
+      ? prisma.flashCardAttempt.findMany({
+          where: {
+            userId: params.studentId,
+            classroomId: classroom.id,
+            flashCardDeckId: { in: flashCardDeckIds },
+          },
+          select: {
+            flashCardDeckId: true,
+            isCorrect: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        })
+      : Promise.resolve([]),
+    prisma.coinTransaction.findMany({
+      where: {
+        userId: params.studentId,
+        classroomId: classroom.id,
+      },
+      select: {
+        id: true,
+        source: true,
+        coins: true,
+        note: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
+
+  const coinRows = rawCoinRows.filter((c) => {
+    if (c.source === "LESSON" && c.note && !publishedLessonNotes.has(c.note)) return false;
+    return true;
+  });
+  const totalCoins = coinRows.reduce((sum, c) => sum + c.coins, 0);
+  const flashCardDecksPracticed = new Set(flashCardAttemptRows.map((a) => a.flashCardDeckId)).size;
+  const flashCardCorrectCount = flashCardAttemptRows.filter((a) => a.isCorrect).length;
 
   const progressByLesson = new Map(progressRows.map((p) => [p.lessonId, p]));
   const completedLessonsCount = classroom.lessons.filter(
@@ -160,21 +213,13 @@ export default async function TutorStudentProgressPage({
             {membership.status === "BLOCKED" ? " · Blocked in this classroom" : ""}
           </p>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Lessons Completed
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">
                 {completedLessonsCount}/{lessonIds.length}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Lesson Progress
-              </p>
-              <p className="mt-1 text-2xl font-black text-navy dark:text-white">
-                {formatPercent(lessonPct)}
               </p>
             </div>
             <div className="rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
@@ -191,6 +236,22 @@ export default async function TutorStudentProgressPage({
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">
                 {formatPercent(avgQuizPct)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Flash Cards
+              </p>
+              <p className="mt-1 text-2xl font-black text-navy dark:text-white">
+                {flashCardDecksPracticed}/{flashCardDeckIds.length}
+              </p>
+            </div>
+            <div className="col-span-2 rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60 sm:col-span-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Coins Earned
+              </p>
+              <p className="mt-1 text-2xl font-black text-amber-600 dark:text-amber-300">
+                {totalCoins}
               </p>
             </div>
           </div>
@@ -313,6 +374,88 @@ export default async function TutorStudentProgressPage({
                       </tr>
                     );
                   })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Flash Card Progress */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-black text-navy dark:text-white">
+            <Layers className="h-5 w-5" /> Flash Card Progress ({flashCardCorrectCount}/{flashCardAttemptRows.length} correct)
+          </h2>
+
+          {classroom.flashCards.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
+              No published flash card decks are assigned to this classroom yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
+              <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-white/10">
+                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wide text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Flash Card Deck</th>
+                    <th className="px-4 py-3">Attempts</th>
+                    <th className="px-4 py-3">Correct</th>
+                    <th className="px-4 py-3">Accuracy</th>
+                    <th className="px-4 py-3">Last Practiced</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                  {classroom.flashCards.map(({ flashCardDeck }) => {
+                    const deckAttempts = flashCardAttemptRows.filter((a) => a.flashCardDeckId === flashCardDeck.id);
+                    const deckCorrect = deckAttempts.filter((a) => a.isCorrect).length;
+                    const accuracy = deckAttempts.length > 0 ? (deckCorrect / deckAttempts.length) * 100 : null;
+                    const lastDate = deckAttempts[0]?.createdAt ?? null;
+                    return (
+                      <tr key={flashCardDeck.id}>
+                        <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{flashCardDeck.title}</td>
+                        <td className="px-4 py-3 text-xs font-bold text-slate-700 dark:text-slate-200">{deckAttempts.length}</td>
+                        <td className="px-4 py-3 text-xs font-bold text-emerald-700 dark:text-emerald-300">{deckCorrect}</td>
+                        <td className="px-4 py-3 text-xs font-bold text-slate-700 dark:text-slate-200">{formatPercent(accuracy)}</td>
+                        <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{formatDateTime(lastDate)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Coins History */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-black text-navy dark:text-white">
+            <Coins className="h-5 w-5 text-amber-500" /> Coin Progress ({totalCoins} total)
+          </h2>
+
+          {coinRows.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
+              No coins earned in this classroom yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
+              <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-white/10">
+                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wide text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Source</th>
+                    <th className="px-4 py-3">Coins</th>
+                    <th className="px-4 py-3">Earned At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                  {coinRows.map((row) => (
+                    <tr key={row.id}>
+                      <td className="px-4 py-3">
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
+                          {row.source === "FLASHCARD" ? "Flash Cards" : row.source === "DIY_QUIZ" ? "DIY Quiz" : row.source === "LESSON" ? "Lesson" : row.source}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs font-black text-amber-600 dark:text-amber-300">+{row.coins}</td>
+                      <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{formatDateTime(row.createdAt)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

@@ -148,8 +148,16 @@ export async function computeClassroomLeaderboard(
         },
       },
       quizzes: {
-        where: { quiz: { status: "PUBLISHED" } },
+        where: { isActive: true, quiz: { status: "PUBLISHED" } },
         select: { quizId: true },
+      },
+      lessons: {
+        where: { lesson: { isPublished: true } },
+        select: { lessonId: true },
+      },
+      flashCards: {
+        where: { isActive: true, flashCardDeck: { status: "PUBLISHED" } },
+        select: { flashCardDeckId: true },
       },
       studyGroups: {
         include: {
@@ -175,6 +183,8 @@ export async function computeClassroomLeaderboard(
   );
   const studentIds = studentMembers.map((m) => m.userId);
   const quizIds = Array.from(new Set(classroom.quizzes.map((q) => q.quizId)));
+  const publishedLessonNoteKeys = new Set(classroom.lessons.map((l) => `lesson:${l.lessonId}`));
+  const publishedFlashCardDeckIds = classroom.flashCards.map((f) => f.flashCardDeckId);
 
   const [coinRows, correctFlashCardRows, quizAttemptRows] = await Promise.all([
     studentIds.length > 0
@@ -184,14 +194,15 @@ export async function computeClassroomLeaderboard(
             userId: { in: studentIds },
             ...(since ? { createdAt: { gte: since } } : {}),
           },
-          select: { userId: true, source: true, coins: true },
+          select: { userId: true, source: true, coins: true, note: true },
         })
       : Promise.resolve([]),
-    studentIds.length > 0
+    studentIds.length > 0 && publishedFlashCardDeckIds.length > 0
       ? prisma.flashCardAttempt.findMany({
           where: {
             classroomId,
             userId: { in: studentIds },
+            flashCardDeckId: { in: publishedFlashCardDeckIds },
             isCorrect: true,
             ...(since ? { createdAt: { gte: since } } : {}),
           },
@@ -225,6 +236,7 @@ export async function computeClassroomLeaderboard(
     } else if (row.source === "DIY_QUIZ") {
       diyQuizCoinsMap.set(row.userId, (diyQuizCoinsMap.get(row.userId) ?? 0) + row.coins);
     } else if (row.source === "LESSON") {
+      if (row.note && !publishedLessonNoteKeys.has(row.note)) continue;
       lessonCoinsMap.set(row.userId, (lessonCoinsMap.get(row.userId) ?? 0) + row.coins);
     }
   }

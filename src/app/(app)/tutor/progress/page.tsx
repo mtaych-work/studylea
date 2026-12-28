@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ClipboardList, School, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ClipboardList, Coins, Layers, School, Users } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -27,10 +27,16 @@ export default async function TutorProgressOverviewPage() {
         select: { userId: true, status: true },
       },
       lessons: {
+        where: { lesson: { isPublished: true } },
         select: { lessonId: true },
       },
       quizzes: {
+        where: { isActive: true, quiz: { status: "PUBLISHED" } },
         select: { quizId: true },
+      },
+      flashCards: {
+        where: { isActive: true, flashCardDeck: { status: "PUBLISHED" } },
+        select: { flashCardDeckId: true },
       },
     },
     orderBy: [{ name: "asc" }, { createdAt: "desc" }],
@@ -39,14 +45,18 @@ export default async function TutorProgressOverviewPage() {
   const allStudentIds = Array.from(
     new Set(classrooms.flatMap((c) => c.members.map((m) => m.userId))),
   );
+  const allClassroomIds = classrooms.map((c) => c.id);
   const allLessonIds = Array.from(
     new Set(classrooms.flatMap((c) => c.lessons.map((l) => l.lessonId))),
   );
   const allQuizIds = Array.from(
     new Set(classrooms.flatMap((c) => c.quizzes.map((q) => q.quizId))),
   );
+  const allFlashCardDeckIds = Array.from(
+    new Set(classrooms.flatMap((c) => c.flashCards.map((f) => f.flashCardDeckId))),
+  );
 
-  const [completedProgress, quizAttempts] = await Promise.all([
+  const [completedProgress, quizAttempts, flashCardAttempts, coinTransactions] = await Promise.all([
     allStudentIds.length > 0 && allLessonIds.length > 0
       ? prisma.progress.findMany({
           where: {
@@ -71,6 +81,36 @@ export default async function TutorProgressOverviewPage() {
           },
         })
       : Promise.resolve([]),
+    allStudentIds.length > 0 && allFlashCardDeckIds.length > 0
+      ? prisma.flashCardAttempt.findMany({
+          where: {
+            classroomId: { in: allClassroomIds },
+            userId: { in: allStudentIds },
+            flashCardDeckId: { in: allFlashCardDeckIds },
+          },
+          select: {
+            classroomId: true,
+            userId: true,
+            flashCardDeckId: true,
+            isCorrect: true,
+          },
+        })
+      : Promise.resolve([]),
+    allStudentIds.length > 0 && allClassroomIds.length > 0
+      ? prisma.coinTransaction.findMany({
+          where: {
+            classroomId: { in: allClassroomIds },
+            userId: { in: allStudentIds },
+          },
+          select: {
+            classroomId: true,
+            userId: true,
+            source: true,
+            coins: true,
+            note: true,
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const completedSet = new Set(completedProgress.map((p) => `${p.userId}:${p.lessonId}`));
@@ -79,7 +119,9 @@ export default async function TutorProgressOverviewPage() {
     const studentIds = cls.members.map((m) => m.userId);
     const studentIdSet = new Set(studentIds);
     const lessonIds = cls.lessons.map((l) => l.lessonId);
+    const publishedLessonNotes = new Set(lessonIds.map((id) => `lesson:${id}`));
     const quizIdSet = new Set(cls.quizzes.map((q) => q.quizId));
+    const deckIdSet = new Set(cls.flashCards.map((f) => f.flashCardDeckId));
 
     const totalPossibleLessons = studentIds.length * lessonIds.length;
     let completedPairs = 0;
@@ -107,6 +149,23 @@ export default async function TutorProgressOverviewPage() {
           validAttempts.length
         : null;
 
+    const clsFlashAttempts = flashCardAttempts.filter(
+      (a) => a.classroomId === cls.id && studentIdSet.has(a.userId) && deckIdSet.has(a.flashCardDeckId),
+    );
+    const flashCardStudents = new Set(clsFlashAttempts.map((a) => a.userId)).size;
+    const flashCardParticipationPct =
+      studentIds.length > 0 && cls.flashCards.length > 0
+        ? (flashCardStudents / studentIds.length) * 100
+        : null;
+
+    const clsCoins = coinTransactions
+      .filter((c) => {
+        if (c.classroomId !== cls.id || !studentIdSet.has(c.userId)) return false;
+        if (c.source === "LESSON" && c.note && !publishedLessonNotes.has(c.note)) return false;
+        return true;
+      })
+      .reduce((sum, c) => sum + c.coins, 0);
+
     return {
       id: cls.id,
       name: cls.name,
@@ -114,15 +173,20 @@ export default async function TutorProgressOverviewPage() {
       studentCount: studentIds.length,
       lessonCount: lessonIds.length,
       quizCount: cls.quizzes.length,
+      flashCardCount: cls.flashCards.length,
       lessonCompletionPct,
       quizParticipationPct,
       avgQuizScorePct,
+      flashCardParticipationPct,
+      flashCardAttemptCount: clsFlashAttempts.length,
+      totalCoins: clsCoins,
       attemptCount: clsAttempts.length,
     };
   });
 
   const totalStudents = allStudentIds.length;
   const totalAttempts = reports.reduce((sum, r) => sum + r.attemptCount, 0);
+  const totalCoinsAll = reports.reduce((sum, r) => sum + r.totalCoins, 0);
   const scoredClassrooms = reports.filter((r) => r.avgQuizScorePct !== null);
   const overallAvgScore =
     scoredClassrooms.length > 0
@@ -157,7 +221,7 @@ export default async function TutorProgressOverviewPage() {
             Consolidated progress across all your classrooms. Select any classroom to drill down into individual student results.
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Classrooms
@@ -170,13 +234,19 @@ export default async function TutorProgressOverviewPage() {
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">{totalStudents}</p>
             </div>
-            <div className="col-span-2 rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60 sm:col-span-1">
+            <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Avg Quiz Score ({totalAttempts} attempts)
+                Avg Quiz Score ({totalAttempts})
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">
                 {formatPercent(overallAvgScore)}
               </p>
+            </div>
+            <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Total Coins Earned
+              </p>
+              <p className="mt-1 text-2xl font-black text-amber-600 dark:text-amber-300">{totalCoinsAll}</p>
             </div>
           </div>
         </section>
@@ -216,6 +286,12 @@ export default async function TutorProgressOverviewPage() {
                       <span className="inline-flex items-center gap-1">
                         <ClipboardList className="h-3.5 w-3.5" /> {cls.quizCount} {cls.quizCount === 1 ? "quiz" : "quizzes"} · {cls.attemptCount} {cls.attemptCount === 1 ? "attempt" : "attempts"}
                       </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Layers className="h-3.5 w-3.5" /> {cls.flashCardCount} {cls.flashCardCount === 1 ? "flash card deck" : "flash card decks"} · {cls.flashCardAttemptCount} attempts
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300">
+                        <Coins className="h-3.5 w-3.5" /> {cls.totalCoins} coins
+                      </span>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -226,7 +302,7 @@ export default async function TutorProgressOverviewPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                <div className="mt-5 grid gap-4 sm:grid-cols-4">
                   <div>
                     <div className="mb-1 flex items-center justify-between text-xs font-bold">
                       <span className="text-slate-600 dark:text-slate-300">Lesson Completion</span>
@@ -270,6 +346,19 @@ export default async function TutorProgressOverviewPage() {
                                 : "bg-rose-500"
                         }`}
                         style={{ width: `${Math.min(100, Math.round(cls.avgQuizScorePct ?? 0))}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-xs font-bold">
+                      <span className="text-slate-600 dark:text-slate-300">Flash Card Participation</span>
+                      <span className="text-navy dark:text-white">{formatPercent(cls.flashCardParticipationPct)}</span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                      <div
+                        className="h-full rounded-full bg-violet-500 transition-all"
+                        style={{ width: `${Math.min(100, Math.round(cls.flashCardParticipationPct ?? 0))}%` }}
                       />
                     </div>
                   </div>

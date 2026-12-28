@@ -102,6 +102,8 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
   const [busy, setBusy] = useState(false);
   const [exportingQuizId, setExportingQuizId] = useState<string | null>(null);
   const [exportedQuizId, setExportedQuizId] = useState<string | null>(null);
+  const [exportingBankId, setExportingBankId] = useState<string | null>(null);
+  const [exportedBankId, setExportedBankId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -328,6 +330,41 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
     }
   }
 
+  async function exportQuestionBank(bank: QuestionBank) {
+    if (exportingBankId) return;
+    setExportingBankId(bank.id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/tutor/question-banks/${bank.id}/export`, { cache: "no-store" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.error === "string" ? data.error : "Could not export question bank.");
+      }
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/i);
+      const fileName = match?.[1] || `question-bank-${bank.id}.json`;
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setExportedBankId(bank.id);
+      setNotice(`Exported question bank "${bank.name}" as ${fileName}.`);
+      window.setTimeout(() => {
+        setExportedBankId((curr) => (curr === bank.id ? null : curr));
+      }, 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not export question bank.");
+    } finally {
+      setExportingBankId(null);
+    }
+  }
+
   // Question Bank modal handlers
   function openCreateBank() {
     setEditingBank(null);
@@ -524,7 +561,7 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
                           ) : exportedQuizId === quiz.id ? (
                             <><Check className="h-4 w-4" /> Exported!</>
                           ) : (
-                            <><Download className="h-4 w-4" /> Export App</>
+                            <><Download className="h-4 w-4" /> Export</>
                           )}
                         </button>
                       )}
@@ -607,13 +644,24 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
                         >
                           <Eye className="h-4 w-4" /> Preview
                         </Link>
-                        <a
-                          href={`/api/tutor/question-banks/${bank.id}/export`}
-                          download
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                        <button
+                          type="button"
+                          onClick={() => void exportQuestionBank(bank)}
+                          disabled={exportingBankId !== null}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
+                            exportedBankId === bank.id
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+                              : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-300/30 dark:bg-teal-400/10 dark:text-teal-200 dark:hover:bg-teal-400/20"
+                          }`}
                         >
-                          <Download className="h-4 w-4" /> Export
-                        </a>
+                          {exportingBankId === bank.id ? (
+                            <><Loader2 className="h-4 w-4 animate-spin" /> Exporting…</>
+                          ) : exportedBankId === bank.id ? (
+                            <><Check className="h-4 w-4" /> Exported!</>
+                          ) : (
+                            <><Download className="h-4 w-4" /> Export</>
+                          )}
+                        </button>
                         <Link href={`/tutor/question-banks/${bank.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200 dark:hover:bg-teal-300/10">
                           <Pencil className="h-4 w-4" /> Edit
                         </Link>

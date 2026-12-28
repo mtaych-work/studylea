@@ -51,10 +51,16 @@ export default async function TutorClassroomProgressPage({
         orderBy: { user: { name: "asc" } },
       },
       lessons: {
+        where: { lesson: { isPublished: true } },
         select: { lessonId: true },
       },
       quizzes: {
+        where: { isActive: true, quiz: { status: "PUBLISHED" } },
         select: { quizId: true },
+      },
+      flashCards: {
+        where: { isActive: true, flashCardDeck: { status: "PUBLISHED" } },
+        select: { flashCardDeckId: true },
       },
     },
   });
@@ -63,9 +69,11 @@ export default async function TutorClassroomProgressPage({
 
   const studentIds = classroom.members.map((m) => m.userId);
   const lessonIds = classroom.lessons.map((l) => l.lessonId);
+  const publishedLessonNotes = new Set(lessonIds.map((id) => `lesson:${id}`));
   const quizIds = classroom.quizzes.map((q) => q.quizId);
+  const flashCardDeckIds = classroom.flashCards.map((f) => f.flashCardDeckId);
 
-  const [completedProgress, quizAttempts] = await Promise.all([
+  const [completedProgress, quizAttempts, flashCardAttempts, coinTransactions] = await Promise.all([
     studentIds.length > 0 && lessonIds.length > 0
       ? prisma.progress.findMany({
           where: {
@@ -91,12 +99,52 @@ export default async function TutorClassroomProgressPage({
           },
         })
       : Promise.resolve([]),
+    studentIds.length > 0 && flashCardDeckIds.length > 0
+      ? prisma.flashCardAttempt.findMany({
+          where: {
+            classroomId: classroom.id,
+            userId: { in: studentIds },
+            flashCardDeckId: { in: flashCardDeckIds },
+          },
+          select: {
+            userId: true,
+            flashCardDeckId: true,
+            isCorrect: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    studentIds.length > 0
+      ? prisma.coinTransaction.findMany({
+          where: {
+            classroomId: classroom.id,
+            userId: { in: studentIds },
+          },
+          select: {
+            userId: true,
+            source: true,
+            coins: true,
+            note: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const studentRows = classroom.members.map((member) => {
     const sid = member.userId;
     const studentLessons = completedProgress.filter((p) => p.userId === sid);
     const studentAttempts = quizAttempts.filter((a) => a.userId === sid);
+    const studentFlashAttempts = flashCardAttempts.filter((a) => a.userId === sid);
+    const studentFlashDecks = new Set(studentFlashAttempts.map((a) => a.flashCardDeckId)).size;
+    const studentFlashCorrect = studentFlashAttempts.filter((a) => a.isCorrect).length;
+    const studentCoins = coinTransactions
+      .filter((c) => {
+        if (c.userId !== sid) return false;
+        if (c.source === "LESSON" && c.note && !publishedLessonNotes.has(c.note)) return false;
+        return true;
+      })
+      .reduce((sum, c) => sum + c.coins, 0);
     const uniqueQuizzesAttempted = new Set(studentAttempts.map((a) => a.quizId)).size;
     const validAttempts = studentAttempts.filter((a) => a.totalQuestions > 0);
     const avgScorePct =
@@ -115,6 +163,7 @@ export default async function TutorClassroomProgressPage({
     const dates = [
       ...studentLessons.map((p) => p.completedAt).filter((d): d is Date => Boolean(d)),
       ...studentAttempts.map((a) => a.completedAt),
+      ...studentFlashAttempts.map((a) => a.createdAt),
     ];
     const lastActive =
       dates.length > 0 ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
@@ -129,11 +178,17 @@ export default async function TutorClassroomProgressPage({
       lessonCompletionPct,
       quizzesAttempted: uniqueQuizzesAttempted,
       totalAttempts: studentAttempts.length,
+      flashCardDecksAttempted: studentFlashDecks,
+      flashCardCorrect: studentFlashCorrect,
+      flashCardAttempts: studentFlashAttempts.length,
+      coins: studentCoins,
       avgScorePct,
       bestScorePct,
       lastActive,
     };
   });
+
+  const totalClassCoins = studentRows.reduce((sum, r) => sum + r.coins, 0);
 
   const totalPossibleLessons = studentIds.length * lessonIds.length;
   const totalCompletedLessons = studentRows.reduce((sum, r) => sum + r.completedLessons, 0);
@@ -176,7 +231,7 @@ export default async function TutorClassroomProgressPage({
             Select any student below to drill down into their lesson progress and quiz attempts.
           </p>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-2xl border border-teal-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Students
@@ -203,10 +258,18 @@ export default async function TutorClassroomProgressPage({
             </div>
             <div className="rounded-2xl border border-teal-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Quiz Attempts
+                Flash Card Attempts
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">
-                {quizAttempts.length}
+                {flashCardAttempts.length}
+              </p>
+            </div>
+            <div className="col-span-2 rounded-2xl border border-teal-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60 sm:col-span-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Total Coins
+              </p>
+              <p className="mt-1 text-2xl font-black text-amber-600 dark:text-amber-300">
+                {totalClassCoins}
               </p>
             </div>
           </div>
@@ -218,7 +281,7 @@ export default async function TutorClassroomProgressPage({
               <Users className="h-5 w-5" /> Student Breakdown ({studentRows.length})
             </h2>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <BarChart3 className="h-3.5 w-3.5" /> {lessonIds.length} lessons · {quizIds.length} quizzes
+              <BarChart3 className="h-3.5 w-3.5" /> {lessonIds.length} lessons · {quizIds.length} quizzes · {flashCardDeckIds.length} flash card decks
             </span>
           </div>
 
@@ -234,6 +297,8 @@ export default async function TutorClassroomProgressPage({
                     <th className="px-4 py-3">Student</th>
                     <th className="px-4 py-3">Lessons</th>
                     <th className="px-4 py-3">Quizzes</th>
+                    <th className="px-4 py-3">Flash Cards</th>
+                    <th className="px-4 py-3">Coins</th>
                     <th className="px-4 py-3">Avg Score</th>
                     <th className="px-4 py-3">Best Score</th>
                     <th className="px-4 py-3">Last Active</th>
@@ -281,6 +346,17 @@ export default async function TutorClassroomProgressPage({
                             ({row.totalAttempts})
                           </span>
                         )}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {row.flashCardDecksAttempted}/{flashCardDeckIds.length}
+                        {row.flashCardAttempts > 0 && (
+                          <span className="ml-1 font-normal text-slate-500 dark:text-slate-400">
+                            ({row.flashCardCorrect}/{row.flashCardAttempts})
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-bold text-amber-600 dark:text-amber-300">
+                        {row.coins}
                       </td>
                       <td className="px-4 py-3">
                         <span

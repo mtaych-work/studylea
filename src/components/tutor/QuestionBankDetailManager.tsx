@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, Copy, Download, Eye, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Check, Copy, Download, Eye, Loader2, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import DuplicateQuestionModal from "@/components/tutor/DuplicateQuestionModal";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
@@ -118,8 +118,43 @@ export default function QuestionBankDetailManager({
   const [targetBankId, setTargetBankId] = useState<string>(otherBanks[0]?.id ?? "");
   const [migrateBusy, setMigrateBusy] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  async function handleExportBank() {
+    if (exporting) return;
+    setExporting(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/tutor/question-banks/${initialBank.id}/export`, { cache: "no-store" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.error === "string" ? data.error : "Could not export question bank.");
+      }
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/i);
+      const fileName = match?.[1] || `question-bank-${initialBank.id}.json`;
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setExported(true);
+      setNotice(`Exported question bank "${name || initialBank.name}" as ${fileName}.`);
+      window.setTimeout(() => setExported(false), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not export question bank.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     setName(initialBank.name);
@@ -485,13 +520,24 @@ export default function QuestionBankDetailManager({
               >
                 <Eye className="h-4 w-4 shrink-0" /> Preview
               </button>
-              <a
-                href={`/api/tutor/question-banks/${initialBank.id}/export`}
-                download
-                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
+              <button
+                type="button"
+                onClick={() => void handleExportBank()}
+                disabled={exporting}
+                className={`inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-4 text-sm font-bold transition disabled:opacity-60 ${
+                  exported
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+                    : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-300/30 dark:bg-teal-400/10 dark:text-teal-200 dark:hover:bg-teal-400/20"
+                }`}
               >
-                <Download className="h-4 w-4 shrink-0" /> Export
-              </a>
+                {exporting ? (
+                  <><Loader2 className="h-4 w-4 shrink-0 animate-spin" /> Exporting…</>
+                ) : exported ? (
+                  <><Check className="h-4 w-4 shrink-0" /> Exported!</>
+                ) : (
+                  <><Download className="h-4 w-4 shrink-0" /> Export</>
+                )}
+              </button>
               <button
                 type="button"
                 disabled={busy}

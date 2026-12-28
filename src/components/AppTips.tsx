@@ -28,7 +28,7 @@ function getLearnerTips(classroomId?: string): Tip[] {
 }
 
 const tutorTips: Tip[] = [
-  { title: "Export offline interactive quizzes", message: "Click Export App on any quiz you created to download a standalone HTML quiz with timer and auto-grading—no internet or StudyLea access required.", href: "/tutor/quizzes", action: "Open Quizzes" },
+  { title: "Export offline interactive quizzes", message: "Click Export on any quiz you created to download a standalone HTML quiz with timer and auto-grading—no internet or StudyLea access required.", href: "/tutor/quizzes", action: "Open Quizzes" },
   { title: "Control attachment downloads", message: "Use the Allow download toggle on PDF, PowerPoint, and file panels in Edit Lesson to hide or show download options for students.", href: "/tutor/lessons", action: "Manage lessons" },
   { title: "Use Markdown panel templates", message: "Insert ready-made Table, Flash Cards, or Quiz templates and format text quickly with the Markdown toolbar inside Edit Lesson.", href: "/tutor/lessons", action: "Open Lesson Management" },
   { title: "Preview as a student first", message: "Open full-page student previews for draft Question Banks, Quizzes, and Flash Cards to verify formatting before publishing.", href: "/tutor/quizzes", action: "Preview quizzes" },
