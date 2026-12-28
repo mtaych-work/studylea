@@ -50,7 +50,7 @@ export function ModuleShell({
   children: ReactNode;
 }) {
   const backHref = active === "overview" ? "/dashboard" : `/classes/${classroom.id}`;
-  const backLabel = active === "overview" ? "Dashboard" : "Module";
+  const backLabel = active === "overview" ? "Dashboard" : "Classroom";
 
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">

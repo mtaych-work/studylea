@@ -5,23 +5,27 @@ import Link from "next/link";
 import { Lightbulb, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 
-type Tip = { title: string; message: string; href: string; action: string };
+type Tip = { title: string; message: string; href: string; action: string; classroomSubpath?: string };
+type ClassroomOption = { id: string; name: string; subject: string };
 
-const learnerTips: Tip[] = [
-  { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: "/paths", action: "Explore learning paths" },
-  { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },
-  { title: "Your look follows your account", message: "Surface Mood, Accent Color, Wallpaper, font size, and light/dark mode are saved to your account—even on shared computers.", href: "/profile", action: "Customize appearance" },
-  { title: "Practice with timed Flash Cards", message: "Open the Flash Cards tab inside your classroom to flip through decks, beat the timer, and earn daily coins.", href: "/classes", action: "Go to My Classes" },
-  { title: "Run your own DIY quiz", message: "Pick topics, question formats, count, and time limit inside your classroom's Quizzes tab to practice at your own pace.", href: "/classes", action: "Open quizzes" },
-  { title: "Save lessons as clean PDFs", message: "Use Print / Save PDF inside any lesson for crisp, light-mode paper notes with wrapping code blocks and tables.", href: "/classes", action: "Browse lessons" },
-  { title: "Join a Challenge Group", message: "Team up with classmates in your classroom's Challenge Groups tab to climb the group leaderboard together.", href: "/classes", action: "View classrooms" },
-  { title: "Check the Leaderboard", message: "Open your classroom's Leaderboard tab to see Top 5 Individual and Group rankings across This Week, Month, and All Time.", href: "/classes", action: "View classrooms" },
-  { title: "Track activity & coins", message: "Visit My Activity inside your classroom to review your completed quizzes, flash card sessions, and coins earned.", href: "/classes", action: "Open My Activity" },
-  { title: "Share a lesson", message: "Use the Share button inside a lesson to create a temporary read-only link you can send to friends or classmates.", href: "/classes", action: "Browse lessons" },
-  { title: "Take tutor-assigned quizzes", message: "Open your classroom's Quizzes tab to take timed quizzes prepared by your tutor and review your graded breakdown afterward.", href: "/classes", action: "Go to Quizzes" },
-  { title: "Revisit saved lessons", message: "Bookmark any lesson to find it quickly later in your Saved Lessons tab.", href: "/saved", action: "Open Saved Lessons" },
-  { title: "Explore lessons", message: "Browse all lessons assigned to your classroom, filter by topic, and pick up right where you left off.", href: "/classes", action: "Explore lessons" },
-];
+function getLearnerTips(classroomId?: string): Tip[] {
+  const inClass = (subpath: string) => (classroomId ? `/classes/${classroomId}/${subpath}` : "/classes");
+  return [
+    { title: "Follow a learning path", message: "Learning paths keep lessons from a topic in order and track your progress through them.", href: classroomId ? inClass("paths") : "/paths", action: "Explore learning paths", classroomSubpath: "paths" },
+    { title: "Tune your lesson feed", message: "Choose topics to prioritize, or select Surprise me to explore lessons from any topic.", href: "/profile", action: "Tune your feed" },
+    { title: "Your look follows your account", message: "Surface Mood, Accent Color, Wallpaper, font size, and light/dark mode are saved to your account—even on shared computers.", href: "/profile", action: "Customize appearance" },
+    { title: "Practice with timed Flash Cards", message: "Open the Flash Cards tab inside your classroom to flip through decks, beat the timer, and earn daily coins.", href: inClass("flashcards"), action: "Open Flash Cards", classroomSubpath: "flashcards" },
+    { title: "Run your own DIY quiz", message: "Pick topics, question formats, count, and time limit inside your classroom's Quizzes tab to practice at your own pace.", href: inClass("quizzes"), action: "Open Quizzes", classroomSubpath: "quizzes" },
+    { title: "Save lessons as clean PDFs", message: "Use Print / Save PDF inside any lesson for crisp, light-mode paper notes with wrapping code blocks and tables.", href: inClass("learn"), action: "Browse lessons", classroomSubpath: "learn" },
+    { title: "Join a Challenge Group", message: "Team up with classmates in your classroom's Challenge Groups tab to climb the group leaderboard together.", href: inClass("groups"), action: "Open Challenge Groups", classroomSubpath: "groups" },
+    { title: "Check the Leaderboard", message: "Open your classroom's Leaderboard tab to see Top 5 Individual and Group rankings across This Week, Month, and All Time.", href: inClass("leaderboard"), action: "Open Leaderboard", classroomSubpath: "leaderboard" },
+    { title: "Track activity & coins", message: "Visit My Activity inside your classroom to review your completed quizzes, flash card sessions, and coins earned.", href: inClass("activity"), action: "Open My Activity", classroomSubpath: "activity" },
+    { title: "Share a lesson", message: "Use the Share button inside a lesson to create a temporary read-only link you can send to friends or classmates.", href: inClass("learn"), action: "Browse lessons", classroomSubpath: "learn" },
+    { title: "Take tutor-assigned quizzes", message: "Open your classroom's Quizzes tab to take timed quizzes prepared by your tutor and review your graded breakdown afterward.", href: inClass("quizzes"), action: "Go to Quizzes", classroomSubpath: "quizzes" },
+    { title: "Revisit saved lessons", message: "Bookmark any lesson to find it quickly later in your Saved Lessons tab.", href: classroomId ? inClass("saved") : "/saved", action: "Open Saved Lessons", classroomSubpath: "saved" },
+    { title: "Explore lessons", message: "Browse all lessons assigned to your classroom, filter by topic, and pick up right where you left off.", href: inClass("learn"), action: "Explore lessons", classroomSubpath: "learn" },
+  ];
+}
 
 const tutorTips: Tip[] = [
   { title: "Export offline interactive quizzes", message: "Click Export App on any quiz you created to download a standalone HTML quiz with timer and auto-grading—no internet or StudyLea access required.", href: "/tutor/quizzes", action: "Open Quizzes" },
@@ -54,7 +58,28 @@ export default function AppTips() {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
   const isTutor = pathname.startsWith("/tutor");
-  const tips = isAdmin ? adminTips : isTutor ? tutorTips : learnerTips;
+  const classMatch = pathname.match(/^\/classes\/([^/]+)/);
+  const urlClassroomId = classMatch?.[1];
+  const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
+  const [selectedClassroomId, setSelectedClassroomId] = useState<string>("");
+  const classroomId = urlClassroomId ?? (classrooms.length === 1 ? classrooms[0].id : selectedClassroomId || undefined);
+  const tips = isAdmin ? adminTips : isTutor ? tutorTips : getLearnerTips(classroomId);
+
+  useEffect(() => {
+    if (!enabled || isAdmin || isTutor || urlClassroomId) return;
+    let active = true;
+    fetch("/api/classes")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const list: ClassroomOption[] = Array.isArray(data?.classrooms) ? data.classrooms : [];
+        setClassrooms(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [enabled, isAdmin, isTutor, urlClassroomId]);
   const [tipIndex, setTipIndex] = useState(0);
   const [glowing, setGlowing] = useState(false);
   const [open, setOpen] = useState(false);
@@ -88,13 +113,30 @@ export default function AppTips() {
 
   if (!enabled) return null;
   const tip = tips[tipIndex] ?? tips[0];
+  const needsClassroomChoice = !isAdmin && !isTutor && !urlClassroomId && classrooms.length > 1 && Boolean(tip.classroomSubpath);
   return <div className="relative" ref={wrapperRef}>
     <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close app tip" : "Show an app tip"} aria-expanded={open} aria-controls="app-tip-popover" title="App tips" className={`relative rounded-xl border bg-white/70 p-2.5 shadow-sm transition hover:bg-white/90 dark:bg-white/5 dark:hover:bg-white/10 ${glowing ? "border-amber-400/70 text-amber-600 hover:border-amber-400 dark:border-amber-300/40 dark:text-amber-300 dark:hover:border-amber-300/60" : "border-gray-200 text-gray-600 hover:border-teal-300 hover:text-teal-700 dark:border-white/10 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:text-teal-200"}`}>
       <Lightbulb className={`h-5 w-5 ${glowing ? "animate-pulse" : ""}`} />
       {glowing && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-1 ring-white/60 dark:bg-amber-400 dark:ring-black/30" />}
     </button>
     {open && <section id="app-tip-popover" role="dialog" aria-label="App tip" style={{ transform: `translateX(${shiftX}px)` }} className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-sky-300 bg-sky-100 p-4 shadow-2xl dark:border-amber-300/20 dark:bg-slate-800">
-      <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-200 text-sky-700 dark:bg-amber-300/15 dark:text-amber-200"><Lightbulb className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 className="font-bold text-gray-900 dark:text-white">{tip.title}</h2><p className="mt-1 text-sm leading-5 text-gray-600 dark:text-slate-300">{tip.message}</p><Link href={tip.href} onClick={() => setOpen(false)} className="mt-3 inline-flex text-sm font-bold text-teal-900 underline underline-offset-4 dark:text-teal-300">{tip.action}<span aria-hidden="true" className="ml-1">→</span></Link></div><button type="button" aria-label="Close tip" onClick={() => setOpen(false)} className="rounded-lg p-1 text-gray-600 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white"><X className="h-4 w-4" /></button></div>
+      <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-200 text-sky-700 dark:bg-amber-300/15 dark:text-amber-200"><Lightbulb className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 className="font-bold text-gray-900 dark:text-white">{tip.title}</h2><p className="mt-1 text-sm leading-5 text-gray-600 dark:text-slate-300">{tip.message}</p>{needsClassroomChoice && (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs font-bold text-gray-700 dark:text-slate-200">Select classroom:</p>
+          <div className="flex flex-col gap-1.5">
+            {classrooms.map((c) => (
+              <Link
+                key={c.id}
+                href={`/classes/${c.id}/${tip.classroomSubpath}`}
+                onClick={() => { setSelectedClassroomId(c.id); setOpen(false); }}
+                className="rounded-lg border border-sky-300 bg-white/90 px-2.5 py-1.5 text-xs font-bold text-slate-800 transition hover:border-teal-500 hover:bg-teal-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-teal-400/50 dark:hover:bg-teal-400/10"
+              >
+                {c.name} <span className="font-normal text-slate-500 dark:text-slate-400">({c.subject})</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}{!needsClassroomChoice && <Link href={tip.href} onClick={() => setOpen(false)} className="mt-3 inline-flex text-sm font-bold text-teal-900 underline underline-offset-4 dark:text-teal-300">{tip.action}<span aria-hidden="true" className="ml-1">→</span></Link>}</div><button type="button" aria-label="Close tip" onClick={() => setOpen(false)} className="rounded-lg p-1 text-gray-600 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white"><X className="h-4 w-4" /></button></div>
       {tips.length > 1 && <button type="button" onClick={() => setTipIndex((index) => (index + 1) % tips.length)} className="mt-3 w-full border-t border-gray-100 pt-3 text-left text-sm font-semibold text-gray-700 hover:text-teal-700 dark:border-white/10 dark:text-slate-400 dark:hover:text-teal-300">Show another tip</button>}
     </section>}
   </div>;
