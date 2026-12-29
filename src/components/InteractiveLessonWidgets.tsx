@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Layers, RotateCcw, Send, XCircle } from "lucide-react";
+import LessonRichText from "@/components/LessonRichText";
 
 export type InlineFlashCard = {
   front: string;
@@ -24,8 +25,8 @@ export function parseFlashCardsFromMarkdown(
   for (const block of blocks) {
     const frontMatch = block.match(/\*\*Card\s*\d+:?\*\*\s*([\s\S]*?)(?:\n\s*[-*]\s*\*\*Answer:\*\*|\n\s*\*\*Answer:\*\*|$)/i);
     const backMatch = block.match(/\*\*Answer:\*\*\s*([\s\S]*)$/i);
-    const front = frontMatch ? frontMatch[1].trim() : "";
-    const back = backMatch ? backMatch[1].trim() : "";
+    const front = frontMatch ? frontMatch[1].replace(/<br\s*\/?>/gi, "\n").trim() : "";
+    const back = backMatch ? backMatch[1].replace(/<br\s*\/?>/gi, "\n").trim() : "";
     if (front && back) cards.push({ front, back });
   }
   return cards.length > 0 ? cards : null;
@@ -91,27 +92,38 @@ export function InteractiveFlashCardsWidget({ cards }: { cards: InlineFlashCard[
         </span>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setIsFlipped((v) => !v)}
-        className={`flex min-h-[180px] w-full flex-col justify-between rounded-3xl border-2 p-6 text-left shadow-sm transition hover:shadow-md sm:p-8 ${
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          setIsFlipped((v) => !v);
+        }}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setIsFlipped((v) => !v);
+          }
+        }}
+        className={`flex min-h-[180px] w-full cursor-pointer flex-col justify-between rounded-3xl border-2 p-6 text-left shadow-sm transition hover:shadow-md sm:p-8 ${
           isFlipped
             ? "border-teal-500 bg-teal-50 dark:border-teal-400/60 dark:bg-teal-950/40"
             : "border-slate-200 bg-white dark:border-white/15 dark:bg-slate-900"
         }`}
       >
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
             {isFlipped ? "Answer" : "Question"}
           </p>
-          <p className="mt-3 break-words text-base font-bold leading-relaxed text-slate-900 dark:text-white sm:text-lg">
-            {isFlipped ? card.back : card.front}
-          </p>
+          <div className="mt-3 min-w-0 break-words">
+            <LessonRichText content={isFlipped ? card.back : card.front} />
+          </div>
         </div>
         <p className="mt-5 text-xs font-bold text-slate-400">
           {isFlipped ? "Click to see question" : "Click to reveal answer"}
         </p>
-      </button>
+      </div>
 
       <div className="flex items-center justify-between gap-2">
         <button

@@ -300,6 +300,16 @@ function renderMarkdownBlocks(text: string): ReactNode[] {
     const trimmed = line.trim();
 
     if (!trimmed) {
+      if (nodes.length > 0) {
+        nodes.push(<div key={`b-${blockKey++}`} className="h-4" aria-hidden="true" />);
+      }
+      i += 1;
+      continue;
+    }
+
+    // Explicit line-break delimiter (<br>, <br/>, <br />)
+    if (/^<br\s*\/?>$/i.test(trimmed)) {
+      nodes.push(<div key={`b-${blockKey++}`} className="h-4" aria-hidden="true" />);
       i += 1;
       continue;
     }
@@ -409,6 +419,7 @@ function renderMarkdownBlocks(text: string): ReactNode[] {
       i < lines.length &&
       lines[i].trim() !== "" &&
       !/^(#{1,4})\s+/.test(lines[i].trim()) &&
+      !/^<br\s*\/?>$/i.test(lines[i].trim()) &&
       !/^[-*]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim()) &&
       !(lines[i].trim().includes("|") && i + 1 < lines.length && isMarkdownTableSeparator(lines[i + 1]))
@@ -419,7 +430,12 @@ function renderMarkdownBlocks(text: string): ReactNode[] {
     if (paraLines.length > 0) {
       nodes.push(
         <p key={`b-${blockKey++}`} className="text-base leading-relaxed text-slate-800 dark:text-slate-200">
-          {renderInlineMarkdown(paraLines.join(" "))}
+          {paraLines.map((pLine, pIdx) => (
+            <span key={pIdx}>
+              {pIdx > 0 && <br />}
+              {renderInlineMarkdown(pLine)}
+            </span>
+          ))}
         </p>,
       );
     }

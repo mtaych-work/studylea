@@ -16,6 +16,7 @@ import {
   Bold,
   Check,
   Code2,
+  CornerDownLeft,
   Download,
   Eraser,
   Eye,
@@ -357,7 +358,7 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
 
   function applyMarkdownFormat(
     panelId: string,
-    kind: "bold" | "italic" | "heading" | "list" | "code",
+    kind: "bold" | "italic" | "heading" | "list" | "code" | "linebreak",
   ) {
     const textarea = markdownTextareaRefs.current[panelId];
     const panel = panels.find((p) => p.id === panelId);
@@ -418,6 +419,13 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
         nextSelStart = start + prefix.length + 2;
         nextSelEnd = nextSelStart + inner.length;
       }
+    } else if (kind === "linebreak") {
+      const needsLeadingNewline = before.length > 0 && !before.endsWith("\n");
+      const prefix = needsLeadingNewline ? "\n" : "";
+      const marker = `${prefix}<br>\n`;
+      replacement = marker;
+      nextSelStart = start + marker.length;
+      nextSelEnd = start + marker.length;
     } else {
       // code
       if (selected && !selected.includes("\n")) {
@@ -1389,10 +1397,11 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                               </button>
                               <button
                                 type="button"
-                                onClick={() => applyMarkdownFormat(panel.id, "code")}
+                                onClick={() => applyMarkdownFormat(panel.id, "linebreak")}
+                                title="Insert a line break at cursor"
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
                               >
-                                <Code2 className="h-3.5 w-3.5" /> Code Block
+                                <CornerDownLeft className="h-3.5 w-3.5" /> Line Break
                               </button>
                               <span className="mx-1 hidden h-4 w-px bg-slate-300 dark:bg-white/15 sm:inline-block" aria-hidden="true" />
                               <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1405,6 +1414,14 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
                                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400/40 dark:hover:bg-teal-400/10 dark:hover:text-teal-200"
                               >
                                 <Table2 className="h-3.5 w-3.5" /> Table
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => applyMarkdownFormat(panel.id, "code")}
+                                title="Insert a code block (or inline code when single-line text is selected)"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400/40 dark:hover:bg-teal-400/10 dark:hover:text-teal-200"
+                              >
+                                <Code2 className="h-3.5 w-3.5" /> Code Block
                               </button>
                               <button
                                 type="button"
