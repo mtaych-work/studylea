@@ -110,7 +110,7 @@ export default function LoginPage() {
                   )}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com or S12345"
+                  placeholder="you@example.com or 1234567"
                 />
               </div>
             </div>

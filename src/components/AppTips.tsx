@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Lightbulb, X } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -56,14 +56,32 @@ export function AppTipsProvider({ children }: { children: React.ReactNode }) {
 export default function AppTips() {
   const enabled = useContext(AppTipsContext);
   const pathname = usePathname();
-  const isAdmin = pathname.startsWith("/admin");
-  const isTutor = pathname.startsWith("/tutor");
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const effectiveRole = userRole ?? (pathname.startsWith("/admin") ? "ADMIN" : pathname.startsWith("/tutor") ? "TUTOR" : "STUDENT");
+  const isAdmin = effectiveRole === "ADMIN";
+  const isTutor = effectiveRole === "TUTOR";
   const classMatch = pathname.match(/^\/classes\/([^/]+)/);
   const urlClassroomId = classMatch?.[1];
   const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
   const [selectedClassroomId, setSelectedClassroomId] = useState<string>("");
   const classroomId = urlClassroomId ?? (classrooms.length === 1 ? classrooms[0].id : selectedClassroomId || undefined);
   const tips = isAdmin ? adminTips : isTutor ? tutorTips : getLearnerTips(classroomId);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const role = typeof data?.user?.role === "string" ? data.user.role.toUpperCase() : null;
+        if (role) setUserRole(role);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled || isAdmin || isTutor || urlClassroomId) return;
@@ -84,18 +102,6 @@ export default function AppTips() {
   const [glowing, setGlowing] = useState(false);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [shiftX, setShiftX] = useState(0);
-
-  useLayoutEffect(() => {
-    if (!open || !wrapperRef.current) return;
-    const rect = wrapperRef.current.getBoundingClientRect();
-    const viewportWidth = window.innerWidth;
-    const width = Math.min(320, viewportWidth - 32);
-    const naturalLeft = rect.right - width;
-    const targetLeft = viewportWidth < 640 ? (viewportWidth - width) / 2 : naturalLeft;
-    const clampedLeft = Math.min(Math.max(targetLeft, 16), viewportWidth - 16 - width);
-    setShiftX(clampedLeft - naturalLeft);
-  }, [open]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -115,11 +121,11 @@ export default function AppTips() {
   const tip = tips[tipIndex] ?? tips[0];
   const needsClassroomChoice = !isAdmin && !isTutor && !urlClassroomId && classrooms.length > 1 && Boolean(tip.classroomSubpath);
   return <div className="relative" ref={wrapperRef}>
-    <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close app tip" : "Show an app tip"} aria-expanded={open} aria-controls="app-tip-popover" title="App tips" className={`relative rounded-xl border bg-white/70 p-2.5 shadow-sm transition hover:bg-white/90 dark:bg-white/5 dark:hover:bg-white/10 ${glowing ? "border-amber-400/70 text-amber-600 hover:border-amber-400 dark:border-amber-300/40 dark:text-amber-300 dark:hover:border-amber-300/60" : "border-gray-200 text-gray-600 hover:border-teal-300 hover:text-teal-700 dark:border-white/10 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:text-teal-200"}`}>
-      <Lightbulb className={`h-5 w-5 ${glowing ? "animate-pulse" : ""}`} />
-      {glowing && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-1 ring-white/60 dark:bg-amber-400 dark:ring-black/30" />}
+    <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close app tip" : "Show an app tip"} aria-expanded={open} aria-controls="app-tip-popover" title="App tips" className={`relative inline-flex h-[40px] w-[40px] items-center justify-center rounded-xl border bg-white/70 shadow-sm transition hover:bg-white/90 dark:bg-white/5 dark:hover:bg-white/10 ${glowing ? "border-amber-400/70 text-amber-600 hover:border-amber-400 dark:border-amber-300/40 dark:text-amber-300 dark:hover:border-amber-300/60" : "border-gray-200 text-gray-600 hover:border-teal-300 hover:text-teal-700 dark:border-white/10 dark:text-slate-300 dark:hover:border-teal-300/30 dark:hover:text-teal-200"}`}>
+      <Lightbulb className={`h-[20px] w-[20px] ${glowing ? "animate-pulse" : ""}`} />
+      {glowing && <span className="absolute right-[6px] top-[6px] h-[8px] w-[8px] rounded-full bg-amber-500 ring-1 ring-white/60 dark:bg-amber-400 dark:ring-black/30" />}
     </button>
-    {open && <section id="app-tip-popover" role="dialog" aria-label="App tip" style={{ transform: `translateX(${shiftX}px)` }} className="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-sky-300 bg-sky-100 p-4 shadow-2xl dark:border-amber-300/20 dark:bg-slate-800">
+    {open && <section id="app-tip-popover" role="dialog" aria-label="App tip" className="fixed inset-x-4 top-[4.5rem] z-50 mx-auto max-w-sm rounded-2xl border border-sky-300 bg-sky-100 p-4 shadow-2xl dark:border-amber-300/20 dark:bg-slate-800 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-2 sm:w-80 sm:max-w-none">
       <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-200 text-sky-700 dark:bg-amber-300/15 dark:text-amber-200"><Lightbulb className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 className="font-bold text-gray-900 dark:text-white">{tip.title}</h2><p className="mt-1 text-sm leading-5 text-gray-600 dark:text-slate-300">{tip.message}</p>{needsClassroomChoice && (
         <div className="mt-3">
           <p className="mb-1.5 text-xs font-bold text-gray-700 dark:text-slate-200">Select classroom:</p>

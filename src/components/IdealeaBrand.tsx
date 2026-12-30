@@ -20,15 +20,15 @@ export default function IdealeaBrand({ large = false }: IdealeaBrandProps) {
   }
 
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex min-w-0 items-center gap-[8px] sm:gap-[12px]">
       <Image
         src="/logo.png"
         alt="studylea"
-        width={56}
-        height={56}
-        className="h-14 w-14 shrink-0 rounded-xl object-contain"
+        width={48}
+        height={48}
+        className="h-[36px] w-[36px] shrink-0 rounded-xl object-contain sm:h-[48px] sm:w-[48px]"
       />
-      <span className="font-extrabold tracking-tight text-base sm:text-xl">
+      <span className="truncate whitespace-nowrap text-[17px] font-extrabold tracking-tight sm:text-[21px]">
         <span className="text-slate-900 dark:text-white">study</span>
         <span className="text-teal-600 dark:text-teal-300">lea</span>
       </span>

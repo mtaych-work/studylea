@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Layers, Route, School, Trophy, Users } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import CoinBadge from "@/components/CoinBadge";
+import MobileClassroomNav from "@/components/MobileClassroomNav";
 
 /** Identifies which module space is currently open for navigation highlighting. */
 export type ModuleSpaceKey = "overview" | "learn" | "quizzes" | "flashcards" | "leaderboard" | "groups" | "paths" | "saved" | "activity" | "course-request";
@@ -51,28 +52,38 @@ export function ModuleShell({
 }) {
   const backHref = active === "overview" ? "/dashboard" : `/classes/${classroom.id}`;
   const backLabel = active === "overview" ? "Dashboard" : "Classroom";
+  const visibleTabs = MODULE_TABS.filter((tab) => tab.key !== "flashcards" || classroom.flashCardsEnabled === true);
+  const mobileNavItems = visibleTabs.map((tab) => ({
+    key: tab.key,
+    label: tab.label,
+    href: moduleSpaceHref(classroom.id, tab.key),
+    selected: active === tab.key,
+  }));
 
   return (
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link
-            href={backHref}
-            className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
-          >
-            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{backLabel}</span>
-          </Link>
-          <span className="flex min-w-0 items-center gap-2 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">
-            <School className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" />
-            <span className="truncate">{classroom.name}</span>
-          </span>
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3 sm:contents">
+            <Link
+              href={backHref}
+              className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
+            >
+              <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{backLabel}</span>
+            </Link>
+            <span className="flex min-w-0 items-center gap-2 truncate text-sm font-bold text-gray-900 dark:text-white sm:text-base">
+              <School className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" />
+              <span className="truncate">{classroom.name}</span>
+            </span>
+          </div>
           <div className="shrink-0"><ThemeToggle /></div>
         </div>
+        <MobileClassroomNav items={mobileNavItems} />
         <nav
           aria-label="My Spaces"
-          className="mx-auto flex max-w-6xl gap-2 overflow-x-auto border-t border-gray-100 px-4 py-2 dark:border-white/5 sm:px-6"
+          className="mx-auto hidden max-w-6xl gap-2 overflow-x-auto border-t border-gray-100 px-4 py-2 dark:border-white/5 sm:px-6 md:flex"
         >
-          {MODULE_TABS.filter((tab) => tab.key !== "flashcards" || classroom.flashCardsEnabled === true).map((tab) => {
+          {visibleTabs.map((tab) => {
             const selected = active === tab.key;
             return (
               <Link
