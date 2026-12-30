@@ -1,0 +1,202 @@
+{
+  "format": "studylea-question-bank",
+  "version": 1,
+  "exportedAt": "2026-12-28T16:37:50.480Z",
+  "questionBank": {
+    "name": "FED Question Bank",
+    "moduleCode": "ST0511",
+    "description": "FED Question Bank",
+    "questions": [
+      {
+        "id": "cmxsmxulj00007xsmag08muub",
+        "type": "SHORT_ANSWER",
+        "topic": "JavaScript",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the main difference between JavaScript's let and var keywords for variable declaration?",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Medium · Subject: JavaScript"
+      },
+      {
+        "id": "cmxsmxulj00017xsm7hhgfjjx",
+        "type": "SHORT_ANSWER",
+        "topic": "CSS",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Explain how the CSS box model works, including its main components.",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Easy · Subject: CSS"
+      },
+      {
+        "id": "cmxsmxulj00027xsm5pvtb3z0",
+        "type": "SHORT_ANSWER",
+        "topic": "HTML",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the purpose of the HTML5 semantic elements, and give three examples of such elements.",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Easy · Subject: HTML"
+      },
+      {
+        "id": "cmxsmxulj00037xsm5b98f570",
+        "type": "SHORT_ANSWER",
+        "topic": "JavaScript",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Describe the difference between synchronous and asynchronous programming in JavaScript.",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Medium · Subject: JavaScript"
+      },
+      {
+        "id": "cmxsmxulk00047xsmskflw0tw",
+        "type": "SHORT_ANSWER",
+        "topic": "CSS",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "How does the CSS Flexbox layout model work, and what are its main advantages over traditional layout methods?",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Medium · Subject: CSS"
+      },
+      {
+        "id": "cmxsmxulk00057xsmnpgobgbn",
+        "type": "SHORT_ANSWER",
+        "topic": "JavaScript",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the event loop in JavaScript, and how does it enable asynchronous behavior?",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Hard · Subject: JavaScript"
+      },
+      {
+        "id": "cmxsmxulk00067xsmfl98ntk2",
+        "type": "SHORT_ANSWER",
+        "topic": "JavaScript",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Explain the concept of closures in JavaScript with an example of their practical use.",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Hard · Subject: JavaScript"
+      },
+      {
+        "id": "cmxsmxulk00077xsmqbl6s8mj",
+        "type": "SHORT_ANSWER",
+        "topic": "CSS",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What are CSS media queries, and how are they used to create responsive web designs?",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Medium · Subject: CSS"
+      },
+      {
+        "id": "cmxsmxulk00087xsmbnfl8tp8",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Development",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Describe the difference between HTTP GET and POST methods, including when to use each.",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Easy · Subject: Web Development"
+      },
+      {
+        "id": "cmxsmxulk00097xsmwuvliv9g",
+        "type": "SHORT_ANSWER",
+        "topic": "JavaScript",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the Document Object Model (DOM), and how does JavaScript interact with it?",
+        "expectedAnswer": "Open-ended study question (review with tutor)",
+        "explanation": "Difficulty: Medium · Subject: JavaScript"
+      },
+      {
+        "id": "cmxsmxulk000a7xsmwl8spa52",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will apply a discount to the price. The default discount must be configurable via an attribute. The discount will also be displayed on the button.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000b7xsmjyd8uvfq",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new slot inside the MORE button to indicate the customer is eligible for discount if their customerID is ODD or EVEN. Configure the default setting via a default attribute.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000c7xsmxxz83ft5",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new slot that will display an discount PNG image under the Price field if the Price is greater than a default threshold value which is to be set via an attribute.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000d7xsm24hcg4hm",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will reset all the fields: CustID, Price, Total = 0, Payment Method = None.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000e7xsmc74dxa4b",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will sort all the cards using the [Customer ID] in ASCENDING or DESCENDING order depending on the default-sorting attribute.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000f7xsmnw6b09r5",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will re-arrange the CustomerID in Ascending, Descending or its default ways which clicked.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000g7xsmlfwl1ajf",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will re-arrange the CustomerID in Ascending, Descending using a default-order attribute.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000h7xsm24lz6654",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will sort all the cards using the [Price] in ASCENDING or DESCENDING order depending on the default-sorting attribute.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      },
+      {
+        "id": "cmxsmxulk000i7xsmgbt1f9h2",
+        "type": "SHORT_ANSWER",
+        "topic": "Web Components",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Add a new button next to the MORE button that will add a new slot under the MORE button to show the product category and quantity.",
+        "expectedAnswer": "Open-ended implementation task (review with tutor)",
+        "explanation": "Web Components / DOM implementation exercise."
+      }
+    ]
+  }
+}

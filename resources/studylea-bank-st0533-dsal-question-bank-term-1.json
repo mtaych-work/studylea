@@ -1,0 +1,3797 @@
+{
+  "format": "studylea-question-bank",
+  "version": 1,
+  "exportedAt": "2026-12-28T13:08:52.347Z",
+  "questionBank": {
+    "name": "DSAL Question Bank Term 1",
+    "moduleCode": "ST0533",
+    "description": "DSAL Question Bank Term 1",
+    "questions": [
+      {
+        "id": "cmxsjmmo30000qaydop5ffz9p",
+        "type": "MCQ_SINGLE",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the Big O notation primarily used to describe in algorithm analysis?",
+        "options": [
+          "The exact running time for a specific input size",
+          "The space complexity in the best-case scenario",
+          "The upper bound of the growth rate of the running time function",
+          "The constant factors involved in the running time"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Big O notation provides an asymptotic upper bound on the growth rate of an algorithm's running time as the input size approaches infinity."
+      },
+      {
+        "id": "cmxsjmmo30001qaydn9e3z2ow",
+        "type": "MCQ_MULTI",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following statements are true regarding Binary Search?",
+        "options": [
+          "It requires the input array to be sorted.",
+          "Its worst-case time complexity is O(n).",
+          "It works by repeatedly dividing the search interval in half.",
+          "Its time complexity is logarithmic, O(log n)."
+        ],
+        "correctAnswers": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "Binary search is efficient (O(log n)) but critically depends on a sorted array. Its worst-case complexity is logarithmic, not linear."
+      },
+      {
+        "id": "cmxsjmmo30002qayd1962j41a",
+        "type": "FILL_BLANK",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a singly linked list, each element is called a ___ and it contains data and a ___ to the next node.",
+        "blanks": [
+          "node",
+          "reference"
+        ]
+      },
+      {
+        "id": "cmxsjmmo30003qayd2fzs32xs",
+        "type": "MCQ_SINGLE",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For binary search to be applicable, which condition must hold for the input array?",
+        "options": [
+          "The array must be sorted in ascending order",
+          "The array must contain only unique elements",
+          "The array must be a linked list",
+          "The array must be a binary tree"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Binary search relies on the ordering of elements; it requires the array (or list) to be sorted, typically in ascending order, to decide which half to continue searching."
+      },
+      {
+        "id": "cmxsjmmo30004qaydsvsrcwjf",
+        "type": "MCQ_MULTI",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are common applications or uses of binary search?",
+        "options": [
+          "Finding the position of a target value in a sorted array",
+          "Debugging by repeatedly halving the search space to locate a bug",
+          "Counting the number of occurrences of a value using lower/upper bounds",
+          "Sorting an array using binary insertion sort"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Binary search is used to locate a target in sorted data, to debug by narrowing down the problematic region, and to count occurrences efficiently via lower/upper bound techniques. Sorting via binary insertion is not a primary application."
+      },
+      {
+        "id": "cmxslob5l000011y8mq0wrwvn",
+        "type": "SHORT_ANSWER",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify the running time T(n) = 3n^2 + 5n + 7 to Big-O. Enter the answer.",
+        "expectedAnswer": "O(n^2)",
+        "acceptedKeywords": [
+          "O(n^2)",
+          "n^2"
+        ],
+        "explanation": "Keep the highest-order term (3n^2), then drop the constant coefficient 3 and the lower-order terms 5n and 7. The result is O(n^2)."
+      },
+      {
+        "id": "cmxslob5l000111y8hhjtp9sy",
+        "type": "SHORT_ANSWER",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify T(n) = 5n^3 + 100n^2 + 2n + 1 to its Big-O. Enter the answer.",
+        "expectedAnswer": "O(n^3)",
+        "acceptedKeywords": [
+          "O(n^3)",
+          "n^3"
+        ],
+        "explanation": "The highest-order term is 5n^3. Drop the coefficient 5 and the lower-order terms to get O(n^3). The large constant 100 does not change the answer for large n."
+      },
+      {
+        "id": "cmxslob5l000211y8mrtznfqw",
+        "type": "SHORT_ANSWER",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A linear search through an array of n items, where the target is NOT in the array, has a worst-case running time of ______. Enter the answer.",
+        "expectedAnswer": "O(n)",
+        "acceptedKeywords": [
+          "O(n)",
+          "n"
+        ],
+        "explanation": "The target is absent, so every one of the n items must be checked. That is O(n)."
+      },
+      {
+        "id": "cmxslob5l000311y8ebo9gjwh",
+        "type": "CODE_REVIEW",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the Big-O running time of this code? Enter the answer.",
+        "code": "for (let i = 0; i < n; i++) {\n  for (let j = 0; j < n; j++) {\n    sum++;\n  }\n}",
+        "language": "javascript",
+        "expectedAnswer": "O(n^2)",
+        "acceptedKeywords": [
+          "O(n^2)",
+          "n^2"
+        ],
+        "explanation": "The inner loop runs n times for each of the n outer iterations, giving n × n = n^2 steps."
+      },
+      {
+        "id": "cmxslob5l000411y80b7zjkfd",
+        "type": "CODE_REVIEW",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "How many times does the loop body run, in Big-O form? Enter the answer.",
+        "code": "for (let i = 1; i <= n; i = i * 2) {\n  count++;\n}",
+        "language": "javascript",
+        "expectedAnswer": "O(log n)",
+        "acceptedKeywords": [
+          "O(log n)",
+          "log n",
+          "log2 n",
+          "log(n)",
+          "log2(n)"
+        ],
+        "explanation": "i doubles each time (1, 2, 4, 8, ...), so the loop stops after about log2(n) iterations. The running time is O(log n)."
+      },
+      {
+        "id": "cmxslob5l000511y80712reyr",
+        "type": "FILL_BLANK",
+        "topic": "Asymptotic Analysis",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the table by identifying the dominant (highest-order) term of each running time and its Big-O.\n\nTable:\nRunning time T(n) | Dominant term | Big-O\n4n^2 + 2n + 9 | [Blank 1] | [Blank 2]\nn log n + 3n | [Blank 3] | [Blank 4]\n10 + 2n | [Blank 5] | [Blank 6]",
+        "blanks": [
+          "4n^2",
+          "O(n^2)",
+          "n log n",
+          "O(n log n)",
+          "2n",
+          "O(n)"
+        ],
+        "explanation": "4n^2 + 2n + 9: the dominant term is 4n^2, so the Big-O is O(n^2). n log n + 3n: the dominant term is n log n, so O(n log n). 10 + 2n: the dominant term is 2n, so O(n)."
+      },
+      {
+        "id": "cmxslob5l000611y81vo22om2",
+        "type": "SHORT_ANSWER",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Binary search can only be used when the array is ______. Answer with one word.",
+        "expectedAnswer": "sorted",
+        "acceptedKeywords": [
+          "sorted"
+        ],
+        "explanation": "Binary search compares the target with the middle element and discards half the array. This only works when the array is sorted."
+      },
+      {
+        "id": "cmxslob5l000711y8eruucy11",
+        "type": "SHORT_ANSWER",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the worst-case time complexity of binary search on n sorted items? Enter the answer.",
+        "expectedAnswer": "O(log n)",
+        "acceptedKeywords": [
+          "O(log n)",
+          "log n"
+        ],
+        "explanation": "Each iteration halves the remaining search range, so about log2(n) iterations are needed."
+      },
+      {
+        "id": "cmxslob5l000811y8mko4cydy",
+        "type": "SHORT_ANSWER",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Each iteration of binary search roughly ______ the size of the remaining search range. Enter the answer.",
+        "expectedAnswer": "halves",
+        "acceptedKeywords": [
+          "halves",
+          "half"
+        ],
+        "explanation": "The search range is cut in half by moving either lo or hi to the middle position."
+      },
+      {
+        "id": "cmxslob5l000911y8ktkedrxg",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the function shown, what does binarySearch([3, 7, 11, 15, 20], 15) return? Enter the answer.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "Iteration 1: lo=0, hi=4, mid=2, arr[2]=11 < 15, so lo = 3. Iteration 2: lo=3, hi=4, mid=3, arr[3]=15 = target, so return 3."
+      },
+      {
+        "id": "cmxslob5l000a11y83tt6im3u",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table for binarySearch([3, 7, 11, 15, 20], 15). Enter the values at the start of each loop iteration.\n\nTable:\nIteration | lo | hi | mid | arr[mid]\n1 | [Blank 1] | [Blank 2] | [Blank 3] | [Blank 4]\n2 | [Blank 5] | [Blank 6] | [Blank 7] | [Blank 8]",
+        "blanks": [
+          "0",
+          "4",
+          "2",
+          "11",
+          "3",
+          "4",
+          "3",
+          "15"
+        ],
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "explanation": "Iteration 1: mid = floor((0+4)/2) = 2, arr[2] = 11 which is less than 15, so lo becomes 3. Iteration 2: mid = floor((3+4)/2) = 3, arr[3] = 15 which matches, so the function returns 3."
+      },
+      {
+        "id": "cmxslob5l000b11y86jux9nig",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "How many loop iterations does binarySearch([3, 7, 11, 15, 20], 15) perform? Enter the answer.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "2",
+        "acceptedKeywords": [
+          "2",
+          "two"
+        ],
+        "explanation": "The loop runs twice: once with mid = 2 (arr[2] = 11) and once with mid = 3 (arr[3] = 15, found)."
+      },
+      {
+        "id": "cmxslob5l000c11y86vqsofzn",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "binarySearch([1, 3, 5, 7, 9, 11], 4) returns ______. Enter the answer.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "-1",
+        "acceptedKeywords": [
+          "-1"
+        ],
+        "explanation": "4 is not in the array, so the loop ends when lo > hi and the function returns -1."
+      },
+      {
+        "id": "cmxslob5l000d11y8ibe8fr1q",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "How many loop iterations does binarySearch([2, 5, 8, 12, 16, 23, 38, 56, 72, 91], 23) perform? Enter the answer.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3",
+          "three"
+        ],
+        "explanation": "Iteration 1: lo=0, hi=9, mid=4, arr[4]=16 < 23, so lo = 5. Iteration 2: lo=5, hi=9, mid=7, arr[7]=56 > 23, so hi = 6. Iteration 3: lo=5, hi=6, mid=5, arr[5]=23 matches, so the loop ends after 3 iterations."
+      },
+      {
+        "id": "cmxslob5l000e11y8akjc0su2",
+        "type": "SHORT_ANSWER",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "With lo = 4 and hi = 9, what is mid after mid = Math.floor((lo + hi) / 2)? Enter the answer.",
+        "expectedAnswer": "6",
+        "acceptedKeywords": [
+          "6"
+        ],
+        "explanation": "(4 + 9) / 2 = 6.5, and Math.floor(6.5) = 6."
+      },
+      {
+        "id": "cmxslob5l000f11y8u1ivfy5n",
+        "type": "MCQ_MULTI",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL problems where binary search is a suitable technique.",
+        "options": [
+          "Finding a word in a sorted list of words",
+          "Finding the maximum value in an unsorted array",
+          "Finding a number in a sorted array of numbers",
+          "Checking whether a value exists in a sorted array of 1,000,000 integers"
+        ],
+        "correctAnswers": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "Binary search needs sorted data. Finding a maximum in an unsorted array needs to examine every element, so binary search does not apply."
+      },
+      {
+        "id": "cmxslob5l000g11y8oby05xm8",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the code shown, when arr[mid] < target, which assignment runs? Write it exactly, for example: x = y + 1",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "lo = mid + 1",
+        "acceptedKeywords": [
+          "lo = mid + 1"
+        ],
+        "explanation": "If arr[mid] is less than the target, the target must be in the right half, so lo moves to mid + 1."
+      },
+      {
+        "id": "cmxslob5l000h11y81b4dvu50",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What value does binarySearch return when the target is NOT in the array?",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "-1",
+        "acceptedKeywords": [
+          "-1"
+        ],
+        "explanation": "The function returns -1 after the loop ends without finding the target."
+      },
+      {
+        "id": "cmxslob5l000i11y8f87ndq02",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table for binarySearch([2, 4, 6, 8, 10], 8).\n\nTable:\nIteration | lo | hi | mid | arr[mid]\n1 | [Blank 1] | [Blank 2] | [Blank 3] | [Blank 4]\n2 | [Blank 5] | [Blank 6] | [Blank 7] | [Blank 8]",
+        "blanks": [
+          "0",
+          "4",
+          "2",
+          "6",
+          "3",
+          "4",
+          "3",
+          "8"
+        ],
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "explanation": "Iteration 1: mid = 2, arr[2] = 6 is less than 8, so lo = 3. Iteration 2: mid = 3, arr[3] = 8 matches, so the function returns 3."
+      },
+      {
+        "id": "cmxslob5l000j11y8wchkowfi",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Enter the value printed.",
+        "code": "function lowerBound(arr, target) {\n  let lo = 0;\n  let hi = arr.length;\n  while (lo < hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] < target) lo = mid + 1;\n    else hi = mid;\n  }\n  return lo;\n}\nconsole.log(lowerBound([1, 3, 3, 5, 8, 10], 4));",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "lowerBound returns the index of the first value that is not less than the target. The first value not less than 4 is 5, at index 3."
+      },
+      {
+        "id": "cmxslob5l000k11y8g6lox92i",
+        "type": "MCQ_SINGLE",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a binary search on the answer that looks for the MINIMUM value that passes a check, what should happen when the check passes for mid?",
+        "options": [
+          "Keep mid as a possible answer by setting hi = mid",
+          "Discard mid by setting lo = mid + 1",
+          "Discard mid by setting hi = mid - 1",
+          "Stop and return -1"
+        ],
+        "correctAnswer": 0,
+        "explanation": "When mid passes, the answer is mid or smaller, so hi = mid keeps mid in range. The other updates would discard a valid answer."
+      },
+      {
+        "id": "cmxslob5l000l11y8abqjfab1",
+        "type": "SHORT_ANSWER",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A sorted array has 1,000,000 values. What is the maximum number of mid values a binary search can calculate? Enter the number.",
+        "expectedAnswer": "20",
+        "acceptedKeywords": [
+          "20"
+        ],
+        "explanation": "Each step halves the search range. 2^19 = 524,288 is less than 1,000,000, and 2^20 = 1,048,576 is at least 1,000,000. So at most 20 steps are needed."
+      },
+      {
+        "id": "cmxslob5l000m11y8olgdotok",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table for binarySearch([1, 4, 6, 9, 12, 15, 18], 12). Enter the values at the start of each loop iteration.\n\nTable:\nIteration | lo | hi | mid | arr[mid]\n1 | [Blank 1] | [Blank 2] | [Blank 3] | [Blank 4]\n2 | [Blank 5] | [Blank 6] | [Blank 7] | [Blank 8]\n3 | [Blank 9] | [Blank 10] | [Blank 11] | [Blank 12]",
+        "blanks": [
+          "0",
+          "6",
+          "3",
+          "9",
+          "4",
+          "6",
+          "5",
+          "15",
+          "4",
+          "4"
+        ],
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "explanation": "Iteration 1: mid = 3, arr[3] = 9 is less than 12, so lo = 4. Iteration 2: mid = 5, arr[5] = 15 is greater than 12, so hi = 4. Iteration 3: mid = 4, arr[4] = 12 matches, so the function returns 4."
+      },
+      {
+        "id": "cmxslob5l000n11y8zzoy5m9n",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What value does binarySearch([1, 4, 6, 9, 12, 15, 18], 18) return? Enter the answer.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "6",
+        "acceptedKeywords": [
+          "6"
+        ],
+        "explanation": "The search checks index 3 (9), then index 5 (15), then index 6 (18), which matches. The function returns 6."
+      },
+      {
+        "id": "cmxslob5m000o11y8lzfe5h89",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "binarySearch([2, 4, 6, 8, 10, 12], 7) returns ______. Enter the answer.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "-1",
+        "acceptedKeywords": [
+          "-1"
+        ],
+        "explanation": "7 is not in the array. The range shrinks to lo = 3, hi = 3, then hi becomes 2 and the loop ends. The function returns -1."
+      },
+      {
+        "id": "cmxslob5m000p11y8qxbfrcbj",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of binarySearch in Big-O, for an array of n items?",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "O(log n)",
+        "acceptedKeywords": [
+          "O(log n)",
+          "log n",
+          "log(n)",
+          "O(log(n))"
+        ],
+        "explanation": "Each iteration halves the remaining range, so about log2(n) iterations are needed in the worst case. That is O(log n)."
+      },
+      {
+        "id": "cmxslob5m000q11y8ew5222yc",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table for binarySearch([10, 20, 30, 40], 35). Enter the values at the start of each loop iteration.\n\nTable:\nIteration | lo | hi | mid | arr[mid]\n1 | [Blank 1] | [Blank 2] | [Blank 3] | [Blank 4]\n2 | [Blank 5] | [Blank 6] | [Blank 7] | [Blank 8]\n3 | [Blank 9] | [Blank 10] | [Blank 11] | [Blank 12]",
+        "blanks": [
+          "0",
+          "3",
+          "1",
+          "20",
+          "2",
+          "3",
+          "2",
+          "30",
+          "3",
+          "3"
+        ],
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "explanation": "Iteration 1: mid = 1, arr[1] = 20 is less than 35, so lo = 2. Iteration 2: mid = 2, arr[2] = 30 is less than 35, so lo = 3. Iteration 3: mid = 3, arr[3] = 40 is greater than 35, so hi = 2. The loop ends and the function returns -1."
+      },
+      {
+        "id": "cmxslob5m000r11y8fikcicrt",
+        "type": "FILL_BLANK",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A linked node holds two parts. Answer 1 is the part that stores the data, and Answer 2 is the part that stores the reference to the next node. Enter both words.",
+        "blanks": [
+          "value",
+          "next"
+        ],
+        "explanation": "A node stores a value and a reference to the next node. The reference is what links the nodes into a list."
+      },
+      {
+        "id": "cmxslob5m000s11y8lvp4jsip",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. After let b = a;, a and b refer to the ______ node. Enter the word.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet a = node(5);\nlet b = a;",
+        "language": "javascript",
+        "expectedAnswer": "same",
+        "acceptedKeywords": [
+          "same"
+        ],
+        "explanation": "A node is an object, so let b = a copies the reference, not the node. a and b both refer to the same node."
+      },
+      {
+        "id": "cmxslob5m000t11y82kfr1y3z",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is printed? Enter the answer.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet a = node(5);\nlet b = a;\nsetValue(b, 9);\nconsole.log(getValue(a));",
+        "language": "javascript",
+        "expectedAnswer": "9",
+        "acceptedKeywords": [
+          "9"
+        ],
+        "explanation": "a and b refer to the same node. setValue(b, 9) changes the node that a also refers to, so 9 is printed."
+      },
+      {
+        "id": "cmxslob5m000u11y8m4r1tjie",
+        "type": "MCQ_MULTI",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL statements that are TRUE about parameter passing in JavaScript.",
+        "options": [
+          "Primitive values (numbers, strings) are passed by value",
+          "An object is passed as a copy of its reference",
+          "Changing a property of an object parameter is visible to the caller",
+          "Reassigning the parameter variable changes the caller's variable"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Primitives are copied. Objects are passed as a copy of the reference, so property changes are shared. Reassigning the parameter only changes the local name."
+      },
+      {
+        "id": "cmxslob5m000v11y8yxi7kksy",
+        "type": "FILL_BLANK",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The list is traversed from head. Complete the trace table for the loop.\n\nTable:\nIteration | value of cur (start of loop) | sum (end of loop)\n1 | [Blank 1] | [Blank 2]\n2 | [Blank 3] | [Blank 4]\n3 | [Blank 5] | [Blank 6]",
+        "blanks": [
+          "1",
+          "1",
+          "2",
+          "3",
+          "3",
+          "6"
+        ],
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet c = node(3);\nlet b = node(2, c);\nlet head = node(1, b);\nlet cur = head;\nlet sum = 0;\nwhile (cur !== undefined) {\n  sum += getValue(cur);\n  cur = getNext(cur);\n}",
+        "language": "javascript",
+        "explanation": "The loop visits each node once. The values 1, 2, 3 are added in turn, giving running sums 1, 3, 6."
+      },
+      {
+        "id": "cmxslob5m000w11y8y6nbyup8",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. What is the worst-case time complexity of getKth(head, k) in Big-O, for a list of n nodes?",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction getKth(head, k) {\n  let cur = head;\n  for (let i = 0; i < k; i++) {\n    cur = getNext(cur);\n  }\n  return getValue(cur);\n}",
+        "language": "javascript",
+        "expectedAnswer": "O(n)",
+        "acceptedKeywords": [
+          "O(n)",
+          "n",
+          "linear"
+        ],
+        "explanation": "There is no index lookup. You must call getNext repeatedly from head, which can take up to n steps."
+      },
+      {
+        "id": "cmxslob5m000x11y8ws4vms36",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. What is the time complexity of insertAtHead(head, value) in Big-O?",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertAtHead(head, value) {\n  const newNode = node(value);\n  setNext(newNode, head);\n  return newNode;\n}",
+        "language": "javascript",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "1",
+          "constant"
+        ],
+        "explanation": "The function links the new node to the old head and returns it. The number of steps does not depend on the list length."
+      },
+      {
+        "id": "cmxslob5m000y11y8pr5zh6cv",
+        "type": "FILL_BLANK",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Complete the two lines that insert newNode directly after the node p. Answer 1 is the first line and Answer 2 is the second line.",
+        "blanks": [
+          "setNext(newNode,getNext(p))",
+          "setNext(p,newNode)"
+        ],
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\n// p is a node in the list and newNode is a new node.\n______\n______",
+        "language": "javascript",
+        "explanation": "First link newNode to the old successor getNext(p). Then link p to newNode. Reversing the order would make newNode point to itself and lose the rest of the list."
+      },
+      {
+        "id": "cmxslob5m000z11y8cqbzjao1",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. After this code runs, what is the value of after? Answer with one word.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet last = node(2);\nlet head = node(1, last);\nlet after = getNext(last);",
+        "language": "javascript",
+        "expectedAnswer": "undefined",
+        "acceptedKeywords": [
+          "undefined"
+        ],
+        "explanation": "The last node has no next node, so getNext returns undefined. A traversal stops with while (cur !== undefined)."
+      },
+      {
+        "id": "cmxslob5m001011y80jqg6055",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. What is printed? Enter the answer.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet c = node(3);\nlet b = node(2, c);\nlet head = node(1, b);\nhead = getNext(head);\nconsole.log(getValue(head));",
+        "language": "javascript",
+        "expectedAnswer": "2",
+        "acceptedKeywords": [
+          "2"
+        ],
+        "explanation": "head is reassigned to the second node, whose value is 2."
+      },
+      {
+        "id": "cmxslob5m001111y8s8kk5u1b",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The list starts as 4 -> 7 -> 9. Enter the values in the list after the code runs, separated by commas.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet head = node(4, node(7, node(9)));\nsetNext(head, getNext(getNext(head)));\nconsole.log(toArray(head));",
+        "language": "javascript",
+        "expectedAnswer": "4,9",
+        "acceptedKeywords": [
+          "4,9"
+        ],
+        "explanation": "setNext makes the head point past the node with value 7, so that node is removed from the list. The remaining values are 4 and 9."
+      },
+      {
+        "id": "cmxslob5m001211y81i8t4ijz",
+        "type": "MCQ_MULTI",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL TRUE statements about a singly linked list compared with an array.",
+        "options": [
+          "Inserting a new node at the head takes constant time",
+          "Finding the item at position k by index takes constant time",
+          "Each node stores a value and a reference to the next node",
+          "The nodes must be stored next to each other in memory"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Inserting at the head only changes one reference. Reaching position k in a linked list means following k links, so it is not constant time. Nodes can be stored anywhere in memory."
+      },
+      {
+        "id": "cmxslob5m001311y8tv9swflk",
+        "type": "SHORT_ANSWER",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the worst-case time complexity of insertion sort? Answer in Big-O.",
+        "expectedAnswer": "O(n^2)",
+        "acceptedKeywords": [
+          "O(n^2)",
+          "n^2"
+        ],
+        "explanation": "In the worst case, such as a reverse-sorted array, each key shifts past all earlier elements. That gives about 1 + 2 + ... + (n-1), which is O(n^2)."
+      },
+      {
+        "id": "cmxslob5m001411y8hp78zhcf",
+        "type": "FILL_BLANK",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table for insertionSort([5, 2, 4, 1]). Pass 1 is i = 0. For each pass, show the value of num and the sorted list after the pass.\n\nTable:\nPass | num | Sorted list after the pass\n1 | [Blank 1] | [Blank 2]\n2 | [Blank 3] | [Blank 4]\n3 | [Blank 5] | [Blank 6]\n4 | [Blank 7] | [Blank 8]",
+        "blanks": [
+          "5",
+          "5",
+          "2",
+          "2,5",
+          "4",
+          "2,4,5",
+          "1",
+          "1,2,4,5"
+        ],
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "explanation": "Pass 1 inserts 5 into the empty list. Pass 2 inserts 2 before 5. Pass 3 inserts 4 between 2 and 5. Pass 4 inserts 1 at the front."
+      },
+      {
+        "id": "cmxslob5m001511y8vkwhnhho",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For insertionSort([5, 2, 4, 1]), how many times in total does the body of the while loop run? Enter the answer.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "1",
+        "acceptedKeywords": [
+          "1"
+        ],
+        "explanation": "Pass 1 and pass 2 run the loop body 0 times. Pass 3 (num = 4) runs it once, since 2 is less than 4, but 5 is not. Pass 4 runs it 0 times."
+      },
+      {
+        "id": "cmxslob5m001611y8kzbnqc59",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For insertionSort([1, 2, 3, 4]), how many times in total does the body of the while loop run? Enter the answer.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "6",
+        "acceptedKeywords": [
+          "6"
+        ],
+        "explanation": "Pass 2 (num = 2) runs the body once, pass 3 runs it twice and pass 4 runs it three times. The total is 1 + 2 + 3 = 6."
+      },
+      {
+        "id": "cmxslob5m001711y8job4c0c3",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For insertionSort([3, 1, 2]), what is the sorted list after pass 2 (i = 1)? Enter the list in the form 1,2,3.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "1,3",
+        "acceptedKeywords": [
+          "1,3",
+          "[1,3]"
+        ],
+        "explanation": "Pass 1 (i = 0) gives [3]. Pass 2 (i = 1) inserts 1 before 3, giving [1,3]."
+      },
+      {
+        "id": "cmxslob5m001811y82edm0ihj",
+        "type": "MCQ_MULTI",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL TRUE statements about insertion sort.",
+        "options": [
+          "It sorts the array in place",
+          "It takes O(n^2) time in the worst case",
+          "It always takes O(n log n) time",
+          "It needs a separate array of size n"
+        ],
+        "correctAnswers": [
+          0,
+          1
+        ],
+        "explanation": "Insertion sort works inside the same array. Its worst-case time is O(n^2), not always O(n log n), and it does not need a second array."
+      },
+      {
+        "id": "cmxslob5m001911y8e1sgyisi",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Run insertionSort([4, 3, 2, 1]) and stop after pass 3 (i = 2). Which values are in the linked list at that point? Give them in the form 1,2,3.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "2,3,4",
+        "acceptedKeywords": [
+          "2,3,4",
+          "[2,3,4]"
+        ],
+        "explanation": "Pass 1 leaves [4]. Pass 2 inserts 3 before 4, giving [3,4]. Pass 3 inserts 2 at the front, giving [2,3,4]. The value 1 has not been processed yet, so it is not in the list."
+      },
+      {
+        "id": "cmxslob5m001a11y8zy5vya2d",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Run insertionSort([1, 4, 3, 2]). During pass 4 (i = 3), how many nodes does the while loop move past before the new node is inserted? Enter the number.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "1",
+        "acceptedKeywords": [
+          "1"
+        ],
+        "explanation": "Before pass 4 the list is [1,3,4]. The value 2 moves past 1, because 1 is less than 2. It stops at 3, because 3 is not less than 2. So the loop moves past 1 node."
+      },
+      {
+        "id": "cmxslob5m001b11y8gxupbp06",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "insertionSort([4, 1, 3, 2]) returns the array ______. Give it in the form 1,2,3,4.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "1,2,3,4",
+        "acceptedKeywords": [
+          "1,2,3,4",
+          "[1,2,3,4]"
+        ],
+        "explanation": "Insertion sort puts the elements in ascending order: 1, 2, 3, 4."
+      },
+      {
+        "id": "cmxslob5m001c11y8w0k9ty0h",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For an array of n elements, how many times does the outer for loop run? Enter the answer in terms of n.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "n",
+        "acceptedKeywords": [
+          "n"
+        ],
+        "explanation": "The loop starts at i = 0 and runs while i < n, so it makes n passes, one for each element."
+      },
+      {
+        "id": "cmxslob5m001d11y8hn1tydig",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The loop sorts the first three items of arr. Enter the values of arr after the loop ends, separated by commas.",
+        "code": "let arr = [5, 2, 4, 1];\nfor (let i = 1; i <= 2; i++) {\n  let key = arr[i];\n  let j = i - 1;\n  while (j >= 0 && arr[j] > key) {\n    arr[j + 1] = arr[j];\n    j--;\n  }\n  arr[j + 1] = key;\n}\nconsole.log(arr);",
+        "language": "javascript",
+        "expectedAnswer": "2,4,5,1",
+        "acceptedKeywords": [
+          "2,4,5,1"
+        ],
+        "explanation": "Pass 1 inserts 2 before 5, giving [2, 5, 4, 1]. Pass 2 inserts 4 between 2 and 5, giving [2, 4, 5, 1]. The last item, 1, has not been processed yet."
+      },
+      {
+        "id": "cmxslob5m001e11y8e2ozf3u3",
+        "type": "MCQ_SINGLE",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the best-case running time of insertion sort, in Big-O?",
+        "options": [
+          "O(n)",
+          "O(n^2)",
+          "O(n log n)",
+          "O(1)"
+        ],
+        "correctAnswer": 0,
+        "explanation": "On an already sorted list, each new item is compared with the item before it once and nothing shifts. That takes linear time."
+      },
+      {
+        "id": "cmxslob5m001f11y8oit9mavx",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For insertionSort([3, 1, 2]), how many times in total does the body of the while loop run? Enter the answer.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "1",
+        "acceptedKeywords": [
+          "1",
+          "one"
+        ],
+        "explanation": "Pass 1 has an empty list, so no loop body runs. Pass 2 compares 1 with 3. 3 is not less than 1, so no loop body runs. Pass 3 moves past 1 once, because 1 is less than 2, then stops at 3. The total is 1."
+      },
+      {
+        "id": "cmxslob5m001g11y89przs19s",
+        "type": "FILL_BLANK",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table for insertionSort([6, 3, 5]). For each pass, show the value of num and the sorted list after the pass.\n\nTable:\nPass | num | Sorted list after the pass\n1 | [Blank 1] | [Blank 2]\n2 | [Blank 3] | [Blank 4]\n3 | [Blank 5] | [Blank 6]",
+        "blanks": [
+          "6",
+          "6",
+          "3",
+          "3,6",
+          "5",
+          "3,5,6"
+        ],
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "explanation": "Pass 1 inserts 6 into the empty list. Pass 2 inserts 3 before 6. Pass 3 inserts 5 between 3 and 6."
+      },
+      {
+        "id": "cmxslob5m001h11y8o6vgssap",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "After the first 3 passes of insertionSort([7, 3, 9, 1]), what is the sorted list? Enter the values separated by commas, with no spaces.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "3,7,9",
+        "acceptedKeywords": [
+          "3,7,9"
+        ],
+        "explanation": "Pass 1 gives 7. Pass 2 inserts 3 before 7, giving 3,7. Pass 3 adds 9 at the end, giving 3,7,9. The value 1 is only added in pass 4."
+      },
+      {
+        "id": "cmxslob5m001i11y8ea4gtqui",
+        "type": "MCQ_SINGLE",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which situation is the best use of insertion sort?",
+        "options": [
+          "Sorting a small list, or a list that is almost sorted",
+          "Sorting a very large random list as fast as possible",
+          "Searching for a value in a sorted list",
+          "Finding the largest value in a list"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Insertion sort is simple and fast when there are few items or when most items are already in order. For large random lists, faster algorithms are better."
+      },
+      {
+        "id": "cmxslob5m001j11y866hb8qjt",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In pass 3 of insertionSort([4, 1, 3]), what is the value of currentNode when the while loop stops? Enter the value stored in the node.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}",
+        "language": "javascript",
+        "expectedAnswer": "4",
+        "acceptedKeywords": [
+          "4"
+        ],
+        "explanation": "Before pass 3 the sorted list is 1,4. The loop moves past 1 because 1 is less than 3. The next node holds 4, which is not less than 3, so the loop stops at the node with value 4."
+      },
+      {
+        "id": "cmxslob5m001k11y8krv8zatj",
+        "type": "FILL_BLANK",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Complete the table for each numbered operation on the queue q. The queue is shown front → back, separated by commas.\n\nTable:\nOperation | Returned value | Queue after the operation\n1 | - | [Blank 1]\n2 | - | [Blank 2]\n3 | [Blank 3] | [Blank 4]\n4 | - | [Blank 5]",
+        "blanks": [
+          "5",
+          "5,8",
+          "5",
+          "8",
+          "8,3"
+        ],
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\n// Operation 1\nqueue.enqueue(q, 5);\n// Operation 2\nqueue.enqueue(q, 8);\n// Operation 3\nqueue.dequeue(q);\n// Operation 4\nqueue.enqueue(q, 3);",
+        "language": "javascript",
+        "explanation": "enqueue(q, 5) gives 5. enqueue(q, 8) gives 5,8. dequeue(q) removes and returns 5, leaving 8. enqueue(q, 3) gives 8,3."
+      },
+      {
+        "id": "cmxslob5m001l11y86215571y",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A queue keeps a pointer to its last node (tail). What is the time complexity of queue.enqueue(q, x) in Big-O?",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue",
+        "language": "javascript",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "1",
+          "constant"
+        ],
+        "explanation": "The new node is linked after the tail node and the tail pointer is moved to it. The list is not traversed, so it takes constant time."
+      },
+      {
+        "id": "cmxslob5m001m11y8n1gd2yx7",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A queue keeps a pointer to its first node (head). What is the time complexity of queue.dequeue(q) in Big-O?",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue",
+        "language": "javascript",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "1",
+          "constant"
+        ],
+        "explanation": "The front item is the node after head, so dequeue only moves head forward. It takes constant time."
+      },
+      {
+        "id": "cmxslob5m001n11y8wagntx8r",
+        "type": "SHORT_ANSWER",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Print jobs A, B and C are sent to a printer in that order. The printer finishes job A, and then job D is sent. Enter the jobs still waiting, in the order they will print, separated by commas.",
+        "expectedAnswer": "B,C,D",
+        "acceptedKeywords": [
+          "B,C,D",
+          "b,c,d"
+        ],
+        "explanation": "Jobs leave in arrival order. After A is printed, B and C are still waiting in front of D, so the order is B,C,D."
+      },
+      {
+        "id": "cmxslob5m001o11y8cbcxauzb",
+        "type": "MCQ_MULTI",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL situations that follow FIFO (first come, first served).",
+        "options": [
+          "Customers waiting in a bank line",
+          "Undo history in a text editor",
+          "Print jobs sent to a shared printer",
+          "Function call stack during recursion"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Bank lines and print queues serve the earliest arrival first. Undo history and the call stack remove the most recent item first (LIFO)."
+      },
+      {
+        "id": "cmxslob5m001p11y8fyd0p0ih",
+        "type": "SHORT_ANSWER",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A queue keeps two pointers to its nodes, head and tail. Which pointer always points to the LAST node? Enter the field name.",
+        "expectedAnswer": "tail",
+        "acceptedKeywords": [
+          "tail"
+        ],
+        "explanation": "tail always points to the last node. Enqueue links a new node after tail and then moves tail to that new node."
+      },
+      {
+        "id": "cmxslob5m001q11y8p6kberts",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Assume dequeue returns undefined when the queue is empty. What is printed? Enter the answer.",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\nqueue.enqueue(q, 7);\nqueue.dequeue(q);\nconsole.log(queue.dequeue(q));",
+        "language": "javascript",
+        "expectedAnswer": "undefined",
+        "acceptedKeywords": [
+          "undefined"
+        ],
+        "explanation": "The first dequeue removes 7. The queue is now empty, so the second dequeue has no front item and returns undefined."
+      },
+      {
+        "id": "cmxslob5m001r11y88m0hnox9",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Assume peek returns undefined when the queue is empty. What is printed? Enter the answer.",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\nconsole.log(queue.peek(q));",
+        "language": "javascript",
+        "expectedAnswer": "undefined",
+        "acceptedKeywords": [
+          "undefined"
+        ],
+        "explanation": "peek looks at the front item. An empty queue has no front item, so the result is undefined."
+      },
+      {
+        "id": "cmxslob5m001s11y8j2sz4wpj",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A queue stores its item count. What is the time complexity, in Big-O, of queue.length(q)?",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue",
+        "language": "javascript",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "1",
+          "constant"
+        ],
+        "explanation": "The length is stored and returned directly, so the operation takes constant time."
+      },
+      {
+        "id": "cmxslob5m001t11y84eahz5jh",
+        "type": "MCQ_MULTI",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL TRUE statements about queues.",
+        "options": [
+          "Enqueue and dequeue take constant time when the queue keeps head and tail pointers",
+          "Dequeue removes the most recently added item",
+          "Peek removes the front item from the queue",
+          "Length takes constant time when the item count is stored"
+        ],
+        "correctAnswers": [
+          0,
+          3
+        ],
+        "explanation": "With head and tail pointers, enqueue and dequeue only change a few references. Dequeue removes the oldest item, and peek does not remove anything."
+      },
+      {
+        "id": "cmxslob5m001u11y80jacd8wa",
+        "type": "FILL_BLANK",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Complete the table for each numbered operation on the queue q. The queue is shown front → back, separated by commas.\n\nTable:\nOperation | Returned value | Queue after the operation\n1 | - | [Blank 1]\n2 | - | [Blank 2]\n3 | [Blank 3] | [Blank 4]\n4 | - | [Blank 5]\n5 | [Blank 6] | [Blank 7]",
+        "blanks": [
+          "p",
+          "p,q",
+          "p",
+          "q",
+          "q,r",
+          "q",
+          "r"
+        ],
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\n// Operation 1\nqueue.enqueue(q, 'p');\n// Operation 2\nqueue.enqueue(q, 'q');\n// Operation 3\nqueue.dequeue(q);\n// Operation 4\nqueue.enqueue(q, 'r');\n// Operation 5\nqueue.dequeue(q);",
+        "language": "javascript",
+        "explanation": "enqueue adds to the back and dequeue removes from the front. Operation 3 removes p, leaving q. Operation 4 adds r, giving q,r. Operation 5 removes q, leaving r."
+      },
+      {
+        "id": "cmxslob5m001v11y8xyeeblie",
+        "type": "MCQ_MULTI",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL situations where a queue is a suitable data structure.",
+        "options": [
+          "Scheduling tasks in the order they were received",
+          "Undo history in a text editor",
+          "Breadth-first search of a graph",
+          "Checking that brackets in an expression are matched"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Scheduling in arrival order and breadth-first search both process the oldest item first, which is FIFO. Undo history needs the most recent item first (a stack), and bracket matching also uses a stack."
+      },
+      {
+        "id": "cmxslob5m001w11y85rzildhp",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Complete the table for each numbered operation on the stack s. The stack is shown bottom → top, separated by commas.\n\nTable:\nOperation | Returned value | Stack after the operation\n1 | - | [Blank 1]\n2 | - | [Blank 2]\n3 | [Blank 3] | [Blank 4]\n4 | - | [Blank 5]",
+        "blanks": [
+          "a",
+          "a,b",
+          "b",
+          "a",
+          "a,c"
+        ],
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\n// Operation 1\nstack.push(s, 'a');\n// Operation 2\nstack.push(s, 'b');\n// Operation 3\nstack.pop(s);\n// Operation 4\nstack.push(s, 'c');",
+        "language": "javascript",
+        "explanation": "push 'a' gives a. push 'b' gives a,b. pop removes and returns b, leaving a. push 'c' gives a,c."
+      },
+      {
+        "id": "cmxslob5m001x11y84smysfr3",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of one call to stack.push(s, x) or one call to stack.pop(s) in Big-O?",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack",
+        "language": "javascript",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "1",
+          "constant"
+        ],
+        "explanation": "Both operations work only on the top item, so each takes constant time."
+      },
+      {
+        "id": "cmxslob5m001y11y81re9eqxz",
+        "type": "MCQ_MULTI",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL typical applications of a stack.",
+        "options": [
+          "Undo feature in an editor",
+          "Checking balanced brackets",
+          "Serving customers in arrival order",
+          "Tracking function calls (return addresses)"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Undo, bracket matching and function call tracking all need the most recent item first. Arrival-order service is a queue."
+      },
+      {
+        "id": "cmxslob5m001z11y8jbci8pyr",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Trace the loop over the string \"[()]\". For each character, enter the item on the top of the stack after the action. Enter empty if the stack is empty.\n\nTable:\nCharacter | Action | Top of stack after the action\n[ | push | [Blank 1]\n( | push | [Blank 2]\n) | pop | [Blank 3]\n] | pop | [Blank 4]",
+        "blanks": [
+          "[",
+          "(",
+          "[",
+          "empty"
+        ],
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\nfor (let i = 0; i < 4; i++) {\n  const ch = \"[()]\"[i];\n  if (ch === \"(\" || ch === \"[\") stack.push(s, ch);\n  else stack.pop(s);\n}",
+        "language": "javascript",
+        "explanation": "\"[\" is pushed, so \"[\" is on top. \"(\" is pushed on top of it. \")\" pops \"(\", so \"[\" is on top again. \"]\" pops \"[\", leaving the stack empty."
+      },
+      {
+        "id": "cmxslob5m002011y87se1smm9",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code listing below. Enter the value returned by the first pop in Answer 1, the second pop in Answer 2, and the third pop in Answer 3.",
+        "blanks": [
+          "C",
+          "B",
+          "A"
+        ],
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\n\n1. stack.push(s, \"A\")\n2. stack.push(s, \"B\")\n3. stack.push(s, \"C\")\n4. stack.pop(s)\n5. stack.pop(s)\n6. stack.pop(s)",
+        "language": "javascript",
+        "explanation": "The last value pushed, C, is popped first, followed by B, then A."
+      },
+      {
+        "id": "cmxslob5m002111y8srjltidz",
+        "type": "SHORT_ANSWER",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which end of a stack is used for both push and pop? Answer with one word.",
+        "expectedAnswer": "top",
+        "acceptedKeywords": [
+          "top"
+        ],
+        "explanation": "Both push and pop work on the top of the stack."
+      },
+      {
+        "id": "cmxslob5m002211y8ggi9jbbh",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code listing below. What does stack.length(s) return now? Enter the answer.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\n\n1. stack.push(s, 1)\n2. stack.push(s, 2)\n3. stack.push(s, 3)\n4. stack.pop(s)\n5. stack.pop(s)",
+        "language": "javascript",
+        "expectedAnswer": "1",
+        "acceptedKeywords": [
+          "1"
+        ],
+        "explanation": "Three pushes give length 3. Two pops leave length 1."
+      },
+      {
+        "id": "cmxslob5m002311y8gzs5dlc7",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Complete the table for each numbered operation on the stack s. The stack is shown bottom → top, separated by commas.\n\nTable:\nOperation | Returned value | Stack after the operation\n1 | - | [Blank 1]\n2 | - | [Blank 2]\n3 | [Blank 3] | [Blank 4]\n4 | - | [Blank 5]",
+        "blanks": [
+          "4",
+          "4,7",
+          "7",
+          "4",
+          "4,9"
+        ],
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\n// Operation 1\nstack.push(s, 4);\n// Operation 2\nstack.push(s, 7);\n// Operation 3\nstack.pop(s);\n// Operation 4\nstack.push(s, 9);",
+        "language": "javascript",
+        "explanation": "Push 4 gives 4. Push 7 gives 4,7. Pop removes and returns 7, leaving 4. Push 9 gives 4,9 with 9 on top."
+      },
+      {
+        "id": "cmxslob5m002411y8hxtzbpv3",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The letters C, A and T are pushed onto a stack in that order. Then all letters are popped and joined in the order they are popped. Enter the word produced.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack",
+        "language": "javascript",
+        "expectedAnswer": "TAC",
+        "acceptedKeywords": [
+          "TAC"
+        ],
+        "explanation": "A stack returns the last item pushed first, so the letters come out as T, A, C. This is why a stack can reverse a sequence."
+      },
+      {
+        "id": "cmxslob5m002511y815qdn6ta",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Breadth-first search (BFS) processes nodes level by level. It normally uses a ______. Enter the word.",
+        "expectedAnswer": "queue",
+        "acceptedKeywords": [
+          "queue"
+        ],
+        "explanation": "BFS adds newly found nodes to the back of a queue and processes the oldest first, which gives level-by-level order."
+      },
+      {
+        "id": "cmxslob5m002611y86rmt2szi",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "An iterative depth-first search (DFS) uses an explicit ______. Enter the word.",
+        "expectedAnswer": "stack",
+        "acceptedKeywords": [
+          "stack"
+        ],
+        "explanation": "DFS goes as deep as possible first, so the most recently found node is processed first. This is LIFO behaviour, which uses a stack."
+      },
+      {
+        "id": "cmxslob5m002711y8kuvdilf1",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The array is [1, 3, 5, 7, 9, 11] and target is 9. After the first loop iteration finishes, what is the value of lo? Enter the number.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "First iteration: lo = 0, hi = 5, so mid = 2. arr[2] is 5, which is less than 9, so lo = mid + 1 = 3."
+      },
+      {
+        "id": "cmxslob5m002811y8putptypc",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Sort the list [9, 5, 7, 1] into ascending order. Then study the code below and search the sorted array for 7 with lo = 0 and hi = 3. How many mid values are calculated before 7 is found? Enter the number.",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "expectedAnswer": "2",
+        "acceptedKeywords": [
+          "2"
+        ],
+        "explanation": "Sorted list: [1, 5, 7, 9]. First mid = 1 (value 5, which is less than 7, so lo = 2). Second mid = 2 (value 7), which is found. Two mid values were calculated."
+      },
+      {
+        "id": "cmxslob5m002911y8me0npva3",
+        "type": "MCQ_MULTI",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL problems that can be solved with a stack.",
+        "options": [
+          "Reversing a string",
+          "Evaluating a postfix expression",
+          "Serving customers in arrival order",
+          "Undo operations"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Reversing, postfix evaluation and undo all need the most recent item first, which a stack provides. Arrival-order service needs a queue."
+      },
+      {
+        "id": "cmxslob5n002a11y8f2bp77x2",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Evaluate the postfix expression 3 4 + 2 *. The result is ______. Enter the answer.",
+        "expectedAnswer": "14",
+        "acceptedKeywords": [
+          "14"
+        ],
+        "explanation": "Push 3 and 4. \"+\" pops both and pushes 7. Push 2. \"*\" pops 7 and 2 and pushes 14."
+      },
+      {
+        "id": "cmxslob5n002b11y89ibi3l41",
+        "type": "MCQ_MULTI",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL TRUE statements about checking balanced brackets with a stack.",
+        "options": [
+          "Push each opening bracket onto the stack",
+          "On a closing bracket, pop and check that it matches",
+          "The brackets are balanced if the stack is empty at the end",
+          "A queue is the required structure for this task"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Opening brackets are pushed. Each closing bracket must match the most recent opening bracket, which is the top of the stack. A queue is not needed."
+      },
+      {
+        "id": "cmxslob5n002c11y8xvqmc240",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Enter the value printed in Answer 1.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\nfor (let i = 0; i < 3; i++) stack.push(s, \"abc\"[i]);\nlet r = \"\";\nwhile (stack.length(s) > 0) r = r + stack.pop(s);\nconsole.log(r);",
+        "language": "javascript",
+        "expectedAnswer": "cba",
+        "acceptedKeywords": [
+          "cba"
+        ],
+        "explanation": "Pushing a, b, c and popping everything reverses the order: c, b, a."
+      },
+      {
+        "id": "cmxslob5n002d11y8alxsiqq5",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using a stack, evaluate the postfix expression 5 1 2 + 4 * + 3 -. Enter the final value.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\nconst tokens = [\"5\", \"1\", \"2\", \"+\", \"4\", \"*\", \"+\", \"3\", \"-\"];\nfor (let i = 0; i < tokens.length; i++) {\n  const t = tokens[i];\n  if (t === \"+\" || t === \"*\" || t === \"-\") {\n    let b = stack.pop(s);\n    let a = stack.pop(s);\n    if (t === \"+\") stack.push(s, a + b);\n    else if (t === \"-\") stack.push(s, a - b);\n    else stack.push(s, a * b);\n  } else {\n    stack.push(s, Number(t));\n  }\n}\nconsole.log(stack.peek(s));",
+        "language": "javascript",
+        "expectedAnswer": "14",
+        "acceptedKeywords": [
+          "14"
+        ],
+        "explanation": "1 + 2 = 3; 3 × 4 = 12; 5 + 12 = 17; 17 − 3 = 14."
+      },
+      {
+        "id": "cmxslob5n002e11y87p9d1ef5",
+        "type": "FILL_BLANK",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Enter the value printed by the first console.log in Answer 1, the second in Answer 2, and the third in Answer 3.",
+        "blanks": [
+          "5",
+          "8",
+          "1"
+        ],
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\nqueue.enqueue(q, 5);\nqueue.enqueue(q, 8);\nconsole.log(queue.dequeue(q));\nconsole.log(queue.peek(q));\nqueue.enqueue(q, 2);\nqueue.dequeue(q);\nconsole.log(queue.length(q));",
+        "language": "javascript",
+        "explanation": "dequeue removes 5 first. The front is then 8. After enqueue 2 and dequeue 8, only 2 remains, so the length is 1."
+      },
+      {
+        "id": "cmxslob5n002f11y86tz98bi3",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Does the bracket string \"([)]\" pass the check? Enter true or false.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\nlet ok = true;\nfor (let i = 0; i < 4; i++) {\n  const ch = \"([)]\"[i];\n  if (ch === \"(\" || ch === \"[\") stack.push(s, ch);\n  else {\n    let top = stack.pop(s);\n    if (!((top === \"(\" && ch === \")\") || (top === \"[\" && ch === \"]\"))) ok = false;\n  }\n}\nconsole.log(ok);",
+        "language": "javascript",
+        "expectedAnswer": "false",
+        "acceptedKeywords": [
+          "false"
+        ],
+        "explanation": "\"(\" and \"[\" are pushed. The first \")\" pops \"[\", which does not match, so ok becomes false."
+      },
+      {
+        "id": "cmxslob5n002g11y8nwojkd3j",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Undo in a text editor is usually implemented with a ______. Enter the answer.",
+        "expectedAnswer": "stack",
+        "acceptedKeywords": [
+          "stack"
+        ],
+        "explanation": "The most recent action is undone first, which is last in, first out. A stack gives this order."
+      },
+      {
+        "id": "cmxslob5n002h11y88pa8rdun",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Print jobs are sent to a printer in arrival order. The structure used for this is a ______. Enter the answer.",
+        "expectedAnswer": "queue",
+        "acceptedKeywords": [
+          "queue"
+        ],
+        "explanation": "The first job submitted is the first printed (first in, first out), which is a queue."
+      },
+      {
+        "id": "cmxslob5n002i11y8cax2rnlc",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The array arr has n items and targets has k values. What is the total running time in Big-O? Use n and k.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}\n\nfunction binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}\n\nconst sorted = insertionSort(arr);\nfor (let j = 0; j < k; j++) {\n  binarySearch(sorted, targets[j]);\n}",
+        "language": "javascript",
+        "expectedAnswer": "O(n^2 + k log n)",
+        "acceptedKeywords": [
+          "O(n^2 + k log n)",
+          "n^2 + k log n",
+          "n^2+k log n"
+        ],
+        "explanation": "The sort takes O(n^2). Each binary search takes O(log n), so k searches take O(k log n). The total is O(n^2 + k log n)."
+      },
+      {
+        "id": "cmxslob5n002j11y8chsrsyh1",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a queue, items leave in which order? Enter the abbreviation.",
+        "expectedAnswer": "FIFO",
+        "acceptedKeywords": [
+          "FIFO",
+          "first in first out"
+        ],
+        "explanation": "A queue is first in, first out (FIFO)."
+      },
+      {
+        "id": "cmxslob5n002k11y8fab7fx04",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a stack, items leave in which order? Enter the abbreviation.",
+        "expectedAnswer": "LIFO",
+        "acceptedKeywords": [
+          "LIFO",
+          "last in first out"
+        ],
+        "explanation": "A stack is last in, first out (LIFO)."
+      },
+      {
+        "id": "cmxslob5n002l11y85j36ntbo",
+        "type": "FILL_BLANK",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the table. Enter the removal order of each structure.\n\nTable:\nStructure | Removal order\nQueue | [Blank 1]\nStack | [Blank 2]",
+        "blanks": [
+          "FIFO",
+          "LIFO"
+        ],
+        "explanation": "A queue removes the oldest item first (FIFO). A stack removes the newest item first (LIFO)."
+      },
+      {
+        "id": "cmxslob5n002m11y8k6cw8epn",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The function finds the smallest ship capacity that carries all weights within 3 days. Enter the value printed.",
+        "code": "function canShip(weights, days, cap) {\n  let used = 1;\n  let load = 0;\n  for (let i = 0; i < weights.length; i++) {\n    const w = weights[i];\n    if (load + w > cap) { used++; load = 0; }\n    load += w;\n  }\n  return used <= days;\n}\nfunction minCapacity(weights, days) {\n  let lo = Math.max(...weights);\n  let hi = weights.reduce((a, b) => a + b, 0);\n  while (lo < hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (canShip(weights, days, mid)) hi = mid;\n    else lo = mid + 1;\n  }\n  return lo;\n}\nconsole.log(minCapacity([3, 2, 4, 1, 5, 6], 3));",
+        "language": "javascript",
+        "expectedAnswer": "9",
+        "acceptedKeywords": [
+          "9"
+        ],
+        "explanation": "Capacity 9 packs [3, 2, 4], [1, 5] and [6] into 3 days. Capacity 8 needs 4 days, so the minimum capacity is 9."
+      },
+      {
+        "id": "cmxslob5n002n11y85mxs1opr",
+        "type": "MCQ_SINGLE",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the minCapacity code of the previous question, why is lo set to the largest weight?",
+        "options": [
+          "A ship must carry every package, so the capacity cannot be below the heaviest package",
+          "The capacity must be at least the average weight",
+          "The binary search always starts at zero",
+          "The capacity must be a multiple of the number of days"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Every package has to fit on a ship, so no capacity below the heaviest package can work. This makes the largest weight a safe lower bound."
+      },
+      {
+        "id": "cmxslob5n002o11y8cj9gr8b2",
+        "type": "FILL_BLANK",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code in the minCapacity question above. Complete the table for the first four iterations of the while loop, using weights [3, 2, 4, 1, 5, 6] and 3 days.\n\nTable:\nIteration | lo at start | hi at start | mid | Can ship with mid capacity?\n1 | [Blank 1] | [Blank 2] | [Blank 3] | [Blank 4]\n2 | [Blank 5] | [Blank 6] | [Blank 7] | [Blank 8]\n3 | [Blank 9] | [Blank 10] | [Blank 11] | [Blank 12]\n4 | [Blank 13] | [Blank 14] | [Blank 15] | [Blank 16]",
+        "blanks": [
+          "6",
+          "21",
+          "13",
+          "yes",
+          "6",
+          "13",
+          "9",
+          "yes",
+          "6",
+          "9"
+        ],
+        "explanation": "Capacity 13 works, so hi = 13. Capacity 9 works, so hi = 9. Capacity 7 fails, so lo = 8. Capacity 8 fails, so lo = 9. The loop stops with lo = hi = 9."
+      },
+      {
+        "id": "cmxslob5n002p11y8elngovqr",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Cakes are rectangles given as [width, height]. Enter the value printed.",
+        "code": "function piecesFor(cakes, size) {\n  let n = 0;\n  for (let i = 0; i < cakes.length; i++) {\n    const w = cakes[i][0], h = cakes[i][1];\n    n += Math.floor(w / size) * Math.floor(h / size);\n  }\n  return n;\n}\nfunction maxPieceSize(cakes, guests) {\n  let lo = 1;\n  let hi = 0;\n  for (let i = 0; i < cakes.length; i++) hi = Math.max(hi, cakes[i][0], cakes[i][1]);\n  while (lo < hi) {\n    let mid = Math.floor((lo + hi + 1) / 2);\n    if (piecesFor(cakes, mid) >= guests) lo = mid;\n    else hi = mid - 1;\n  }\n  return lo;\n}\nconsole.log(maxPieceSize([[8, 6], [5, 9]], 6));",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "Size 3 gives 4 + 3 = 7 pieces, which is at least 6. Size 4 gives 2 + 2 = 4 pieces, which is not enough. So the largest size is 3."
+      },
+      {
+        "id": "cmxslob5n002q11y8peoz60av",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Piles of bananas are [5, 9, 12, 7] and Koko has 6 hours. Enter the value printed.",
+        "code": "function canEat(piles, h, speed) {\n  let hours = 0;\n  for (let i = 0; i < piles.length; i++) hours += Math.ceil(piles[i] / speed);\n  return hours <= h;\n}\nfunction minSpeed(piles, h) {\n  let lo = 1;\n  let hi = Math.max(...piles);\n  while (lo < hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (canEat(piles, h, mid)) hi = mid;\n    else lo = mid + 1;\n  }\n  return lo;\n}\nconsole.log(minSpeed([5, 9, 12, 7], 6));",
+        "language": "javascript",
+        "expectedAnswer": "7",
+        "acceptedKeywords": [
+          "7"
+        ],
+        "explanation": "Speed 6 needs 1 + 2 + 2 + 2 = 7 hours, which is too many. Speed 7 needs 1 + 2 + 2 + 1 = 6 hours, which is allowed. So the minimum speed is 7."
+      },
+      {
+        "id": "cmxslob5n002r11y8ssdbf2az",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The array is split into at most 3 consecutive parts. Enter the value printed.",
+        "code": "function canSplit(arr, k, limit) {\n  let parts = 1;\n  let sum = 0;\n  for (let i = 0; i < arr.length; i++) {\n    const x = arr[i];\n    if (sum + x > limit) { parts++; sum = 0; }\n    sum += x;\n  }\n  return parts <= k;\n}\nfunction minLargestSum(arr, k) {\n  let lo = Math.max(...arr);\n  let hi = arr.reduce((a, b) => a + b, 0);\n  while (lo < hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (canSplit(arr, k, mid)) hi = mid;\n    else lo = mid + 1;\n  }\n  return lo;\n}\nconsole.log(minLargestSum([4, 8, 3, 9, 5, 2], 3));",
+        "language": "javascript",
+        "expectedAnswer": "12",
+        "acceptedKeywords": [
+          "12"
+        ],
+        "explanation": "The split [4, 8], [3, 9], [5, 2] has sums 12, 12 and 7. No split into 3 parts has a largest sum below 12, so the answer is 12."
+      },
+      {
+        "id": "cmxslob5n002s11y815e7nb3r",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The minCapacity search tries capacities between the largest weight and the total weight S. Each check scans all n weights. What is the total running time in Big-O? Use n and S.",
+        "expectedAnswer": "O(n log S)",
+        "acceptedKeywords": [
+          "O(n log S)",
+          "n log S"
+        ],
+        "explanation": "The binary search takes about log S steps, and each step scans n weights. The total is O(n log S)."
+      },
+      {
+        "id": "cmxslob5n002t11y8qlpt9xfv",
+        "type": "MCQ_MULTI",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL problems that can be solved with a binary search on the answer.",
+        "options": [
+          "Minimum ship capacity that delivers all parcels within D days",
+          "Largest square piece size that gives at least n pieces from a cake",
+          "Reversing a linked list",
+          "Smallest eating speed that finishes all piles within H hours"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Each of the first, second and fourth problems has a range of possible answers and a check that gets easier as the answer grows or shrinks. Reversing a linked list is a direct pointer task, not a search."
+      },
+      {
+        "id": "cmxslob5n002u11y8vzxe8exv",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The string is \"{[(])}\". Enter the value printed.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\nlet ok = true;\nconst pairs = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\nfor (let i = 0; i < 6; i++) {\n  const ch = \"{[(])}\"[i];\n  if (\"{[(\".includes(ch)) stack.push(s, ch);\n  else {\n    const top = stack.pop(s);\n    if (top !== pairs[ch]) ok = false;\n  }\n}\nconsole.log(ok && stack.length(s) === 0);",
+        "language": "javascript",
+        "expectedAnswer": "false",
+        "acceptedKeywords": [
+          "false"
+        ],
+        "explanation": "\"(\" is popped by \"]\", which does not match, so ok becomes false. The printed value is false."
+      },
+      {
+        "id": "cmxslob5n002v11y8qxsz8ywu",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The tokens form a postfix expression. Enter the value printed.",
+        "code": "// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet s = stack.create();\nconst tokens = [\"9\", \"4\", \"2\", \"+\", \"*\", \"3\", \"-\"];\nfor (let i = 0; i < tokens.length; i++) {\n  const t = tokens[i];\n  if (t === \"+\" || t === \"*\" || t === \"-\") {\n    let b = stack.pop(s);\n    let a = stack.pop(s);\n    if (t === \"+\") stack.push(s, a + b);\n    else if (t === \"-\") stack.push(s, a - b);\n    else stack.push(s, a * b);\n  } else {\n    stack.push(s, Number(t));\n  }\n}\nconsole.log(stack.peek(s));",
+        "language": "javascript",
+        "expectedAnswer": "51",
+        "acceptedKeywords": [
+          "51"
+        ],
+        "explanation": "The expression is 9 * (4 + 2) - 3. 4 + 2 = 6, 9 * 6 = 54, and 54 - 3 = 51."
+      },
+      {
+        "id": "cmxslob5n002w11y8ppeyudph",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Each job gets a time slice of 2 units. A job that still needs time goes to the back of the queue. Enter the order in which the jobs finish, separated by commas.",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\nconst jobs = [[\"A\", 3], [\"B\", 1], [\"C\", 2]];\nfor (let i = 0; i < jobs.length; i++) queue.enqueue(q, jobs[i]);\nlet order = [];\nwhile (queue.length(q) > 0) {\n  let [name, t] = queue.dequeue(q);\n  t = t - 2;\n  if (t > 0) queue.enqueue(q, [name, t]);\n  else order.push(name);\n}\nconsole.log(order.join(\",\"));",
+        "language": "javascript",
+        "expectedAnswer": "B,C,A",
+        "acceptedKeywords": [
+          "B,C,A"
+        ],
+        "explanation": "B needs 1 unit and finishes in the first slice. C finishes in the second slice. A needs 3 units, so it runs a slice, returns to the queue, and finishes last."
+      },
+      {
+        "id": "cmxslob5n002x11y8ivwszr3a",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Five players sit in a circle. Each round, the front player passes twice (moves to the back), then the next front player is removed. Enter the name of the last player remaining.",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\nlet q = queue.create();\nfor (let i = 0; i < 5; i++) queue.enqueue(q, [\"A\", \"B\", \"C\", \"D\", \"E\"][i]);\nwhile (queue.length(q) > 1) {\n  queue.enqueue(q, queue.dequeue(q));\n  queue.enqueue(q, queue.dequeue(q));\n  queue.dequeue(q);\n}\nconsole.log(queue.peek(q));",
+        "language": "javascript",
+        "expectedAnswer": "D",
+        "acceptedKeywords": [
+          "D"
+        ],
+        "explanation": "Round 1 removes C, round 2 removes A, round 3 removes E, and round 4 removes B. D is the last player remaining."
+      },
+      {
+        "id": "cmxslob5n002y11y8zk2ekmuz",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The function reverse changes the direction of the links. Enter the value printed.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction reverse(head) {\n  let prev = undefined;\n  let cur = head;\n  while (cur !== undefined) {\n    const next = getNext(cur);\n    setNext(cur, prev);\n    prev = cur;\n    cur = next;\n  }\n  return prev;\n}\nlet head = node(1, node(2, node(3)));\nlet newHead = reverse(head);\nconsole.log(getValue(newHead));",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "After reversing 1 -> 2 -> 3, the list is 3 -> 2 -> 1. The new head is the node with value 3."
+      },
+      {
+        "id": "cmxslob5n002z11y8rq5qqd3u",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The fast pointer moves two nodes for each move of the slow pointer. Enter the value printed.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nlet head = node(1, node(2, node(3, node(4, node(5, node(6))))));\nlet slow = head;\nlet fast = head;\nwhile (getNext(fast) !== undefined && getNext(getNext(fast)) !== undefined) {\n  slow = getNext(slow);\n  fast = getNext(getNext(fast));\n}\nconsole.log(getValue(slow));",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "The fast pointer moves 1, 3, 5. At that point the next two nodes do not both exist, so the loop stops. The slow pointer is at the node with value 3."
+      },
+      {
+        "id": "cmxslob5n003011y8988sjcnz",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. Each time an item moves one place to the right in the inner while loop, count one shift. Enter the value printed.",
+        "code": "const arr = [5, 1, 4, 2];\nlet shifts = 0;\nfor (let i = 1; i < arr.length; i++) {\n  let key = arr[i];\n  let j = i - 1;\n  while (j >= 0 && arr[j] > key) {\n    arr[j + 1] = arr[j];\n    j--;\n    shifts++;\n  }\n  arr[j + 1] = key;\n}\nconsole.log(shifts);",
+        "language": "javascript",
+        "expectedAnswer": "4",
+        "acceptedKeywords": [
+          "4"
+        ],
+        "explanation": "Inserting 1 shifts 5 once. Inserting 4 shifts 5 once. Inserting 2 shifts 5 and 4, which is two more. The total is 1 + 1 + 2 = 4."
+      },
+      {
+        "id": "cmxslob5n003111y83mfxfuuz",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. The function insertionSort sorts the values, and binarySearch then finds a value in the sorted array. Enter the value printed.",
+        "code": "// Linked-node operations (taught in class)\nnode(value, next)    // create a node; next is optional\ngetValue(node)       // value stored in the node\ngetNext(node)        // next node; undefined after the last node\nsetValue(node, v)    // change the value stored in the node\nsetNext(node, n)     // change the next node\ntoArray(node)        // convert the linked list starting at node into an array\n\nfunction insertionSort(arr) {\n  const dummyNode = node(null);\n  for (let i = 0; i < arr.length; i++) {\n    const num = arr[i];\n    let prevNode = dummyNode;\n    let currentNode = getNext(prevNode);\n    while (currentNode !== undefined && getValue(currentNode) < num) {\n      prevNode = currentNode;\n      currentNode = getNext(prevNode);\n    }\n    const newNode = node(num, getNext(prevNode));\n    setNext(prevNode, newNode);\n  }\n  return toArray(getNext(dummyNode));\n}\nfunction binarySearch(arr, target) {\n  let lo = 0;\n  let hi = arr.length - 1;\n  while (lo <= hi) {\n    let mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    else if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}\n\nconst sorted = insertionSort([9, 4, 7, 1, 6]);\nconsole.log(binarySearch(sorted, 7));",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "insertionSort returns [1, 4, 6, 7, 9]. The value 7 is at index 3."
+      },
+      {
+        "id": "cmxslob5n003211y8wo7ybo5x",
+        "type": "MCQ_SINGLE",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A binary search on the answer needs the check to be monotonic. What does this mean?",
+        "options": [
+          "If a value passes the check, every larger value also passes it",
+          "Every value passes the check, or none of them do",
+          "The check always returns the same result",
+          "The values being checked must be sorted in ascending order"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Monotonic means the pass and fail results change direction only once. Then the search can discard half of the range at each step."
+      },
+      {
+        "id": "cmxslob5n003311y8lj1bm0y8",
+        "type": "CODE_REVIEW",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Study the code below. A queue is emptied into a stack, and then the stack is emptied into a string. Enter the value printed.",
+        "code": "// Queue operations (taught in class)\nqueue.create()        // create an empty queue\nqueue.enqueue(q, x)   // add x at the back\nqueue.dequeue(q)      // remove and return the front item (undefined if empty)\nqueue.peek(q)         // return the front item without removing it (undefined if empty)\nqueue.length(q)       // number of items in the queue\n\n// Stack operations (taught in class)\nstack.create()        // create an empty stack\nstack.push(s, x)      // add x on the top\nstack.pop(s)          // remove and return the top item (undefined if empty)\nstack.peek(s)         // return the top item without removing it (undefined if empty)\nstack.length(s)       // number of items in the stack\n\nlet q = queue.create();\nlet s = stack.create();\nqueue.enqueue(q, 1);\nqueue.enqueue(q, 2);\nqueue.enqueue(q, 3);\nwhile (queue.length(q) > 0) stack.push(s, queue.dequeue(q));\nlet out = '';\nwhile (stack.length(s) > 0) out += stack.pop(s);\nconsole.log(out);",
+        "language": "javascript",
+        "expectedAnswer": "321",
+        "acceptedKeywords": [
+          "321"
+        ],
+        "explanation": "The dequeues remove 1, 2, 3 in that order, and the pushes stack them as 1, 2, 3 with 3 on top. Popping gives 3, 2, 1, so the output is 321."
+      },
+      {
+        "id": "cmxslob5n003411y8hiu71xpe",
+        "type": "SHORT_ANSWER",
+        "topic": "Applications and Combined Problems",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Sorting n items with insertion sort and then doing one binary search for a value takes how much time, in Big-O? Enter the answer.",
+        "expectedAnswer": "O(n^2)",
+        "acceptedKeywords": [
+          "O(n^2)",
+          "n^2"
+        ],
+        "explanation": "Insertion sort takes O(n^2) in the worst case and dominates the cost. The single binary search takes O(log n), which is smaller, so the total is O(n^2)."
+      },
+      {
+        "id": "cmxslob5n003511y8huamoxg2",
+        "type": "MCQ_SINGLE",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which operation on a standard array takes O(1) time in the worst case?",
+        "options": [
+          "Searching for a given value",
+          "Accessing an element by its index",
+          "Inserting at the front",
+          "Deleting the middle element"
+        ],
+        "correctAnswer": 1,
+        "explanation": "An element's address is computed directly from its index (base + index × size), so access by index is constant time."
+      },
+      {
+        "id": "cmxslob5n003611y8dkzbxsz6",
+        "type": "MCQ_MULTI",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL true statements about arrays.",
+        "options": [
+          "Typical array implementations store elements in contiguous memory",
+          "Accessing an element by index is O(1)",
+          "Inserting in the middle requires shifting elements, which is O(n)",
+          "Random access in a linked list is O(1)"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Linked lists do not support O(1) random access; they must be traversed node by node."
+      },
+      {
+        "id": "cmxslob5n003711y8cuqkqfy6",
+        "type": "FILL_BLANK",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Accessing an element of an array by its index takes ___ time.",
+        "blanks": [
+          "O(1)"
+        ],
+        "explanation": "Index-based access is constant time, written O(1)."
+      },
+      {
+        "id": "cmxslob5n003811y8noho6wj6",
+        "type": "MCQ_SINGLE",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the worst-case time complexity of finding the largest value in an unsorted array of n elements?",
+        "options": [
+          "O(1)",
+          "O(n)",
+          "O(log n)",
+          "O(n²)"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Every element must be checked at least once, so the work grows linearly with n."
+      },
+      {
+        "id": "cmxslob5n003911y84u2hj7y7",
+        "type": "FILL_BLANK",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In JavaScript, the index of the first element of an array is ___.",
+        "blanks": [
+          "0"
+        ],
+        "explanation": "JavaScript arrays are zero-indexed, so the first element is at index 0."
+      },
+      {
+        "id": "cmxslob5n003a11y8e20ivn2f",
+        "type": "MCQ_SINGLE",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of inserting a new node at the head of a singly linked list (when you hold a reference to the head)?",
+        "options": [
+          "O(n)",
+          "O(log n)",
+          "O(1)",
+          "O(n²)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Only the new node's next pointer and the head pointer change, regardless of list length."
+      },
+      {
+        "id": "cmxslob5n003b11y8q1zbsv2i",
+        "type": "MCQ_SINGLE",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Why can a singly linked list not support an O(log n) binary search directly?",
+        "options": [
+          "It stores duplicate values",
+          "Its nodes cannot be accessed by index in constant time, so jumping to the middle is not possible",
+          "It is always unsorted",
+          "Its size is fixed"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Reaching the middle node requires traversing from the head, which costs O(n)."
+      },
+      {
+        "id": "cmxslob5n003c11y87zo7sgbk",
+        "type": "MCQ_MULTI",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL true statements about a singly linked list.",
+        "options": [
+          "Each node stores a value and a reference to the next node",
+          "Nodes are guaranteed to be stored in contiguous memory",
+          "Deleting a node when you already hold a reference to its predecessor is O(1)",
+          "Access by index is O(1)"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Nodes can be scattered in memory, and index access requires traversal (O(n))."
+      },
+      {
+        "id": "cmxslob5n003d11y8p8btzoak",
+        "type": "FILL_BLANK",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A linked list node stores its data and a ___ to the next node.",
+        "blanks": [
+          "reference"
+        ],
+        "explanation": "Each node holds a reference (pointer/link) to the next node in the list."
+      },
+      {
+        "id": "cmxslob5n003e11y8oleexvdd",
+        "type": "MCQ_SINGLE",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A singly linked list has only a head pointer. What is the time complexity of finding its last node?",
+        "options": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n²)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Without a tail pointer you must traverse from the head through every node until the next reference is null."
+      },
+      {
+        "id": "cmxslob5n003f11y8xvyxca0y",
+        "type": "MCQ_MULTI",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Assume a singly linked list with only a head pointer. Select ALL operations that take O(1) time.",
+        "options": [
+          "Inserting a new node at the head",
+          "Deleting the head node",
+          "Inserting a new node after the last node (no tail pointer)",
+          "Accessing the node at index 5"
+        ],
+        "correctAnswers": [
+          0,
+          1
+        ],
+        "explanation": "Head insertion and head deletion only update the head pointer. Reaching the tail or index 5 requires traversal."
+      },
+      {
+        "id": "cmxslob5n003g11y841vqnog9",
+        "type": "MCQ_SINGLE",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which precondition must the input satisfy for binary search to work?",
+        "options": [
+          "The input must be a linked list",
+          "The input must be sorted",
+          "The input must contain only numbers",
+          "The input must have no duplicates"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Binary search relies on the ordering to decide which half can be discarded."
+      },
+      {
+        "id": "cmxslob5n003h11y8lorcj5ps",
+        "type": "MCQ_SINGLE",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the worst-case time complexity of binary search on a sorted array of n elements?",
+        "options": [
+          "O(n)",
+          "O(log n)",
+          "O(1)",
+          "O(n log n)"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Each comparison halves the remaining search range, so about log₂ n comparisons are needed."
+      },
+      {
+        "id": "cmxslob5n003i11y8u54t32gd",
+        "type": "MCQ_MULTI",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL correct statements about binary search.",
+        "options": [
+          "Each comparison eliminates about half of the remaining candidates",
+          "It works correctly on unsorted arrays",
+          "Its worst-case running time is O(log n)",
+          "It is efficient on a linked list because the middle can be found in O(1)"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Binary search needs sorted data and random access; a linked list does not provide O(1) access to the middle."
+      },
+      {
+        "id": "cmxslob5n003j11y88uhy5r8x",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Binary search on n sorted elements takes ___ comparisons in the worst case.",
+        "blanks": [
+          "O(log n)"
+        ],
+        "explanation": "The search space is halved each step, giving O(log n)."
+      },
+      {
+        "id": "cmxslob5n003k11y8a336u6hc",
+        "type": "MCQ_SINGLE",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A sorted array has 1,000,000 elements. Roughly how many comparisons does binary search need in the worst case?",
+        "options": [
+          "10",
+          "20",
+          "1,000",
+          "500,000"
+        ],
+        "correctAnswer": 1,
+        "explanation": "log₂(1,000,000) ≈ 20, so about 20 comparisons are needed."
+      },
+      {
+        "id": "cmxslob5n003l11y89vg04cgi",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Each binary search comparison halves the remaining range, so the worst-case number of comparisons is about log base ___ of n.",
+        "blanks": [
+          "2"
+        ],
+        "explanation": "Halving repeatedly is a base-2 logarithm, so the base is 2."
+      },
+      {
+        "id": "cmxslob5n003m11y8qlnlovuk",
+        "type": "MCQ_SINGLE",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the best-case time complexity of insertion sort?",
+        "options": [
+          "O(n²)",
+          "O(n log n)",
+          "O(n)",
+          "O(log n)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "On already-sorted input, each element needs only one comparison, so the work is linear."
+      },
+      {
+        "id": "cmxslob5n003n11y84hfe0yz8",
+        "type": "FILL_BLANK",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Insertion sort's best case is O(___) and its worst case is O(___).",
+        "blanks": [
+          "n",
+          "n^2"
+        ],
+        "explanation": "Best case (sorted input) is O(n); worst case (reverse-sorted input) is O(n²)."
+      },
+      {
+        "id": "cmxslob5n003o11y818bfyrzc",
+        "type": "CODE_REVIEW",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the insertion sort code below. What does the while loop do?",
+        "code": "function insertionSort(arr) {\n  for (let i = 1; i < arr.length; i++) {\n    let key = arr[i];\n    let j = i - 1;\n    while (j >= 0 && arr[j] > key) {\n      arr[j + 1] = arr[j];\n      j--;\n    }\n    arr[j + 1] = key;\n  }\n  return arr;\n}",
+        "language": "javascript",
+        "options": [
+          "Sorts the whole array recursively",
+          "Shifts elements larger than key one position right to make room for key",
+          "Swaps the first and last elements",
+          "Searches for key using binary search"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The while loop shifts larger sorted elements right until the correct slot for key is found."
+      },
+      {
+        "id": "cmxslob5n003p11y86sktzh23",
+        "type": "MCQ_MULTI",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Refer to the insertion sort code below. Select ALL true statements.",
+        "options": [
+          "The outer for loop runs n − 1 times for an array of length n",
+          "If arr is already sorted, the while loop body never runs",
+          "It always runs in O(n log n) time",
+          "It sorts arr in place and also returns it"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "code": "function insertionSort(arr) {\n  for (let i = 1; i < arr.length; i++) {\n    let key = arr[i];\n    let j = i - 1;\n    while (j >= 0 && arr[j] > key) {\n      arr[j + 1] = arr[j];\n      j--;\n    }\n    arr[j + 1] = key;\n  }\n  return arr;\n}",
+        "language": "javascript",
+        "explanation": "The outer loop runs n − 1 times. On sorted input arr[j] > key is false straight away. The worst case is O(n²), not O(n log n). The array is modified in place and returned."
+      },
+      {
+        "id": "cmxslob5o003q11y8t8u0o5yp",
+        "type": "MCQ_SINGLE",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Time complexity of an algorithm primarily describes:",
+        "options": [
+          "The exact number of seconds it takes on one specific computer",
+          "How the running time grows as the input size grows",
+          "The number of bytes of memory it uses",
+          "The number of lines of code it has"
+        ],
+        "correctAnswer": 1,
+        "explanation": "It is a machine-independent measure of how work scales with input size n."
+      },
+      {
+        "id": "cmxslob5o003r11y8x1jer3e2",
+        "type": "MCQ_MULTI",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL statements that are true about time complexity analysis.",
+        "options": [
+          "It counts basic operations as a function of the input size n",
+          "Two algorithms with the same time complexity always run equally fast in practice",
+          "Worst-case analysis gives an upper bound on the running time for any input of size n",
+          "It depends on the programming language or hardware used"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Algorithms with the same complexity can still differ by constant factors. Time complexity abstracts away the language and hardware."
+      },
+      {
+        "id": "cmxslob5o003s11y82s3828by",
+        "type": "FILL_BLANK",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "An algorithm whose running time does not change as the input size grows has ___ time complexity.",
+        "blanks": [
+          "constant"
+        ],
+        "explanation": "Constant time is written O(1) and means the work does not depend on n."
+      },
+      {
+        "id": "cmxslob5o003t11y8ypqwm2gg",
+        "type": "MCQ_SINGLE",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Big O notation describes:",
+        "options": [
+          "The exact running time in milliseconds",
+          "A lower bound only",
+          "An upper bound on the growth rate of running time",
+          "The average running time only"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Big O gives an upper bound on how the running time grows with input size."
+      },
+      {
+        "id": "cmxslob5o003u11y8whln3j2s",
+        "type": "MCQ_MULTI",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL expressions that are O(n).",
+        "options": [
+          "5n + 10",
+          "n / 2",
+          "2n + log n",
+          "n² + n",
+          "n log n"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Constants and lower-order terms are dropped: 5n + 10 → n, n/2 → n, 2n + log n → n. n² + n → n² and n log n are not O(n)."
+      },
+      {
+        "id": "cmxslob5o003v11y8vot7ddom",
+        "type": "MCQ_SINGLE",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which list orders the growth rates from slowest to fastest?",
+        "options": [
+          "O(n²), O(n), O(log n), O(1)",
+          "O(log n), O(1), O(n), O(n²)",
+          "O(1), O(log n), O(n), O(n²)",
+          "O(n), O(1), O(log n), O(n²)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Constant time < logarithmic < linear < quadratic."
+      },
+      {
+        "id": "cmxslob5o003w11y89erp4siv",
+        "type": "MCQ_MULTI",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL expressions that are O(n²).",
+        "options": [
+          "3n² + 2n",
+          "n(n + 1) / 2",
+          "n log n",
+          "100n² + 1000"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "n(n + 1) / 2 = n²/2 + n/2, which is O(n²). n log n grows more slowly than n²."
+      },
+      {
+        "id": "cmxslob5o003x11y8e3fdzzfj",
+        "type": "CODE_REVIEW",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the JavaScript code below. Which expression T(n) gives the number of times count++ runs?",
+        "code": "let count = 0;\nfor (let i = 1; i <= n; i++) {\n  for (let j = 1; j <= i; j++) {\n    count++;\n  }\n}",
+        "language": "javascript",
+        "options": [
+          "n",
+          "n(n + 1) / 2",
+          "2n",
+          "log n"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The inner loop runs 1 + 2 + … + n = n(n+1)/2 times in total."
+      },
+      {
+        "id": "cmxslob5o003y11y83pkvcapk",
+        "type": "CODE_REVIEW",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The JavaScript loop below runs n times with a constant amount of work c per iteration. Its running time is T(n) = ___.",
+        "code": "for (let i = 0; i < n; i++) {\n  total += c;\n}",
+        "language": "javascript",
+        "expectedAnswer": "c*n",
+        "acceptedKeywords": [
+          "c*n",
+          "cn",
+          "n"
+        ],
+        "explanation": "Constant work per iteration over n iterations gives c × n, which is O(n)."
+      },
+      {
+        "id": "cmxslob5o003z11y8rvbxl89b",
+        "type": "CODE_REVIEW",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the JavaScript code below. What is the running time T(n)?",
+        "code": "let sum = 0;\nfor (let i = 0; i < n; i++) {\n  for (let j = 0; j < n; j++) {\n    sum += i * j;\n  }\n}",
+        "language": "javascript",
+        "options": [
+          "n",
+          "2n",
+          "n²",
+          "log n"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The inner loop runs n times for each of the n outer iterations, giving n × n = n² operations."
+      },
+      {
+        "id": "cmxslob5o004011y8iaz9k8e6",
+        "type": "CODE_REVIEW",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the JavaScript loop below, which doubles i each time. The loop body runs T(n) = ___ times.",
+        "code": "let count = 0;\nfor (let i = 1; i < n; i *= 2) {\n  count++;\n}",
+        "language": "javascript",
+        "expectedAnswer": "log2 n",
+        "acceptedKeywords": [
+          "log2 n"
+        ],
+        "explanation": "i takes the values 1, 2, 4, 8, ... so the loop runs about log₂ n times."
+      },
+      {
+        "id": "cmxslob5o004111y8ec49fd94",
+        "type": "MCQ_SINGLE",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify T(n) = 3n² + 5n + 100 to Big O notation.",
+        "options": [
+          "O(3n²)",
+          "O(n³)",
+          "O(n²)",
+          "O(5n + 100)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Drop the lower-order terms (5n, 100) and the constant coefficient (3), leaving O(n²)."
+      },
+      {
+        "id": "cmxslob5o004211y8w2ijyuvf",
+        "type": "FILL_BLANK",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "When simplifying Big O, we drop lower-order terms and constant ___.",
+        "blanks": [
+          "coefficients"
+        ],
+        "explanation": "Constant coefficients (and lower-order terms) are removed, since they do not affect growth rate for large n."
+      },
+      {
+        "id": "cmxslob5o004311y8ilyioefg",
+        "type": "MCQ_SINGLE",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify T(n) = 5 log n + 3 to Big O notation.",
+        "options": [
+          "O(5 log n)",
+          "O(log n)",
+          "O(n)",
+          "O(3)"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Drop the constant factor 5 and the constant 3, leaving O(log n)."
+      },
+      {
+        "id": "cmxslob5o004411y85ia1tzt1",
+        "type": "MCQ_SINGLE",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following is a reference type in JavaScript?",
+        "options": [
+          "string",
+          "number",
+          "boolean",
+          "array"
+        ],
+        "correctAnswer": 3,
+        "explanation": "Arrays (like objects and functions) are reference types; string, number and boolean are primitives."
+      },
+      {
+        "id": "cmxslob5o004511y8zoil0mb8",
+        "type": "MCQ_SINGLE",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement about copying values in JavaScript is correct?",
+        "options": [
+          "Assigning one object variable to another creates an independent copy of the object",
+          "Assigning a primitive variable to another copies the value, so changing one does not affect the other",
+          "Primitives are stored by reference",
+          "Arrays are primitive types"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Primitives are copied by value. Object assignment copies only the reference, so both variables point to the same object."
+      },
+      {
+        "id": "cmxslob5o004611y8xt727wme",
+        "type": "MCQ_MULTI",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL primitive types in JavaScript.",
+        "options": [
+          "string",
+          "number",
+          "object",
+          "null",
+          "symbol"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "The primitives are string, number, bigint, boolean, undefined, symbol and null."
+      },
+      {
+        "id": "cmxslob5o004711y8a5ghj28g",
+        "type": "FILL_BLANK",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In JavaScript, objects and arrays are ___ types, so a variable stores a reference to the value.",
+        "blanks": [
+          "reference"
+        ],
+        "explanation": "Objects, arrays and functions are reference types; variables hold a reference (memory address) to them."
+      },
+      {
+        "id": "cmxslob5o004811y8zwmyjrpb",
+        "type": "CODE_REVIEW",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is printed when the code below runs?",
+        "code": "const arr = [10, 20, 30];\nconsole.log(arr[arr.length]);",
+        "language": "javascript",
+        "options": [
+          "10",
+          "30",
+          "undefined",
+          "0"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Valid indices are 0 to 2. arr[3] does not exist, so JavaScript returns undefined."
+      },
+      {
+        "id": "cmxslob5o004911y86jonwak6",
+        "type": "MCQ_MULTI",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL true statements about JavaScript arrays.",
+        "options": [
+          "Arrays are reference types",
+          "push() adds an element to the end of an array in amortised O(1) time",
+          "Arrays can only hold numbers",
+          "The length property gives the number of elements in the array"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "JavaScript arrays can hold values of mixed types, so the \"numbers only\" statement is false."
+      },
+      {
+        "id": "cmxslob5o004a11y8lkoaagfx",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which value does a.next.value give after the code below runs?",
+        "code": "function Node(value) {\n  this.value = value;\n  this.next = null;\n}\nconst a = new Node(1);\na.next = new Node(2);\nconsole.log(a.next.value);",
+        "language": "javascript",
+        "options": [
+          "1",
+          "2",
+          "null",
+          "undefined"
+        ],
+        "correctAnswer": 1,
+        "explanation": "a.next is the second node, and its value is 2."
+      },
+      {
+        "id": "cmxslob5o004b11y8utwl1wev",
+        "type": "FILL_BLANK",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "To delete a node from a singly linked list, set the ___ of its predecessor so that it skips the node.",
+        "blanks": [
+          "next"
+        ],
+        "explanation": "The predecessor's next reference is changed to point to the node after the deleted one."
+      },
+      {
+        "id": "cmxslob5o004c11y89pxobi5h",
+        "type": "CODE_REVIEW",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What does the function below return for binarySearch([2, 4, 6, 8, 10], 8)?",
+        "code": "function binarySearch(arr, target) {\n  let lo = 0, hi = arr.length - 1;\n  while (lo <= hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (arr[mid] === target) return mid;\n    if (arr[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "options": [
+          "3",
+          "4",
+          "-1",
+          "2"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The first midpoint is index 2 (value 6), so the search moves right. The next midpoint is index 3, which holds 8, so 3 is returned."
+      },
+      {
+        "id": "cmxslob5o004d11y8wrhynub9",
+        "type": "MCQ_MULTI",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL true statements about binary search.",
+        "options": [
+          "It can return the index of the target if it is present",
+          "It takes O(n) time in the worst case",
+          "The array must be sorted before searching",
+          "It can be written iteratively with a while loop"
+        ],
+        "correctAnswers": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "Binary search runs in O(log n) time in the worst case, not O(n)."
+      },
+      {
+        "id": "cmxslob5o004e11y8gbjrs3kw",
+        "type": "FILL_BLANK",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Insertion sort takes O(n) time on already-sorted input. This is its ___ case.",
+        "blanks": [
+          "best"
+        ],
+        "explanation": "On sorted input each element needs only one comparison, so the best case is O(n)."
+      },
+      {
+        "id": "cmxslob5o004f11y8dcahxll5",
+        "type": "MCQ_SINGLE",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify T(n) = n log n + n² to Big O notation.",
+        "options": [
+          "O(n log n)",
+          "O(n²)",
+          "O(n² log n)",
+          "O(n + n²)"
+        ],
+        "correctAnswer": 1,
+        "explanation": "n² grows faster than n log n, so the n² term dominates and the result is O(n²)."
+      },
+      {
+        "id": "cmxslob5o004g11y84s0kw5um",
+        "type": "CODE_REVIEW",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "After the code below runs, what does console.log(a) print for primitives?",
+        "code": "let a = 5;\nlet b = a;\nb = 10;\nconsole.log(a);",
+        "language": "javascript",
+        "options": [
+          "10",
+          "5",
+          "undefined",
+          "Error"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Numbers are primitives. Assigning b = a copies the value, so changing b does not change a."
+      },
+      {
+        "id": "cmxslob5o004h11y84h6kpwnj",
+        "type": "CODE_REVIEW",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "After the code below runs, x.n equals ___.",
+        "code": "const x = { n: 1 };\nconst y = x;\ny.n = 2;",
+        "language": "javascript",
+        "expectedAnswer": "2",
+        "acceptedKeywords": [
+          "2"
+        ],
+        "explanation": "x and y refer to the same object, so changing y.n also changes x.n."
+      },
+      {
+        "id": "cmxslob5o004i11y8ko2illy3",
+        "type": "MCQ_SINGLE",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement about JavaScript arrays is correct?",
+        "options": [
+          "Array indices start at 1",
+          "Arrays have a fixed length that cannot grow",
+          "Elements can be of mixed types, for example [1, \"a\", true]",
+          "Accessing arr[i] takes O(n) time"
+        ],
+        "correctAnswer": 2,
+        "explanation": "JavaScript arrays are zero-based, grow dynamically, can hold mixed types, and give O(1) access by index."
+      },
+      {
+        "id": "cmxslob5o004j11y8ukbtacra",
+        "type": "FILL_BLANK",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For const arr = [5, 6, 7, 8]; the value of arr.length is ___.",
+        "blanks": [
+          "4"
+        ],
+        "explanation": "The array has four elements, so length is 4 even though the last index is 3."
+      },
+      {
+        "id": "cmxslob5o004k11y8w6sjlx9v",
+        "type": "MCQ_MULTI",
+        "topic": "Arrays",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which operations on an array of n elements take O(n) time in the worst case? Select ALL that apply.",
+        "options": [
+          "Reading arr[0]",
+          "Inserting at index 0 (shifting the other elements)",
+          "Linear search for a value",
+          "Reading arr.length"
+        ],
+        "correctAnswers": [
+          1,
+          2
+        ],
+        "explanation": "Inserting at the front shifts every element, and a linear search may check all n elements. Reading one element or the length is O(1)."
+      },
+      {
+        "id": "cmxslob5o004l11y8z8n54g05",
+        "type": "MCQ_SINGLE",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of deleting the head node of a singly linked list?",
+        "options": [
+          "O(n)",
+          "O(log n)",
+          "O(1)",
+          "O(n²)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Deleting the head only requires updating the head reference to head.next, which is constant time."
+      },
+      {
+        "id": "cmxslob5o004m11y83dhekzqs",
+        "type": "FILL_BLANK",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a singly linked list, the next property of the last node is ___.",
+        "blanks": [
+          "null"
+        ],
+        "explanation": "The last node has no successor, so its next reference is null."
+      },
+      {
+        "id": "cmxslob5o004n11y8rss11zuy",
+        "type": "MCQ_MULTI",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which are advantages of a linked list over an array? Select ALL that apply.",
+        "options": [
+          "Constant-time insertion at the head",
+          "Constant-time random access by index",
+          "Inserting in the middle needs no shifting of elements once the position is known",
+          "Better cache locality than arrays"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Linked lists insert at the head in O(1) and avoid shifting. They do not support O(1) index access and have poorer cache locality than arrays."
+      },
+      {
+        "id": "cmxslob5o004o11y87s6cdbqr",
+        "type": "CODE_REVIEW",
+        "topic": "Linked Lists",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is printed by the code below?",
+        "code": "function count(node) {\n  if (node === null) return 0;\n  return 1 + count(node.next);\n}\nconst head = { value: 1, next: { value: 2, next: { value: 3, next: null } } };\nconsole.log(count(head));",
+        "language": "javascript",
+        "options": [
+          "2",
+          "3",
+          "1",
+          "0"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The recursion visits each of the three nodes once and adds 1 for each, so it prints 3."
+      },
+      {
+        "id": "cmxslob5o004p11y8xc3z5hq4",
+        "type": "FILL_BLANK",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Binary search on a sorted array has a worst-case running time of O(___).",
+        "blanks": [
+          "log n"
+        ],
+        "explanation": "Each step halves the search range, so about log₂ n steps are needed."
+      },
+      {
+        "id": "cmxslob5o004q11y84bc7s3wb",
+        "type": "MCQ_MULTI",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about binary search are correct? Select ALL that apply.",
+        "options": [
+          "It works correctly on unsorted arrays",
+          "It checks the middle element at each step",
+          "It can be written either recursively or iteratively",
+          "It runs in O(n) time in the worst case"
+        ],
+        "correctAnswers": [
+          1,
+          2
+        ],
+        "explanation": "Binary search needs sorted input, and its worst case is O(log n), not O(n). The middle-element check and both implementation styles are correct."
+      },
+      {
+        "id": "cmxslob5o004r11y8dno6hpof",
+        "type": "MCQ_SINGLE",
+        "topic": "Binary Search",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Searching the sorted array [1, 3, 5, 7, 9, 11] for 9, how many elements does binary search examine?",
+        "options": [
+          "2",
+          "1",
+          "3",
+          "6"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The first middle element is 5 (index 2), which is less than 9. The next middle is 9 (index 4), which is the target, so two elements are examined."
+      },
+      {
+        "id": "cmxslob5o004s11y8uigk7ezh",
+        "type": "MCQ_SINGLE",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "After inserting the second element (2) into the sorted part of [5, 2, 4, 6, 1, 3], what does the array look like?",
+        "options": [
+          "[2, 5, 4, 6, 1, 3]",
+          "[2, 4, 5, 6, 1, 3]",
+          "[5, 2, 4, 6, 1, 3]",
+          "[1, 2, 3, 4, 5, 6]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The key 2 shifts 5 one position right and is placed at the front, giving [2, 5, 4, 6, 1, 3]."
+      },
+      {
+        "id": "cmxslob5o004t11y85hz00ti1",
+        "type": "FILL_BLANK",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Insertion sort is an in-place algorithm, so the number of extra arrays it needs (apart from the input) is ___.",
+        "blanks": [
+          "0"
+        ],
+        "explanation": "Insertion sort rearranges the input directly and needs only a few variables, so it uses no extra arrays."
+      },
+      {
+        "id": "cmxslob5o004u11y8xnsolc4l",
+        "type": "MCQ_MULTI",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about insertion sort are correct? Select ALL that apply.",
+        "options": [
+          "It is stable, so equal elements keep their original order",
+          "It is efficient for small or nearly sorted arrays",
+          "It always runs in O(n log n) time",
+          "It uses divide and conquer"
+        ],
+        "correctAnswers": [
+          0,
+          1
+        ],
+        "explanation": "Insertion sort is stable and performs well on small or nearly sorted inputs. It is O(n²) in the worst case and does not use divide and conquer."
+      },
+      {
+        "id": "cmxslob5o004v11y8wg68gxrm",
+        "type": "MCQ_SINGLE",
+        "topic": "Insertion Sort",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which loop invariant holds at the start of each outer-loop iteration of insertion sort?",
+        "options": [
+          "The array is completely sorted",
+          "The elements before index i form a sorted subarray",
+          "The largest element is at the end",
+          "The elements after index i are sorted"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Each iteration inserts one more element into the sorted prefix, so the prefix before index i is always sorted."
+      },
+      {
+        "id": "cmxslob5o004w11y8abfxp74q",
+        "type": "CODE_REVIEW",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of the code below in the worst case?",
+        "code": "function findFirst(arr, target) {\n  for (let i = 0; i < arr.length; i++) {\n    if (arr[i] === target) return i;\n  }\n  return -1;\n}",
+        "language": "javascript",
+        "options": [
+          "O(1)",
+          "O(n)",
+          "O(log n)",
+          "O(n²)"
+        ],
+        "correctAnswer": 1,
+        "explanation": "In the worst case the target is absent or last, so the loop checks all n elements once."
+      },
+      {
+        "id": "cmxslob5o004x11y8fl2i5sy7",
+        "type": "FILL_BLANK",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A loop that halves n on each iteration (n, n/2, n/4, ...) takes O(___) time.",
+        "blanks": [
+          "log n"
+        ],
+        "explanation": "Halving n repeatedly takes about log₂ n iterations."
+      },
+      {
+        "id": "cmxslob5o004y11y82ggl0qgh",
+        "type": "MCQ_MULTI",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about time complexity are true? Select ALL that apply.",
+        "options": [
+          "It describes how running time grows as the input size grows",
+          "It gives the exact running time in seconds",
+          "It does not depend on the speed of the computer",
+          "It is often stated for the worst case"
+        ],
+        "correctAnswers": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "Time complexity describes growth rate, not seconds, so it is independent of the machine and is often stated for the worst case."
+      },
+      {
+        "id": "cmxslob5o004z11y86j9na2fw",
+        "type": "MCQ_SINGLE",
+        "topic": "Time Complexity",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following is a constant-time operation in JavaScript?",
+        "options": [
+          "Reading arr[5] from an array",
+          "Searching an unsorted array for a value",
+          "Copying every element of an array",
+          "Sorting an array"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Accessing an array element by index takes the same time regardless of the array size."
+      },
+      {
+        "id": "cmxslob5o005011y8jf8tg4rv",
+        "type": "MCQ_SINGLE",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which function grows the slowest as n becomes very large?",
+        "options": [
+          "n³",
+          "2^n",
+          "n log n",
+          "n²"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The growth order is n log n < n² < n³ < 2^n, so n log n grows the slowest."
+      },
+      {
+        "id": "cmxslob5o005111y8z6hioijr",
+        "type": "FILL_BLANK",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The Big O of 100 log n + 5 is O(___).",
+        "blanks": [
+          "log n"
+        ],
+        "explanation": "Constants (100 and 5) are dropped, leaving the dominant term log n."
+      },
+      {
+        "id": "cmxslob5o005211y8xh15ynq6",
+        "type": "MCQ_MULTI",
+        "topic": "Big O Notation",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about Big O are true? Select ALL that apply.",
+        "options": [
+          "O(n) means the running time is at most a constant times n for large n",
+          "O(1) means the algorithm takes exactly one step",
+          "O(n²) is also an upper bound for an algorithm that is O(n)",
+          "O(2n) and O(n) describe different growth rates"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "O(1) means constant time, not exactly one step. O(2n) and O(n) describe the same growth rate because constants are dropped."
+      },
+      {
+        "id": "cmxslob5o005311y8rj2mubp3",
+        "type": "MCQ_SINGLE",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify O(n² + 50n + 1000) to its simplest form.",
+        "options": [
+          "O(n² + n)",
+          "O(n)",
+          "O(n²)",
+          "O(50n²)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The n² term dominates for large n, and constant factors and smaller terms are dropped."
+      },
+      {
+        "id": "cmxslob5o005411y8le36f5dz",
+        "type": "FILL_BLANK",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Simplify O(3n log n + 2n) to its simplest form, O(___).",
+        "blanks": [
+          "n log n"
+        ],
+        "explanation": "n log n grows faster than n, so the 2n term is dropped and the constant 3 is removed."
+      },
+      {
+        "id": "cmxslob5o005511y8mwikzm17",
+        "type": "MCQ_MULTI",
+        "topic": "Simplifying Big O",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which simplifications are correct? Select ALL that apply.",
+        "options": [
+          "O(5n² + 3n) = O(n²)",
+          "O(n + log n) = O(n)",
+          "O(2^n + n²) = O(n²)",
+          "O(100) = O(1)"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "For large n, 2^n grows faster than n², so O(2^n + n²) = O(2^n). The other three simplifications are correct."
+      },
+      {
+        "id": "cmxslob5o005611y8nr9u8idp",
+        "type": "CODE_REVIEW",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Derive T(n) for the code below.",
+        "code": "let total = 0;\nfor (let i = 0; i < n; i++) {\n  total += 1;\n}\nfor (let j = 0; j < n; j++) {\n  total += 1;\n}",
+        "language": "javascript",
+        "options": [
+          "T(n) = n",
+          "T(n) = 2n",
+          "T(n) = n²",
+          "T(n) = 2"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Two sequential loops of n iterations each give n + n = 2n basic steps."
+      },
+      {
+        "id": "cmxslob5o005711y8bdv8wdus",
+        "type": "FILL_BLANK",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The sum 1 + 2 + ... + n equals n(n+1)/2. Its Big O is O(___).",
+        "blanks": [
+          "n^2"
+        ],
+        "explanation": "n(n+1)/2 = (n² + n)/2, and the n² term dominates, so the result is O(n²)."
+      },
+      {
+        "id": "cmxslob5o005811y8w8yditam",
+        "type": "MCQ_MULTI",
+        "topic": "Deriving Running Time",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For the code below, which statements are true? Select ALL that apply.",
+        "options": [
+          "The inner loop runs a constant 5 times for each outer iteration",
+          "The total work is T(n) = 5n",
+          "The code runs in O(n) time",
+          "The code runs in O(n²) time"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "code": "for (let i = 0; i < n; i++) {\n  for (let j = 0; j < 5; j++) {\n    count++;\n  }\n}",
+        "language": "javascript",
+        "explanation": "The inner loop always runs 5 times, so the total is 5n, which is O(n). It is not O(n²) because the inner loop does not depend on n."
+      },
+      {
+        "id": "cmxslob5o005911y8hcud7odw",
+        "type": "MCQ_SINGLE",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which JavaScript value is stored by reference rather than copied by value?",
+        "options": [
+          "number",
+          "boolean",
+          "null",
+          "function"
+        ],
+        "correctAnswer": 3,
+        "explanation": "Functions are objects, so they are reference types. Number, boolean and null are primitives."
+      },
+      {
+        "id": "cmxslob5o005a11y82p6qli6t",
+        "type": "FILL_BLANK",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In JavaScript, typeof null evaluates to the string ___.",
+        "blanks": [
+          "object"
+        ],
+        "explanation": "typeof null returns \"object\", a long-standing quirk of JavaScript. null is actually a primitive."
+      },
+      {
+        "id": "cmxslob5o005b11y8po2d9a4v",
+        "type": "MCQ_MULTI",
+        "topic": "Primitive vs Reference Types",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of these are primitive values in JavaScript? Select ALL that apply.",
+        "options": [
+          "true",
+          "\"hello\"",
+          "[1, 2]",
+          "undefined"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Booleans, strings and undefined are primitives. Arrays are objects, so they are reference types."
+      },
+      {
+        "id": "cmxslob5o005c11y8f4bsg1c5",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which operation removes the element most recently added to a stack?",
+        "options": [
+          "pop",
+          "push",
+          "enqueue",
+          "peek"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Pop removes the top element, which is the most recently pushed one. Peek looks at the top without removing it."
+      },
+      {
+        "id": "cmxslob5o005d11y88k0frxiy",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A stack follows the ___ principle (last in, first out).",
+        "blanks": [
+          "LIFO"
+        ],
+        "explanation": "A stack is LIFO: the element added last is the first one removed."
+      },
+      {
+        "id": "cmxslob5p005e11y8x8bjh4uc",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of push and pop on a stack implemented with an array, ignoring occasional resizing?",
+        "options": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n²)"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Push and pop only touch the top of the stack, so no shifting or searching is needed. The work does not depend on n."
+      },
+      {
+        "id": "cmxslob5p005f11y8y568k4f1",
+        "type": "MCQ_MULTI",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL true statements about stacks.",
+        "options": [
+          "Push adds an element to the top",
+          "Pop removes the element at the top",
+          "Elements can be accessed by index in O(1) time, just like an array",
+          "The most recently pushed element is the first one popped"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Stacks allow access only at the top, so they do not offer index-based access. Push, pop and LIFO order are the defining features."
+      },
+      {
+        "id": "cmxslob5p005g11y8eeidigsc",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which data structure is typically used to manage function calls in a program (the call stack)?",
+        "options": [
+          "Queue",
+          "Stack",
+          "Binary search tree",
+          "Hash table"
+        ],
+        "correctAnswer": 1,
+        "explanation": "When a function returns, the most recent call is the first to finish, which matches LIFO behaviour."
+      },
+      {
+        "id": "cmxslob5p005h11y85lbozdve",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Adding an element to the top of a stack is called ___.",
+        "blanks": [
+          "push"
+        ],
+        "explanation": "Push adds an element to the top of the stack; pop removes it."
+      },
+      {
+        "id": "cmxslob5p005i11y8mnz4y6qz",
+        "type": "MCQ_SINGLE",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which situation is best modelled by a queue?",
+        "options": [
+          "Undoing the last edit in a text editor",
+          "Checking that brackets in an expression are balanced",
+          "Customers waiting in line at a checkout counter",
+          "Backtracking through a maze"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Customers are served in the order they arrived, which is FIFO behaviour. Undo, bracket matching and backtracking all need LIFO behaviour."
+      },
+      {
+        "id": "cmxslob5p005j11y80eac1jmt",
+        "type": "MCQ_SINGLE",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which principle does a queue follow?",
+        "options": [
+          "LIFO (last in, first out)",
+          "FIFO (first in, first out)",
+          "Priority order by key",
+          "Random order"
+        ],
+        "correctAnswer": 1,
+        "explanation": "A queue is FIFO: the element that has waited longest is removed first."
+      },
+      {
+        "id": "cmxslob5p005k11y8e2gel3c8",
+        "type": "FILL_BLANK",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a queue, elements are added at the ___ and removed from the front.",
+        "blanks": [
+          "rear"
+        ],
+        "explanation": "Enqueue adds at the rear (also called the back or tail); dequeue removes from the front."
+      },
+      {
+        "id": "cmxslob5p005l11y8ws0b9eta",
+        "type": "MCQ_SINGLE",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which operation removes the element at the front of a queue?",
+        "options": [
+          "push",
+          "pop",
+          "dequeue",
+          "peek"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Dequeue removes the front element. Pop is the stack operation, and peek does not remove anything."
+      },
+      {
+        "id": "cmxslob5p005m11y8b51uwdut",
+        "type": "MCQ_SINGLE",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of enqueue and dequeue on a queue implemented with a linked list that keeps both head and tail pointers?",
+        "options": [
+          "O(1)",
+          "O(n)",
+          "O(log n)",
+          "O(n log n)"
+        ],
+        "correctAnswer": 0,
+        "explanation": "With head and tail pointers, both ends can be updated directly without traversing the list, so each operation is constant time."
+      },
+      {
+        "id": "cmxslob5p005n11y8yy7e7g7b",
+        "type": "FILL_BLANK",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The time complexity of dequeue on a properly implemented queue is ___.",
+        "blanks": [
+          "O(1)"
+        ],
+        "explanation": "Removing the front element takes constant time, written O(1)."
+      },
+      {
+        "id": "cmxslob5p005o11y8m6cj3le7",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of these is a good use of a stack?",
+        "options": [
+          "Serving print jobs in arrival order",
+          "Checking that brackets in an expression are balanced",
+          "Handling incoming calls in a call centre queue",
+          "Breadth-first traversal of a graph"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Matching each closing bracket with the most recent unmatched opening bracket is a LIFO task. The other options need FIFO order."
+      },
+      {
+        "id": "cmxslob5p005p11y87abt076b",
+        "type": "MCQ_MULTI",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of these are typical real-world uses of a queue? Select ALL that apply.",
+        "options": [
+          "A print spooler serving jobs in arrival order",
+          "Breadth-first search of a graph",
+          "The undo operation in a text editor",
+          "Buffering data between a producer and a consumer"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Undo is usually implemented with a stack, because the most recent change is undone first."
+      },
+      {
+        "id": "cmxslob5p005q11y83a0v7w2j",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Attempting to pop from an empty stack is called ___.",
+        "blanks": [
+          "underflow"
+        ],
+        "explanation": "Stack underflow happens when pop is called on an empty stack. Overflow happens when a fixed-size stack is full."
+      },
+      {
+        "id": "cmxslob5p005r11y8qozh8m6n",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Starting with an empty stack, you push 3, then 7, then 9. What value does the next pop return?",
+        "options": [
+          "3",
+          "7",
+          "9",
+          "The stack is empty"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The last value pushed, 9, is at the top of the stack and is removed first."
+      },
+      {
+        "id": "cmxslob5p005s11y8r5n98hj8",
+        "type": "MCQ_SINGLE",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Starting with an empty queue, you enqueue 5, then 8, then 2. What value does the next dequeue return?",
+        "options": [
+          "5",
+          "8",
+          "2",
+          "No value is returned"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The queue is FIFO, so the value that was enqueued first, 5, is removed first."
+      },
+      {
+        "id": "cmxslob5p005t11y837c14wzh",
+        "type": "FILL_BLANK",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The queue operation that returns the front element without removing it is called ___.",
+        "blanks": [
+          "peek"
+        ],
+        "explanation": "Peek (sometimes called front) returns the front element and leaves the queue unchanged."
+      },
+      {
+        "id": "cmxslob5p005u11y8dbe1tt2g",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a stack, both push and pop operate at the ___ end.",
+        "blanks": [
+          "top"
+        ],
+        "explanation": "Because push and pop share the same end, the stack behaves as LIFO."
+      },
+      {
+        "id": "cmxslob5p005v11y89cpsphr1",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the stack below. After the code runs, which element is at the top of the stack?",
+        "code": "const stack = [];\nstack.push(\"A\");\nstack.push(\"B\");\nstack.push(\"C\");\nstack.pop();\nstack.push(\"D\");",
+        "language": "javascript",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "correctAnswer": 3,
+        "explanation": "Push A, B and C. Pop removes C. Push D. The stack is now A, B, D from bottom to top, so D is on top."
+      },
+      {
+        "id": "cmxslob5p005w11y89y3fbqp9",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the same stack code as in the previous question. After the code runs, how many elements are in the stack? Type a number.",
+        "code": "const stack = [];\nstack.push(\"A\");\nstack.push(\"B\");\nstack.push(\"C\");\nstack.pop();\nstack.push(\"D\");",
+        "language": "javascript",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3",
+          "three"
+        ],
+        "explanation": "Three pushes give 3 elements, one pop leaves 2, and the final push brings it back to 3 (A, B, D)."
+      },
+      {
+        "id": "cmxslob5p005x11y8xhemy3w2",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the queue below. After the code runs, which element is at the front of the queue?",
+        "code": "queue = new Queue();\nqueue.enqueue(\"A\");\nqueue.enqueue(\"B\");\nqueue.enqueue(\"C\");\nqueue.dequeue();",
+        "language": "javascript",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "The queue is empty"
+        ],
+        "correctAnswer": 1,
+        "explanation": "enqueue adds to the rear and dequeue removes from the front. A leaves first, so B is now at the front."
+      },
+      {
+        "id": "cmxslob5p005y11y89gtf1kq2",
+        "type": "MCQ_MULTI",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the stack code below. Select ALL statements that are true after the code runs.",
+        "options": [
+          "x is 30",
+          "x is 10",
+          "The stack holds [10, 20, 40] from bottom to top",
+          "The stack holds [40, 20, 10] from bottom to top"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "code": "let stack = [];\nstack.push(10);\nstack.push(20);\nstack.push(30);\nlet x = stack.pop();\nstack.push(40);",
+        "language": "javascript",
+        "explanation": "pop removes and returns the most recently pushed value, 30. Then 40 is pushed on top, giving 10, 20, 40 from bottom to top."
+      },
+      {
+        "id": "cmxslob5p005z11y8nrw03a00",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "When a closing bracket matches the opening bracket at the top of the stack, the program performs a ___ to remove that opening bracket.",
+        "blanks": [
+          "pop"
+        ],
+        "explanation": "Matching brackets are removed with pop. If the stack is empty or the top does not match, the expression is not balanced."
+      },
+      {
+        "id": "cmxslob5p006011y8iqxfrcwc",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "You check whether the brackets in \"(()\" are balanced. Each \"(\" is pushed, and each \")\" pops one \"(\" from the stack. After all characters are read, what is the result?",
+        "options": [
+          "The brackets are balanced because the stack is not empty",
+          "The brackets are balanced because two \"(\" were pushed",
+          "One \"(\" is unmatched, so the brackets are not balanced",
+          "The stack overflowed, so the brackets are not balanced"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Two \"(\" are pushed and one \")\" pops one of them, so one \"(\" remains. A non-empty stack at the end means an unmatched opening bracket."
+      },
+      {
+        "id": "cmxslob5p006111y85ruow6n7",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the queue below. After the code runs, which name is at the front of the queue?",
+        "code": "queue = new Queue();\nqueue.enqueue(\"Ann\");\nqueue.enqueue(\"Ben\");\nqueue.enqueue(\"Cy\");\nqueue.enqueue(\"Dee\");\nqueue.dequeue();\nqueue.dequeue();",
+        "language": "javascript",
+        "options": [
+          "Ann",
+          "Ben",
+          "Cy",
+          "Dee"
+        ],
+        "correctAnswer": 2,
+        "explanation": "dequeue removes from the front. Ann and then Ben leave the queue, so Cy is now at the front."
+      },
+      {
+        "id": "cmxslob5p006211y8xw0z0v48",
+        "type": "MCQ_MULTI",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The values 1, 2 and 3 are added one after another. Select ALL statements that are true.",
+        "options": [
+          "Removing from a stack gives 3, then 2, then 1",
+          "Removing from a queue gives 1, then 2, then 3",
+          "Removing from a queue gives 3, then 2, then 1",
+          "Removing from a stack gives 1, then 2, then 3"
+        ],
+        "correctAnswers": [
+          0,
+          1
+        ],
+        "explanation": "A stack is LIFO, so it returns 3, 2, 1. A queue is FIFO, so it returns 1, 2, 3."
+      },
+      {
+        "id": "cmxslob5p006311y8yymiyx5r",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: what is printed to the console by the code below?",
+        "code": "const stack = [];\nfor (let i = 1; i <= 4; i++) {\n  stack.push(i);\n}\nwhile (stack.length > 0) {\n  console.log(stack.pop());\n}",
+        "language": "javascript",
+        "options": [
+          "1, 2, 3, 4 (one per line)",
+          "4, 3, 2, 1 (one per line)",
+          "4, 4, 4, 4 (one per line)",
+          "Nothing is printed"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The values are pushed as 1, 2, 3, 4. The loop pops the most recent value first, so 4, 3, 2, 1 is printed."
+      },
+      {
+        "id": "cmxslob5p006411y8u612nu7x",
+        "type": "FILL_BLANK",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In a queue, the operation that removes and returns the front element is called ___.",
+        "blanks": [
+          "dequeue"
+        ],
+        "explanation": "Dequeue removes the front element. Enqueue adds an element at the rear."
+      },
+      {
+        "id": "cmxslob5p006511y8nt43mr2m",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "You want to reverse the string \"abc\" using a stack. Which approach works?",
+        "options": [
+          "Push each character, then pop them all; the output is \"cba\"",
+          "Enqueue each character, then dequeue them all; the output is \"cba\"",
+          "Push each character, then peek at each one; the output is \"abc\"",
+          "Push each character, then pop them all; the output is \"abc\""
+        ],
+        "correctAnswer": 0,
+        "explanation": "A stack reverses order because the last character pushed is the first one popped: c, then b, then a. A queue keeps the original order."
+      },
+      {
+        "id": "cmxslob5p006611y8u7ifi3fn",
+        "type": "MCQ_MULTI",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select ALL true statements about a stack built with a JavaScript array.",
+        "options": [
+          "push(value) adds value to the end of the array",
+          "pop() removes and returns the last element of the array",
+          "pop() on an empty array returns undefined instead of crashing",
+          "pop() removes the first element of the array"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "The end of the array acts as the top of the stack. pop() on an empty array returns undefined, so check the length first if you need to know whether the stack is empty."
+      },
+      {
+        "id": "cmxslob5p006711y8s2m55lyr",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "While checking brackets, you read a closing \")\" but the top of the stack is \"[\". What should you do?",
+        "options": [
+          "Report a mismatch: the expression is not balanced",
+          "Push \")\" onto the stack and keep reading",
+          "Add \")\" to the rear of the stack",
+          "Ignore the \")\" and keep reading"
+        ],
+        "correctAnswer": 0,
+        "explanation": "A \")\" must match a \"(\" on the top of the stack. Here the top is \"[\", so the brackets are mismatched and the expression is not balanced."
+      },
+      {
+        "id": "cmxslob5p006811y809j4alz5",
+        "type": "CODE_REVIEW",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the stack code below. After the code runs, stack.length is ___.",
+        "code": "const stack = [];\nstack.push(5);\nstack.push(7);\nstack.pop();\nstack.pop();\nstack.pop();",
+        "language": "javascript",
+        "expectedAnswer": "0",
+        "acceptedKeywords": [
+          "0",
+          "zero"
+        ],
+        "explanation": "Two values were pushed and popped. The third pop runs on an empty array. In JavaScript it returns undefined and does not crash, so the length stays 0."
+      },
+      {
+        "id": "cmxslob5p006911y89o9f5e9f",
+        "type": "CODE_REVIEW",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the queue below. What does the queue contain from front to rear after the code runs?",
+        "code": "q = new Queue();\nq.enqueue(\"X\");\nq.enqueue(\"Y\");\nq.enqueue(\"Z\");\nq.dequeue();\nq.enqueue(\"W\");",
+        "language": "javascript",
+        "options": [
+          "X, Y, Z, W",
+          "Y, Z, W",
+          "X, Y, W",
+          "W, X, Y, Z"
+        ],
+        "correctAnswer": 1,
+        "explanation": "dequeue removes X from the front, leaving Y and Z. enqueue adds W at the rear, giving Y, Z, W."
+      },
+      {
+        "id": "cmxslob5p006a11y8ue2yztyt",
+        "type": "MCQ_MULTI",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the stack code below. Select ALL true statements after the code runs.",
+        "options": [
+          "top is \"b\"",
+          "The stack still holds two elements",
+          "top is \"a\"",
+          "The stack now holds one element"
+        ],
+        "correctAnswers": [
+          0,
+          1
+        ],
+        "code": "const stack = [];\nstack.push(\"a\");\nstack.push(\"b\");\nconst top = stack[stack.length - 1];",
+        "language": "javascript",
+        "explanation": "Reading the last element like this is a peek. It looks at the top without removing it, so both values stay on the stack."
+      },
+      {
+        "id": "cmxslob5p006b11y8flslkmky",
+        "type": "MCQ_SINGLE",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Why is peeking at the top of a stack an O(1) operation?",
+        "options": [
+          "It only reads the last element, so the time does not depend on how many elements there are",
+          "It must search through every element first",
+          "It sorts the stack before reading the top",
+          "It copies the whole stack into a new array"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Peek accesses one known position, the top, so it takes constant time whatever the size of the stack."
+      },
+      {
+        "id": "cmxslob5p006c11y87o7i90aw",
+        "type": "FILL_BLANK",
+        "topic": "Stacks",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In JavaScript, the number of items in an array that is used as a stack or queue is given by its ___ property.",
+        "blanks": [
+          "length"
+        ],
+        "explanation": "array.length gives the number of elements. Use it to check whether a stack or queue is empty, for example stack.length === 0."
+      },
+      {
+        "id": "cmxslob5p006d11y8ussmxu0z",
+        "type": "MCQ_MULTI",
+        "topic": "Queues",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Exercise: trace the queue code below. Select ALL true statements after the code runs.",
+        "options": [
+          "The front element is \"B\"",
+          "The queue contains \"A\"",
+          "The queue holds B, C, D from front to rear",
+          "\"D\" is at the front of the queue"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "code": "queue = new Queue();\nqueue.enqueue(\"A\");\nqueue.enqueue(\"B\");\nqueue.enqueue(\"C\");\nqueue.dequeue();\nqueue.enqueue(\"D\");",
+        "language": "javascript",
+        "explanation": "A leaves from the front (dequeue), leaving B and C. D joins at the rear (enqueue), so the queue holds B, C, D from front to rear."
+      }
+    ]
+  }
+}

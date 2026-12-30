@@ -1,0 +1,3941 @@
+{
+  "format": "studylea-question-bank",
+  "version": 1,
+  "exportedAt": "2026-12-28T13:08:50.629Z",
+  "questionBank": {
+    "name": "DSAL Question Bank Term 2",
+    "moduleCode": "ST0533",
+    "description": "DSAL Question Bank Term 2. Topics include Divide and Conquer, Greedy Algorithm, Hash table,",
+    "questions": [
+      {
+        "id": "cmxwvmv2a000g5tuv2lkbqpkd",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following algorithms uses a divide and conquer approach?",
+        "options": [
+          "Mergesort",
+          "Insertion Sort",
+          "Hash Table",
+          "Selection Sort"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Mergesort recursively splits the array into halves (divide) and then merges the sorted halves (conquer), which is the hallmark of divide and conquer. The other choices are simple iterative sorts that do not divide the problem."
+      },
+      {
+        "id": "cmxwvpfml000i5tuvvivtsw05",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the table below by filling in the missing function names:\\n\\n| Function | Action |\\n|----------|--------|\\n| put | [Blank 1] |\\n| get | [Blank 2] |\\n| has | [Blank 3] |\\n| remove | [Blank 4] |",
+        "blanks": [
+          "put",
+          "get",
+          "has",
+          "remove"
+        ],
+        "acceptedKeywords": [
+          "add,insert",
+          "retrieve,access",
+          "contains,check",
+          "delete,remove"
+        ],
+        "explanation": "The hashTable.js module provides four core operations: put adds a key-value pair, get retrieves a value, has checks for key existence, and remove deletes a key. The accepted keywords are common synonyms used in other implementations."
+      },
+      {
+        "id": "cmxwvq052000k5tuvgmsqenxj",
+        "type": "MATCHING",
+        "topic": "Integrated",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each algorithm type on the left with its correct characteristic on the right.",
+        "pairs": [
+          {
+            "left": "Divide and Conquer",
+            "right": "Breaks problem into independent subproblems"
+          },
+          {
+            "left": "Greedy Algorithm",
+            "right": "Makes optimal choices at each step"
+          },
+          {
+            "left": "Dynamic Programming",
+            "right": "Uses overlapping subproblems and optimal substructure"
+          },
+          {
+            "left": "Hash Table",
+            "right": "Provides key-value storage"
+          }
+        ],
+        "explanation": "Divide and conquer splits a problem into separate subproblems; greedy algorithms choose the best local option at each step; dynamic programming relies on overlapping subproblems and optimal substructure; hash tables are data structures for key-value storage."
+      },
+      {
+        "id": "cmxwvq4bz000m5tuvlt9aufyq",
+        "type": "SHORT_ANSWER",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of mergesort in Big-O notation?",
+        "expectedAnswer": "O(n log n)",
+        "acceptedKeywords": [
+          "O(n log n)",
+          "O(nlogn)",
+          "n log n",
+          "loglinear"
+        ],
+        "explanation": "Mergesort recursively divides the array (log n levels) and merges each level in linear time (n), resulting in O(n log n) overall complexity."
+      },
+      {
+        "id": "cmxww3sq2000s5tuveofgs7d7",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement correctly describes the role of the 'phase' property in the mergeSort function?",
+        "options": [
+          "It records the current index of the array being sorted.",
+          "It indicates whether the current subarray should be split or merged.",
+          "It stores the midpoint value for later use.",
+          "It counts how many times the merge function has been called."
+        ],
+        "correctAnswer": 1,
+        "explanation": "The 'phase' property tells the algorithm whether to split the subarray (recursively) or merge previously split parts. It determines the action taken for the current state, not indexing, storing midpoints, or counting calls."
+      },
+      {
+        "id": "cmxww8pr8000w5tuv6lch5ho3",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are characteristic features of a greedy algorithm? (Select all that apply.)",
+        "options": [
+          "Makes optimal choices at each step",
+          "Considers all possible solutions before deciding",
+          "It uses any algorithms that work with the situation",
+          "Guarantees the globally optimal solution for every problem"
+        ],
+        "correctAnswers": [
+          0
+        ],
+        "explanation": "Greedy algorithms pick the best local option at each step and often use a priority queue; they do not examine all possibilities nor guarantee global optimality."
+      },
+      {
+        "id": "cmxwxopvo000mmj4vmftzi5i4",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Mergesort is an example of which algorithm design paradigm?",
+        "options": [
+          "Divide and Conquer",
+          "Greedy Algorithm",
+          "Dynamic Programming",
+          "Backtracking"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Mergesort recursively splits the array into halves (divide) and then merges the sorted halves (conquer), which matches the divide and conquer paradigm. The other options describe different paradigms that do not fit mergesort's structure."
+      },
+      {
+        "id": "cmxwxpkux000omj4vkqof4j5f",
+        "type": "SHORT_ANSWER",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the average-case time complexity for search, insert, and delete operations in a hash table with separate chaining?",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "constant time",
+          "amortized O(1)"
+        ],
+        "explanation": "With a good hash function and appropriate load factor, operations run in constant average time because elements are uniformly distributed across buckets."
+      },
+      {
+        "id": "cmxwyas9v000wmj4v4sre7ce7",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the iterative mergesort implementation, which phase is responsible for merging two sorted subarrays?",
+        "options": [
+          "split",
+          "merge",
+          "init",
+          "final"
+        ],
+        "correctAnswer": 1,
+        "code": "// mergeSort(arr) // iterative stack-based mergesort\n// merge(arr, start, mid, end) // merges two sorted subarrays arr[start..mid] and arr[mid+1..end] into arr[start..end]",
+        "language": "JavaScript",
+        "explanation": "The 'merge' phase combines two already sorted subarrays into a single sorted array; the 'split' phase only creates subproblems for further division."
+      },
+      {
+        "id": "cmxwyax78000ymj4vmpe3yf3t",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following statements are true about greedy algorithms? (Select all that apply)",
+        "options": [
+          "They always produce the optimal solution",
+          "They make locally optimal choices at each stage",
+          "They consider the entire problem space before deciding",
+          "They can fail to find the optimal solution for some problems"
+        ],
+        "correctAnswers": [
+          1,
+          3
+        ],
+        "explanation": "Greedy algorithms make locally optimal choices at each step (true) and can fail to produce the global optimum for certain problems (true). They do not always guarantee optimality and do not examine the whole search space before deciding."
+      },
+      {
+        "id": "cmxwyb5b10010mj4vjw239ghv",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The hash table functions ___ (insert a key‑value pair), ___ (retrieve a value by key), and ___ (determine if a key exists).",
+        "blanks": [
+          "put",
+          "get",
+          "has"
+        ],
+        "code": "// create() // returns empty hash table object\n// put(hashTable, key, value) // inserts key‑value pair\n// get(hashTable, key) // retrieves value by key\n// has(hashTable, key) // checks if key exists\n// remove(hashTable, key) // deletes key and returns success flag",
+        "language": "JavaScript",
+        "acceptedKeywords": [
+          "put",
+          "add",
+          "insert"
+        ],
+        "explanation": "The create() function returns an empty hash table object, put() inserts, get() retrieves, and has() checks existence; these are the core operations of a hash table."
+      },
+      {
+        "id": "cmxwybjbb0012mj4vyh0enwjs",
+        "type": "SHORT_ANSWER",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Given the merge function in mergesort.js, what is the time complexity of the merge step when merging two sorted subarrays of total length n?",
+        "expectedAnswer": "O(n)",
+        "code": "// mergeSort(arr) // iterative stack-based mergesort\n// merge(arr, start, mid, end) // merges two sorted subarrays arr[start..mid] and arr[mid+1..end] into sorted arr[start..end]",
+        "language": "JavaScript",
+        "acceptedKeywords": [
+          "O(n)",
+          "linear",
+          "Θ(n)"
+        ],
+        "explanation": "The merge function iterates once over each element of the combined subarrays, performing constant‑time work per element, resulting in linear time proportional to n."
+      },
+      {
+        "id": "cmxwyhry40018mj4vzjhmj6fc",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following is a key characteristic that distinguishes a dynamic programming solution from a simple recursive solution?",
+        "options": [
+          "Repeated subproblems are solved once and results are stored",
+          "Uses greedy choices to make locally optimal decisions",
+          "Works only on sorted arrays",
+          "Has exponential time complexity without memoization"
+        ],
+        "correctAnswer": 0,
+        "explanation": "DP solves each subproblem only once, avoiding redundant work, unlike naive recursion which recomputes the same subproblems many times."
+      },
+      {
+        "id": "cmxwyi01c001amj4vvuqymvr6",
+        "type": "MCQ_MULTI",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are typical steps in designing a dynamic programming algorithm? (Select all that apply)",
+        "options": [
+          "Identify overlapping subproblems",
+          "Choose a base case",
+          "Apply divide and conquer without memoization",
+          "Use a bottom-up or top-down approach",
+          "Iterate over all possible states"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "DP requires recognizing overlapping subproblems, selecting base cases, and employing either bottom-up or top-down strategies with memoization; dividing without memoization defeats the purpose."
+      },
+      {
+        "id": "cmxwyi5no001cmj4vtqvwouy6",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each DP concept on the left with its correct description on the right.",
+        "pairs": [
+          {
+            "left": "Overlapping subproblems",
+            "right": "Solve each subproblem once and reuse results"
+          },
+          {
+            "left": "Optimal substructure",
+            "right": "Can be used to solve the problem by solving smaller instances"
+          },
+          {
+            "left": "Memoization",
+            "right": "Technique of storing computed results to avoid recomputation"
+          },
+          {
+            "left": "Bottom-up approach",
+            "right": "Method that builds solution iteratively from smallest subproblems upward"
+          }
+        ],
+        "explanation": "Overlapping subproblems are repeated; optimal substructure allows breaking into smaller subproblems; memoization stores results; bottom-up builds from base cases upward."
+      },
+      {
+        "id": "cmxwynant001gmj4v0lfzkq2b",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement about greedy algorithms is FALSE?",
+        "options": [
+          "They make locally optimal choices at each step.",
+          "They always produce the optimal global solution.",
+          "They can be applied to the coin change problem when coin denominations are canonical.",
+          "They may not yield optimal solutions for all problem structures."
+        ],
+        "correctAnswer": 3,
+        "explanation": "Greedy algorithms make locally optimal choices but do not guarantee a globally optimal solution; they work for some problems (e.g., canonical coin systems) but fail for others."
+      },
+      {
+        "id": "cmxwynh5g001imj4vuta1hzif",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following problems are commonly solved using a greedy algorithm? (Select all that apply)",
+        "options": [
+          "Dijkstra's shortest path algorithm",
+          "Huffman coding for data compression",
+          "Kruskal's minimum spanning tree algorithm",
+          "Bellman-Ford algorithm"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Dijkstra's, Huffman coding, and Kruskal's algorithms are greedy; Bellman-Ford uses relaxation and is not greedy."
+      },
+      {
+        "id": "cmxwynz8t001kmj4vol6ueugy",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the activity selection problem, the greedy algorithm first sorts the activities by their __ time, then repeatedly selects the activity with the __ earliest finish time that does not overlap with previously selected activities.",
+        "blanks": [
+          "finish",
+          "earliest"
+        ],
+        "acceptedKeywords": [
+          "finish,end,completion",
+          "earliest,soonest,first"
+        ],
+        "explanation": "Sorting by finish time allows the algorithm to always pick the activity that finishes earliest, which leaves the most remaining time for later selections; the \"earliest\" criterion ensures the greedy choice is locally optimal."
+      },
+      {
+        "id": "cmxwys03b001omj4vetmy7ymm",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement best describes the guarantee provided by a greedy algorithm?",
+        "options": [
+          "Always yields the optimal global solution",
+          "May produce a suboptimal solution",
+          "Works only for sorted inputs",
+          "Requires dynamic programming"
+        ],
+        "correctAnswer": 1,
+        "explanation": "A greedy algorithm only guarantees a locally optimal choice at each step, which may not lead to a globally optimal solution; therefore it may produce a suboptimal solution."
+      },
+      {
+        "id": "cmxwyt5r9001qmj4v1cptp3qb",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements correctly describe a greedy algorithm?",
+        "options": [
+          "Makes locally optimal choices at each stage",
+          "Considers all possible combinations of choices",
+          "Uses dynamic programming tables to store subproblem solutions",
+          "May not produce an optimal solution"
+        ],
+        "correctAnswers": [
+          0,
+          3
+        ],
+        "explanation": "Greedy algorithms make locally optimal choices (1) and may fail to be optimal (4). They do not examine all combinations (2) and do not use dynamic programming tables (3)."
+      },
+      {
+        "id": "cmxwzfb340024mj4v4l5monab",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement correctly describes a hash table?",
+        "options": [
+          "Stores elements in a sorted list",
+          "Uses a hash function to map keys to array indices",
+          "Lookup time is always O(n)",
+          "Only supports integer keys"
+        ],
+        "correctAnswer": 1,
+        "explanation": "A hash table uses a hash function to compute an index where each key‑value pair is stored, giving average O(1) lookup. The other options describe unrelated structures or incorrect complexities."
+      },
+      {
+        "id": "cmxwzfpda0026mj4vf1ocgnmo",
+        "type": "MCQ_MULTI",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Select all statements that are true about handling collisions in a hash table using separate chaining in JavaScript.",
+        "options": [
+          "Each bucket stores a linked list of key-value pairs",
+          "Collisions are resolved by rehashing the entire table",
+          "Separate chaining keeps the load factor low",
+          "Lookup time is always O(1) regardless of collisions"
+        ],
+        "correctAnswers": [
+          0,
+          2
+        ],
+        "explanation": "Separate chaining resolves collisions by storing multiple entries in a linked list per bucket, which helps keep the load factor low. Rehashing the whole table is not part of separate chaining, and lookup time can degrade if many collisions occur, so it is not always O(1)."
+      },
+      {
+        "id": "cmxwzfvmi0028mj4v5ory7x0h",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "When inserting a key-value pair into a hash table, the steps are: compute ____, check if the bucket is empty, and if not, handle collision by ___.",
+        "blanks": [
+          "hash index",
+          "separate chaining"
+        ],
+        "acceptedKeywords": [
+          "hash index, index",
+          "separate chaining, chaining, linked list"
+        ],
+        "explanation": "The hash function produces a hash index where the entry is placed; if the bucket isn’t empty, separate chaining resolves the collision by adding the new entry to the linked list in that bucket."
+      },
+      {
+        "id": "cmxwzg4zk002amj4vextwwjht",
+        "type": "SHORT_ANSWER",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the average-case time complexity for insertion, deletion, and lookup in a well-implemented hash table with separate chaining?",
+        "expectedAnswer": "O(1)",
+        "acceptedKeywords": [
+          "O(1)",
+          "constant",
+          "amortized constant",
+          "average O(1)"
+        ],
+        "explanation": "With a good hash function and separate chaining, operations average constant time because the load factor is kept low; worst‑case can be O(n) but average remains O(1)."
+      },
+      {
+        "id": "cmxwzgapq002cmj4vua2rqgzn",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following statements best describes a hash table?",
+        "options": [
+          "A linear data structure that stores elements in sequential memory.",
+          "A collection of key-value pairs where keys are hashed to array indices.",
+          "A tree-based structure that maintains sorted order.",
+          "A queue that follows FIFO order."
+        ],
+        "correctAnswer": 1,
+        "explanation": "A hash table stores key-value pairs and uses a hash function to compute an index into an array, providing average O(1) access. Option A describes a linear array, which is incorrect. Option C describes a sorted tree, and D describes a queue, neither of which match a hash table."
+      },
+      {
+        "id": "cmxwzgkhx002emj4vamddulim",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "The ___ function maps a key to an array index, and the ___ operation retrieves the value associated with a key.",
+        "blanks": [
+          "hash",
+          "lookup"
+        ],
+        "acceptedKeywords": [
+          "hash,hashing",
+          "lookup,get"
+        ],
+        "explanation": "The hash function computes the array index (blank1). The lookup operation retrieves the stored value (blank2). Other terms like 'map' or 'retrieve' are not standard for these specific steps."
+      },
+      {
+        "id": "cmxwzon1j0001vypvgtimkbbw",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the primary purpose of a hashtable?",
+        "options": [
+          "To sort data in ascending order.",
+          "To store and retrieve data efficiently using keys.",
+          "To search through an array sequentially.",
+          "To arrange data in a hierarchical structure."
+        ],
+        "correctAnswer": 1,
+        "explanation": "A hashtable maps keys to array indices using a hash function so values can be stored and retrieved in O(1) average time."
+      },
+      {
+        "id": "cmxwzon1m0003vypv3nzcvraw",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which operation is typically used to convert a key into an array index in a hashtable?",
+        "options": [
+          "Sorting function",
+          "Hash function",
+          "Binary search",
+          "Recursive function"
+        ],
+        "correctAnswer": 1,
+        "explanation": "A hash function computes a numeric index from a key to determine where the value is placed in the underlying array."
+      },
+      {
+        "id": "cmxwzon1n0005vypvdavkeh4b",
+        "type": "MCQ_MULTI",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are common collision-resolution techniques used in hashtables?",
+        "options": [
+          "Linear probing",
+          "Binary search",
+          "Chaining",
+          "Quadratic probing",
+          "Merge sort"
+        ],
+        "correctAnswers": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "Linear probing, chaining, and quadratic probing resolve hash collisions. Binary search and merge sort are search/sort algorithms."
+      },
+      {
+        "id": "cmxwzon1o0007vypv2ipthbmn",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A hashtable has a capacity of 10. What is the resulting index for key 47?",
+        "options": [
+          "4",
+          "7",
+          "10",
+          "47"
+        ],
+        "correctAnswer": 1,
+        "code": "index = key % 10;",
+        "language": "javascript",
+        "explanation": "47 % 10 gives remainder 7, so key 47 maps to index 7."
+      },
+      {
+        "id": "cmxwzon1q0009vypvpubqsox4",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the average-case time complexity of searching for an element in a well-designed hashtable?",
+        "options": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n log n)"
+        ],
+        "correctAnswer": 0,
+        "explanation": "With a good hash function and low load factor, searching takes constant time O(1) on average."
+      },
+      {
+        "id": "cmxwzon1r000bvypv435bnmwb",
+        "type": "CODE_REVIEW",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following code. What is the output?",
+        "code": "let table = {};\n\ntable[\"Alice\"] = 85;\ntable[\"Bob\"] = 90;\ntable[\"Charlie\"] = 75;\n\ntable[\"Bob\"] = 95;\n\nconsole.log(table[\"Bob\"]);\nconsole.log(table[\"Alice\"]);",
+        "language": "javascript",
+        "options": [
+          "90\n85",
+          "95\n85",
+          "95\n90",
+          "75\n85"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Assigning table[\"Bob\"] = 95 overwrites 90 with 95. table[\"Alice\"] remains 85, so it logs 95 then 85."
+      },
+      {
+        "id": "cmxwzon1t000dvypvzdq3fn7q",
+        "type": "CODE_REVIEW",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following hash function and linear probing collision-resolution method. What is the final content of the hashtable?",
+        "code": "let table = new Array(7).fill(null);\n\nfunction insert(key) {\n    let index = key % 7;\n\n    while (table[index] !== null) {\n        index = (index + 1) % 7;\n    }\n\n    table[index] = key;\n}\n\ninsert(10);\ninsert(17);\ninsert(24);",
+        "language": "javascript",
+        "options": [
+          "Index: 0 1 2 3 4 5 6 | Value: 24 10 17 - - - -",
+          "Index: 0 1 2 3 4 5 6 | Value: - 10 17 24 - - -",
+          "Index: 0 1 2 3 4 5 6 | Value: - 17 24 10 - - -",
+          "Index: 0 1 2 3 4 5 6 | Value: - - - 10 17 24 -"
+        ],
+        "correctAnswer": 3,
+        "explanation": "10 % 7 = 3 (placed at index 3). 17 % 7 = 3 (collision → probes to index 4). 24 % 7 = 3 (collisions at 3 and 4 → placed at index 5)."
+      },
+      {
+        "id": "cmxwzon1u000fvypvwmvihhh2",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the main characteristic of a greedy algorithm?",
+        "options": [
+          "It explores every possible solution.",
+          "It makes the locally optimal choice at each step.",
+          "It always uses recursion.",
+          "It divides a problem into smaller subproblems."
+        ],
+        "correctAnswer": 1,
+        "explanation": "A greedy algorithm builds a solution step by step by choosing the best local option available at each step."
+      },
+      {
+        "id": "cmxwzon1v000hvypvebvjtod9",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following problems is commonly solved using a greedy algorithm?",
+        "options": [
+          "Activity selection problem",
+          "Merge sort",
+          "Binary search",
+          "Matrix multiplication"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Activity selection is solved greedily by repeatedly choosing the compatible activity that finishes earliest."
+      },
+      {
+        "id": "cmxwzon1w000jvypvkfxsdata",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about greedy algorithms are correct?",
+        "options": [
+          "A greedy algorithm makes decisions based on the current situation.",
+          "A greedy algorithm always produces the optimal solution for every problem.",
+          "A greedy algorithm does not necessarily reconsider previous decisions.",
+          "Greedy algorithms can be used for minimum spanning tree problems.",
+          "Greedy algorithms must use dynamic programming."
+        ],
+        "correctAnswers": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "Greedy algorithms make irrevocable local decisions (e.g., Kruskal/Prim for MST) and do not guarantee global optimality for every problem."
+      },
+      {
+        "id": "cmxwzon1w000lvypvl57jycdk",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A student wants to select the maximum number of non-overlapping activities. Which strategy is commonly used?",
+        "options": [
+          "Select the activity that starts earliest.",
+          "Select the activity that takes the longest time.",
+          "Select the activity that finishes earliest.",
+          "Select the activity with the highest activity number."
+        ],
+        "correctAnswer": 2,
+        "explanation": "Picking the activity that finishes earliest leaves the maximum remaining time for other compatible activities."
+      },
+      {
+        "id": "cmxwzon1y000nvypvla6gabbk",
+        "type": "CODE_REVIEW",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following coin-change greedy code. What is the output?",
+        "code": "let coins = [10, 5, 1];\nlet amount = 28;\nlet count = 0;\n\nfor (let coin of coins) {\n    while (amount >= coin) {\n        amount -= coin;\n        count++;\n    }\n}\n\nconsole.log(count);\nconsole.log(amount);",
+        "language": "javascript",
+        "options": [
+          "4\n0",
+          "5\n0",
+          "6\n0",
+          "7\n1"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Two 10-coins (amount=8, count=2), one 5-coin (amount=3, count=3), and three 1-coins (amount=0, count=6). Output is 6 then 0."
+      },
+      {
+        "id": "cmxwzon1z000pvypvbcjq0l2c",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A greedy algorithm selects activities based on earliest finishing time. Assuming activities are considered in the order shown after sorting by finishing time, which activities are selected?\n\nTable:\n| Activity | Start | Finish |\n| --- | --- | --- |\n| A | 1 | 3 |\n| B | 2 | 5 |\n| C | 4 | 6 |\n| D | 6 | 8 |\n| E | 5 | 9 |",
+        "options": [
+          "A, B, D",
+          "A, C, D",
+          "B, C, E",
+          "A, D, E"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Pick A (1–3). B (2–5) overlaps. Pick C (4–6). Pick D (6–8, starts at 6 ≥ 6). E (5–9) overlaps. Selected: A, C, D."
+      },
+      {
+        "id": "cmxwzon1z000rvypvxq7sxtoq",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following best describes the divide-and-conquer approach?",
+        "options": [
+          "Solve a problem by repeatedly selecting the smallest value.",
+          "Divide a problem into smaller subproblems, solve them, and combine their results.",
+          "Store all previous results in a hashtable.",
+          "Solve a problem by checking every possible combination."
+        ],
+        "correctAnswer": 1,
+        "explanation": "Divide and conquer splits a problem into smaller subproblems, solves them recursively, and merges/combines the solutions."
+      },
+      {
+        "id": "cmxwzon20000tvypvbsxh7p9z",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following algorithms use the divide-and-conquer approach?",
+        "options": [
+          "Merge sort",
+          "Binary search",
+          "Quick sort",
+          "Linear search",
+          "Activity selection"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Merge sort, binary search, and quick sort divide the input space repeatedly. Linear search is sequential and activity selection is greedy."
+      },
+      {
+        "id": "cmxwzon21000vvypv1csgeqsv",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the base case in a recursive algorithm?",
+        "options": [
+          "The largest possible input.",
+          "The condition that stops further recursion.",
+          "The process of combining subproblem results.",
+          "The first recursive function call."
+        ],
+        "correctAnswer": 1,
+        "explanation": "The base case terminates recursion so the function does not call itself indefinitely."
+      },
+      {
+        "id": "cmxwzon21000xvypv2tqfdlqh",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of binary search on a sorted array?",
+        "options": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n²)"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Binary search halves the remaining search space on each comparison, giving O(log n) time."
+      },
+      {
+        "id": "cmxwzon22000zvypvp36mxt5t",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following binary search code. What is the output?",
+        "code": "function binarySearch(arr, target) {\n    let left = 0;\n    let right = arr.length - 1;\n\n    while (left <= right) {\n        let mid = Math.floor((left + right) / 2);\n\n        if (arr[mid] === target) {\n            return mid;\n        }\n\n        if (arr[mid] < target) {\n            left = mid + 1;\n        } else {\n            right = mid - 1;\n        }\n    }\n\n    return -1;\n}\n\nlet numbers = [2, 5, 8, 12, 16, 23, 38];\n\nconsole.log(binarySearch(numbers, 16));",
+        "language": "javascript",
+        "options": [
+          "3",
+          "4",
+          "5",
+          "-1"
+        ],
+        "correctAnswer": 1,
+        "explanation": "16 is located at index 4 (0-based): [0]=2, [1]=5, [2]=8, [3]=12, [4]=16."
+      },
+      {
+        "id": "cmxwzon230011vypvpvi6lxm1",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following recursive function. What is the output?",
+        "code": "function calculate(n) {\n    if (n <= 1) {\n        return 1;\n    }\n\n    return calculate(n - 1) + calculate(n - 2);\n}\n\nconsole.log(calculate(4));",
+        "language": "javascript",
+        "options": [
+          "3",
+          "4",
+          "5",
+          "8"
+        ],
+        "correctAnswer": 2,
+        "explanation": "calculate(0)=1, calculate(1)=1, calculate(2)=2, calculate(3)=3, calculate(4)=3+2=5."
+      },
+      {
+        "id": "cmxwzon230013vypvwztb0kua",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statement best describes merge sort?",
+        "options": [
+          "It repeatedly selects the smallest element and places it at the beginning.",
+          "It divides an array into smaller parts, sorts them, and merges them.",
+          "It compares each element with every other element.",
+          "It uses a hash function to arrange elements."
+        ],
+        "correctAnswer": 1,
+        "explanation": "Merge sort recursively splits the array into halves, sorts each half, and merges the sorted halves back together."
+      },
+      {
+        "id": "cmxwzon240015vypvm7n57ohi",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the time complexity of merge sort in the best, average and worst cases?",
+        "options": [
+          "O(n)",
+          "O(log n)",
+          "O(n log n)",
+          "O(n²)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Merge sort always divides the array log n times and performs O(n) merging work per level, giving O(n log n) in all cases."
+      },
+      {
+        "id": "cmxwzon250017vypv8qgmbfve",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about merge sort are correct?",
+        "options": [
+          "It uses the divide-and-conquer approach.",
+          "It requires merging sorted subarrays.",
+          "Its worst-case time complexity is O(n²).",
+          "It is a stable sorting algorithm when implemented appropriately.",
+          "It always sorts an array in-place without additional memory."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Merge sort is divide-and-conquer, merges sorted subarrays, and is stable. Its worst case is O(n log n) and it typically uses O(n) extra memory."
+      },
+      {
+        "id": "cmxwzon260019vypvfuqj64s5",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Given the array below, after the first division of merge sort, which two subarrays are produced?",
+        "options": [
+          "[8, 3] and [6, 2]",
+          "[8, 6] and [3, 2]",
+          "[8] and [3, 6, 2]",
+          "[8, 3, 6] and [2]"
+        ],
+        "correctAnswer": 0,
+        "code": "[8, 3, 6, 2]",
+        "language": "javascript",
+        "explanation": "Merge sort splits at the midpoint (length/2 = 2), producing [8, 3] and [6, 2]."
+      },
+      {
+        "id": "cmxwzon26001bvypvedd36z4e",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following merge code. What is the output?",
+        "code": "let left = [2, 6, 9];\nlet right = [1, 5, 8];\n\nlet result = [];\nlet i = 0;\nlet j = 0;\n\nwhile (i < left.length && j < right.length) {\n    if (left[i] < right[j]) {\n        result.push(left[i]);\n        i++;\n    } else {\n        result.push(right[j]);\n        j++;\n    }\n}\n\nwhile (i < left.length) {\n    result.push(left[i]);\n    i++;\n}\n\nwhile (j < right.length) {\n    result.push(right[j]);\n    j++;\n}\n\nconsole.log(result);",
+        "language": "javascript",
+        "options": [
+          "[1, 2, 5, 6, 8, 9]",
+          "[2, 1, 6, 5, 9, 8]",
+          "[1, 2, 6, 5, 8, 9]",
+          "[2, 6, 9, 1, 5, 8]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Merging two sorted arrays with the remaining-element loops produces the fully sorted array [1, 2, 5, 6, 8, 9]."
+      },
+      {
+        "id": "cmxwzon28001dvypvotf508w4",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following merge operation (notice there are no loops to copy remaining elements). What is the output?",
+        "code": "let left = [3, 7];\nlet right = [2, 6];\n\nlet result = [];\nlet i = 0;\nlet j = 0;\n\nwhile (i < left.length && j < right.length) {\n    if (left[i] < right[j]) {\n        result.push(left[i]);\n        i++;\n    } else {\n        result.push(right[j]);\n        j++;\n    }\n}\n\nconsole.log(result);",
+        "language": "javascript",
+        "options": [
+          "[2, 3, 6, 7]",
+          "[2, 3, 6]",
+          "[3, 7, 2, 6]",
+          "[3, 2, 7, 6]"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Compare 3 vs 2 → push 2 (j=1). Compare 3 vs 6 → push 3 (i=1). Compare 7 vs 6 → push 6 (j=2). Loop ends because j === right.length, leaving 7 unpushed. Output: [2, 3, 6]."
+      },
+      {
+        "id": "cmxwzon29001fvypvow3dq0bs",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the main purpose of dynamic programming?",
+        "options": [
+          "To sort data efficiently.",
+          "To solve problems by storing and reusing results of overlapping subproblems.",
+          "To select the locally optimal choice at every step.",
+          "To divide an array into two equal parts."
+        ],
+        "correctAnswer": 1,
+        "explanation": "Dynamic programming avoids recomputing overlapping subproblems by caching (memoizing) or tabulating their results."
+      },
+      {
+        "id": "cmxwzon29001hvypv80xowyw9",
+        "type": "MCQ_MULTI",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are common characteristics of problems suitable for dynamic programming?",
+        "options": [
+          "Overlapping subproblems",
+          "Optimal substructure",
+          "Random selection",
+          "Reusing previously calculated results",
+          "Always requiring a sorted array"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "DP applies when a problem exhibits overlapping subproblems and optimal substructure so stored sub-results can be reused."
+      },
+      {
+        "id": "cmxwzon2a001jvypv22hm939b",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is memoization?",
+        "options": [
+          "Sorting an array using recursion.",
+          "Storing the results of previously solved subproblems to avoid recalculating them.",
+          "Dividing a problem into two halves.",
+          "Selecting the largest value first."
+        ],
+        "correctAnswer": 1,
+        "explanation": "Memoization caches recursive subproblem outputs so repeated calls return instantly in O(1) lookup time."
+      },
+      {
+        "id": "cmxwzon2b001lvypvlkep3hvu",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following is an example of a dynamic programming problem?",
+        "options": [
+          "Fibonacci sequence with memoization.",
+          "Linear search.",
+          "Bubble sort.",
+          "Printing all array elements."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Fibonacci has overlapping subproblems (fib(n-1) and fib(n-2)), making it a classic DP/memoization problem."
+      },
+      {
+        "id": "cmxwzon2c001nvypvoo6dhy4r",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following bottom-up Fibonacci code. What is the output?",
+        "code": "function fibonacci(n) {\n    let dp = [];\n\n    dp[0] = 0;\n    dp[1] = 1;\n\n    for (let i = 2; i <= n; i++) {\n        dp[i] = dp[i - 1] + dp[i - 2];\n    }\n\n    return dp[n];\n}\n\nconsole.log(fibonacci(5));",
+        "language": "javascript",
+        "options": [
+          "3",
+          "5",
+          "8",
+          "13"
+        ],
+        "correctAnswer": 1,
+        "explanation": "dp values: [0, 1, 1, 2, 3, 5]. dp[5] is 5."
+      },
+      {
+        "id": "cmxwzon2d001pvypvdn1nn4cm",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Consider the following DP array update code. What is the output?",
+        "code": "let dp = [0, 1, 2, 3, 4];\n\nfor (let i = 2; i <= 4; i++) {\n    dp[i] = dp[i - 1] + dp[i - 2];\n}\n\nconsole.log(dp[4]);",
+        "language": "javascript",
+        "options": [
+          "3",
+          "4",
+          "5",
+          "7"
+        ],
+        "correctAnswer": 0,
+        "explanation": "i=2: dp[2]=dp[1]+dp[0]=1+0=1. i=3: dp[3]=dp[2]+dp[1]=1+1=2. i=4: dp[4]=dp[3]+dp[2]=2+1=3."
+      },
+      {
+        "id": "cmxwzon2d001rvypvbjyoov2u",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Assume a person can climb either one or two steps at a time. Using the code below, how many different ways can the person climb four steps?",
+        "code": "function countWays(n) {\n    let dp = [];\n\n    dp[0] = 1;\n    dp[1] = 1;\n\n    for (let i = 2; i <= n; i++) {\n        dp[i] = dp[i - 1] + dp[i - 2];\n    }\n\n    return dp[n];\n}\n\nconsole.log(countWays(4));",
+        "language": "javascript",
+        "options": [
+          "3",
+          "4",
+          "5",
+          "8"
+        ],
+        "correctAnswer": 2,
+        "explanation": "dp[0]=1, dp[1]=1, dp[2]=2, dp[3]=3, dp[4]=5."
+      },
+      {
+        "id": "cmxwzon2e001tvypvs2w9mhy1",
+        "type": "MCQ_MULTI",
+        "topic": "Integrated",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements correctly describe the differences between greedy algorithms and dynamic programming?",
+        "options": [
+          "Greedy algorithms make locally optimal choices.",
+          "Dynamic programming stores and reuses results of subproblems.",
+          "Greedy algorithms always produce the optimal solution.",
+          "Dynamic programming can consider multiple possible decisions when finding an optimal solution.",
+          "Greedy algorithms and dynamic programming are exactly the same."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Greedy algorithms make immediate local choices without guaranteeing global optimality; DP stores subproblem results and evaluates multiple choices."
+      },
+      {
+        "id": "cmxwzon2f001vvypvydkny3mz",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which algorithm is most appropriate for sorting a large array using a divide-and-conquer approach?",
+        "options": [
+          "Linear search",
+          "Merge sort",
+          "Hashtable",
+          "Activity selection"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Merge sort is a divide-and-conquer sorting algorithm with guaranteed O(n log n) worst-case time complexity."
+      },
+      {
+        "id": "cmxwzon2g001xvypv7ud3pzvw",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A developer needs to count how many times each word appears in a paragraph. Which data structure would be most suitable?",
+        "options": [
+          "Stack",
+          "Queue",
+          "Hashtable",
+          "Linked list"
+        ],
+        "correctAnswer": 2,
+        "explanation": "A hashtable maps each word (key) directly to its frequency count (value) for O(1) average-time updates."
+      },
+      {
+        "id": "cmxwzon2g001zvypvjiya7jd1",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What happens to the average lookup performance of a hashtable if its load factor becomes very high without resizing?",
+        "options": [
+          "Lookup becomes strictly O(1) in all cases.",
+          "More collisions occur, causing lookup time to degrade toward O(n).",
+          "The hashtable automatically sorts itself into O(log n).",
+          "Keys are deleted to keep memory constant."
+        ],
+        "correctAnswer": 1,
+        "explanation": "A high load factor means more keys compete for the same buckets, increasing collisions and degrading lookup toward O(n)."
+      },
+      {
+        "id": "cmxwzon2h0021vypvh0de2m0s",
+        "type": "MCQ_MULTI",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are desirable properties of a good hash function? (Select all that apply.)",
+        "options": [
+          "Distributes keys uniformly across the table.",
+          "Produces the same index for the same key every time (deterministic).",
+          "Computes the index quickly.",
+          "Returns a random number each time it is called."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "A good hash function must be deterministic, fast to compute, and distribute keys evenly to minimize collisions."
+      },
+      {
+        "id": "cmxwzon2i0023vypv8aqup81t",
+        "type": "CODE_REVIEW",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the frequency-counting hashtable code below. What is printed to the console?",
+        "code": "let words = [\"cat\", \"dog\", \"cat\", \"bird\", \"dog\", \"cat\"];\nlet freq = {};\n\nfor (let w of words) {\n    if (freq[w] === undefined) {\n        freq[w] = 1;\n    } else {\n        freq[w] = freq[w] + 1;\n    }\n}\n\nconsole.log(freq[\"cat\"], freq[\"dog\"], freq[\"fox\"] ?? 0);",
+        "language": "javascript",
+        "options": [
+          "3 2 0",
+          "2 3 0",
+          "3 2 1",
+          "1 1 0"
+        ],
+        "correctAnswer": 0,
+        "explanation": "\"cat\" appears 3 times, \"dog\" appears 2 times, and \"fox\" is not in freq so the nullish coalescing operator returns 0."
+      },
+      {
+        "id": "cmxwzon2i0025vypvhqfcs2s6",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For which coin system does the standard greedy coin-change algorithm FAIL to always find the fewest coins?",
+        "options": [
+          "[25, 10, 5, 1] for amount 30",
+          "[10, 5, 1] for amount 18",
+          "[4, 3, 1] for amount 6",
+          "[50, 20, 10] for amount 70"
+        ],
+        "correctAnswer": 2,
+        "explanation": "For amount 6 with coins [4, 3, 1], greedy picks 4 + 1 + 1 (3 coins), while the optimal solution is 3 + 3 (2 coins)."
+      },
+      {
+        "id": "cmxwzon2j0027vypvpxctnqrx",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following statements explain when a greedy strategy can be trusted to give an optimal answer? (Select all that apply.)",
+        "options": [
+          "The problem has the greedy-choice property.",
+          "The problem has optimal substructure.",
+          "Every problem with a loop automatically works with greedy.",
+          "Making the best local choice never prevents reaching a global optimum."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Greedy optimality requires both the greedy-choice property and optimal substructure, ensuring local choices lead to a global optimum."
+      },
+      {
+        "id": "cmxwzon2k0029vypvgzkz96zl",
+        "type": "CODE_REVIEW",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the greedy coin-change code below using a non-canonical coin set. What is printed?",
+        "code": "let coins = [4, 3, 1];\nlet amount = 6;\nlet used = [];\n\nfor (let coin of coins) {\n    while (amount >= coin) {\n        amount -= coin;\n        used.push(coin);\n    }\n}\n\nconsole.log(used);",
+        "language": "javascript",
+        "options": [
+          "[3, 3]",
+          "[4, 1, 1]",
+          "[4, 2]",
+          "[1, 1, 1, 1, 1, 1]"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Greedy picks 4 first (amount becomes 2), skips 3 (2 < 3), then picks two 1s. Output is [4, 1, 1]."
+      },
+      {
+        "id": "cmxwzon2n002bvypvle5o6huy",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the maximum number of elements binary search checks in the worst case on a sorted array of 16 elements?",
+        "options": [
+          "2",
+          "5",
+          "8",
+          "16"
+        ],
+        "correctAnswer": 1,
+        "explanation": "With n = 16, floor(log2(16)) + 1 = 4 + 1 = 5 comparisons in the worst case (halving: 16 → 8 → 4 → 2 → 1)."
+      },
+      {
+        "id": "cmxwzon2o002dvypvpv2ut0ed",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which three phases make up the classic divide-and-conquer template? (Select all that apply.)",
+        "options": [
+          "Divide the problem into smaller subproblems.",
+          "Conquer each subproblem recursively until reaching a base case.",
+          "Combine the subproblem solutions into the final answer.",
+          "Sort the input with a hashtable before starting."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Divide and conquer consists of three steps: Divide, Conquer, and Combine."
+      },
+      {
+        "id": "cmxwzon2o002fvypvdzmsyj2b",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the divide-and-conquer recursive sum function below. What is printed?",
+        "code": "function sumRange(arr, left, right) {\n    if (left === right) return arr[left];\n    let mid = Math.floor((left + right) / 2);\n    return sumRange(arr, left, mid) + sumRange(arr, mid + 1, right);\n}\n\nconsole.log(sumRange([3, 1, 4, 2], 0, 3));",
+        "language": "javascript",
+        "options": [
+          "6",
+          "8",
+          "10",
+          "12"
+        ],
+        "correctAnswer": 2,
+        "explanation": "sumRange splits [3,1] (sum=4) and [4,2] (sum=6), then combines 4 + 6 = 10."
+      },
+      {
+        "id": "cmxwzon2p002hvypvwf06ca47",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the auxiliary (extra) space complexity of standard top-down merge sort on an array of size n?",
+        "options": [
+          "O(1)",
+          "O(log n)",
+          "O(n)",
+          "O(n log n)"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Standard merge sort allocates temporary arrays totaling O(n) space to merge sorted halves."
+      },
+      {
+        "id": "cmxwzon2q002jvypvaw2skvwo",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about merging two already-sorted arrays of length n/2 each are true? (Select all that apply.)",
+        "options": [
+          "It runs in O(n) linear time.",
+          "It uses two pointers starting at index 0 of each subarray.",
+          "It requires comparing every element of the left array to every element of the right array.",
+          "Any leftover elements after one pointer finishes are copied in order to the result."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Two-pointer merging compares only the current front elements, runs in O(n) time, and appends remaining elements from whichever array is non-empty."
+      },
+      {
+        "id": "cmxwzon2r002lvypvgor5vsgb",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the code that counts comparisons during a merge step. What is printed?",
+        "code": "let left = [1, 4];\nlet right = [2, 3];\nlet i = 0, j = 0, comparisons = 0;\n\nwhile (i < left.length && j < right.length) {\n    comparisons++;\n    if (left[i] <= right[j]) {\n        i++;\n    } else {\n        j++;\n    }\n}\n\nconsole.log(comparisons, i, j);",
+        "language": "javascript",
+        "options": [
+          "2 1 1",
+          "3 1 2",
+          "3 2 1",
+          "4 2 2"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Comp 1: 1<=2 → i=1. Comp 2: 4<=2 false → j=1. Comp 3: 4<=3 false → j=2. Loop ends with comparisons=3, i=1, j=2."
+      },
+      {
+        "id": "cmxwzon2s002nvypv8unlb7n5",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "What is the main difference between top-down (memoization) and bottom-up (tabulation) dynamic programming?",
+        "options": [
+          "Top-down uses recursion with a cache; bottom-up fills a table iteratively from base cases.",
+          "Top-down cannot handle overlapping subproblems.",
+          "Bottom-up always runs slower than naive recursion.",
+          "Only top-down produces optimal answers."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Memoization solves subproblems lazily via recursion + caching; tabulation fills the DP table iteratively from the smallest base cases upward."
+      },
+      {
+        "id": "cmxwzon2t002pvypvyohukc43",
+        "type": "MCQ_MULTI",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following problems are classic dynamic programming problems? (Select all that apply.)",
+        "options": [
+          "0/1 Knapsack problem",
+          "Minimum coin change for arbitrary coin values",
+          "Climbing stairs (1 or 2 steps at a time)",
+          "Printing every element of an array once"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "0/1 Knapsack, general minimum coin change, and climbing stairs all have overlapping subproblems and optimal substructure."
+      },
+      {
+        "id": "cmxwzon2t002rvypv2jtnj0z4",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the minimum-cost climbing stairs DP code below. What is printed?",
+        "code": "let cost = [10, 15, 20, 5];\nlet dp = new Array(cost.length + 1).fill(0);\n\nfor (let i = 2; i <= cost.length; i++) {\n    dp[i] = Math.min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2]);\n}\n\nconsole.log(dp[cost.length]);",
+        "language": "javascript",
+        "options": [
+          "15",
+          "20",
+          "25",
+          "30"
+        ],
+        "correctAnswer": 1,
+        "explanation": "dp[0]=0, dp[1]=0. dp[2]=min(0+15,0+10)=10. dp[3]=min(10+20,0+15)=15. dp[4]=min(15+5,10+20)=20."
+      },
+      {
+        "id": "cmxwzucr50001axpccrsdk7ai",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the iterative stack-based mergeSort below, why is the { start, end, phase: \"merge\" } frame pushed onto the stack BEFORE the two \"split\" frames?",
+        "options": [
+          "Because a stack is LIFO, pushing the merge frame first ensures both halves are split and sorted before merge executes.",
+          "Because a stack is FIFO, pushing the merge frame first ensures it runs before either half is split.",
+          "So that the merge step only runs on the right half of the array.",
+          "To avoid computing mid when start >= end."
+        ],
+        "correctAnswer": 0,
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place\n\n// Inside phase === 'split':\npush(s, { start: start, end: end, phase: 'merge' });\npush(s, { start: mid + 1, end: end, phase: 'split' });\npush(s, { start: start, end: mid, phase: 'split' });",
+        "language": "javascript",
+        "explanation": "A stack is Last-In-First-Out (LIFO). Pushing the merge frame first places it below both split frames so the left half, then the right half, are completely processed before merging."
+      },
+      {
+        "id": "cmxwzucrd0003axpctl5xmc2x",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following are real-world applications or properties of divide-and-conquer algorithms such as merge sort? (Select all that apply.)",
+        "options": [
+          "External sorting of huge files that do not fit completely in RAM.",
+          "Sorting records stably while preserving the original order of equal keys.",
+          "Guaranteed O(n log n) worst-case sorting time regardless of initial input order.",
+          "Finding a single element in an unsorted array in O(log n) time."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Merge sort excels at external sorting, is stable (using <= in merge), and guarantees O(n log n) worst-case time. Unsorted search still requires O(n) time."
+      },
+      {
+        "id": "cmxwzucre0005axpcoceucp1i",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the trace table showing the top-to-bottom stack frames immediately after the FIRST 'split' of mergeSort([38, 27, 43, 3]) (initial frame: { start: 0, end: 3, phase: 'split' }, mid = 1).\n\nTable:\n| Stack position | start | end | phase |\n| --- | --- | --- | --- |\n| Top (popped 1st) | 0 | [Blank 1] | split |\n| Middle (popped 2nd) | [Blank 2] | 3 | split |\n| Bottom (popped 3rd) | 0 | 3 | [Blank 3] |",
+        "blanks": [
+          "1",
+          "2",
+          "merge"
+        ],
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "1",
+          "2",
+          "'merge', \"merge\""
+        ],
+        "explanation": "With start=0, end=3, mid=1: bottom is {0,3,merge}, middle is {2,3,split}, and top is {0,1,split}."
+      },
+      {
+        "id": "cmxwzucrg0007axpcaic5afej",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each part of the divide-and-conquer mergeSort implementation on the left with its correct role on the right.",
+        "pairs": [
+          {
+            "left": "if (start >= end) continue;",
+            "right": "Base case: subarray of size 0 or 1 is already sorted"
+          },
+          {
+            "left": "mid = Math.floor((start + end) / 2)",
+            "right": "Divide step: finds midpoint index to split subarray"
+          },
+          {
+            "left": "phase === 'merge'",
+            "right": "Combine step: merges two adjacent sorted halves"
+          },
+          {
+            "left": "arr[start + k] = result[k]",
+            "right": "Copies merged sorted values back into the original array"
+          }
+        ],
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "explanation": "start >= end handles the base case, mid splits the range, phase === \"merge\" combines sorted halves, and the final loop writes result back into arr starting at index start."
+      },
+      {
+        "id": "cmxwzucrh0009axpc75xg0ia0",
+        "type": "SHORT_ANSWER",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the merge function below, what single value is placed at arr[start + 0] when calling merge([9, 12, 4, 15], 0, 1, 3)?",
+        "expectedAnswer": "4",
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place\n\nfunction merge(arr, start, mid, end) {\n    const result = [];\n    let i = start, j = mid + 1;\n    while (i < mid + 1 && j < end + 1) {\n        if (arr[i] <= arr[j]) { result.push(arr[i]); i++; }\n        else { result.push(arr[j]); j++; }\n    }\n    while (i < mid + 1) { result.push(arr[i]); i++; }\n    while (j < end + 1) { result.push(arr[j]); j++; }\n    for (let k = 0; k < result.length; k++) arr[start + k] = result[k];\n}",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "4"
+        ],
+        "explanation": "i starts at 0 (arr[0]=9) and j starts at 2 (arr[2]=4). Since 4 < 9, 4 is pushed first into result[0], so arr[0] becomes 4."
+      },
+      {
+        "id": "cmxwzucri000baxpcqe5ux09d",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the merge step below on the partially sorted array. What is the value of arr immediately after merge(arr, 1, 2, 4) finishes?",
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place\n\nconst arr = [99, 3, 8, 2, 6, 77];\nmerge(arr, 1, 2, 4);\nconsole.log(arr);",
+        "language": "javascript",
+        "options": [
+          "[99, 2, 3, 6, 8, 77]",
+          "[2, 3, 6, 8, 77, 99]",
+          "[99, 3, 2, 6, 8, 77]",
+          "[99, 2, 3, 8, 6, 77]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Only indices 1..4 are merged: left [3, 8] and right [2, 6] merge to [2, 3, 6, 8], written back to arr[1..4]. Indices 0 and 5 remain untouched: [99, 2, 3, 6, 8, 77]."
+      },
+      {
+        "id": "cmxwzucrj000daxpc7ef2a6cl",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which real-world task is MOST reliably solved using a greedy algorithm?",
+        "options": [
+          "Scheduling the maximum number of non-overlapping meeting rooms by always picking the earliest-ending meeting.",
+          "Solving the 0/1 Knapsack problem where items cannot be split.",
+          "Finding the minimum number of coins for arbitrary coin values like [4, 3, 1].",
+          "Counting every possible path in a grid with obstacles."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Interval scheduling (activity selection) has the greedy-choice property when sorted by earliest finish time. 0/1 Knapsack and arbitrary coin change require DP."
+      },
+      {
+        "id": "cmxwzucrl000faxpcdjrq9shp",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following statements accurately describe real-world greedy algorithms? (Select all that apply.)",
+        "options": [
+          "Dijkstra’s shortest-path algorithm greedily picks the closest unvisited node (for non-negative edge weights).",
+          "Huffman coding greedily merges the two lowest-frequency symbols to compress data.",
+          "Kruskal’s and Prim’s algorithms greedily build a minimum spanning tree.",
+          "Greedy algorithms always backtrack when a later step looks worse."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Dijkstra, Huffman coding, Kruskal, and Prim are classic greedy algorithms. Greedy algorithms do not backtrack to reconsider earlier choices."
+      },
+      {
+        "id": "cmxwzucrm000haxpcpk07huy3",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A fractional knapsack has capacity 50. Items are already sorted by value-to-weight ratio descending. Fill in the remaining capacity and total value after taking each item greedily.\n\nTable:\n| Item | Weight | Value | Taken | Remaining capacity | Total value so far |\n| --- | --- | --- | --- | --- | --- |\n| A | 10 | 60 | 100% | [Blank 1] | 60 |\n| B | 20 | 100 | 100% | 20 | [Blank 2] |\n| C | 30 | 120 | 2/3 | 0 | [Blank 3] |",
+        "blanks": [
+          "40",
+          "160",
+          "240"
+        ],
+        "acceptedKeywords": [
+          "40",
+          "160",
+          "240"
+        ],
+        "explanation": "After A (w=10): rem=40, val=60. After B (w=20): rem=20, val=160. Taking 20/30 (2/3) of C adds 80, giving total value 240."
+      },
+      {
+        "id": "cmxwzucro000jaxpcbkqztgsd",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each greedy algorithm on the left with the local choice rule it applies at each step on the right.",
+        "pairs": [
+          {
+            "left": "Activity selection",
+            "right": "Choose compatible activity with the earliest finish time"
+          },
+          {
+            "left": "Fractional knapsack",
+            "right": "Choose item with the highest value-to-weight ratio"
+          },
+          {
+            "left": "Huffman coding",
+            "right": "Merge the two nodes with the smallest frequencies"
+          },
+          {
+            "left": "Coin change (canonical coins)",
+            "right": "Choose the largest coin <= remaining amount"
+          }
+        ],
+        "explanation": "Each greedy algorithm commits to a simple local rule that avoids reconsidering previous selections."
+      },
+      {
+        "id": "cmxwzucrp000laxpcs5q92cuh",
+        "type": "SHORT_ANSWER",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using a greedy algorithm that sorts by earliest finish time on intervals [[1,4], [2,3], [3,5], [5,7]], how many non-overlapping intervals are selected?",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3",
+          "three"
+        ],
+        "explanation": "Sorted by finish time: [2,3], [1,4], [3,5], [5,7]. Pick [2,3], skip [1,4] (overlaps), pick [3,5], pick [5,7]. Total = 3."
+      },
+      {
+        "id": "cmxwzucrq000naxpcjdc50zzk",
+        "type": "CODE_REVIEW",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the greedy server-task packing code below. What is printed as the final value of [picked, remaining]?",
+        "code": "const durations = [2, 3, 5, 7]; // already sorted ascending\nlet budget = 10;\nlet picked = 0;\n\nfor (const d of durations) {\n    if (d <= budget) {\n        budget -= d;\n        picked++;\n    }\n}\n\nconsole.log([picked, budget]);",
+        "language": "javascript",
+        "options": [
+          "[3, 0]",
+          "[2, 5]",
+          "[3, 2]",
+          "[4, 0]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "d=2: budget=8, picked=1. d=3: budget=5, picked=2. d=5: budget=0, picked=3. d=7 > 0, skipped. Output: [3, 0]."
+      },
+      {
+        "id": "cmxwzucrr000paxpcgx7sj2i6",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table helper functions below, what does remove(ht, \"kiwi\") return when \"kiwi\" is NOT in ht?",
+        "options": [
+          "undefined",
+          "null",
+          "false",
+          "true"
+        ],
+        "correctAnswer": 2,
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "explanation": "remove() checks has(hashTable, key) first; since \"kiwi\" is absent, it does not delete anything and returns false."
+      },
+      {
+        "id": "cmxwzucrs000raxpcuntajucx",
+        "type": "MCQ_MULTI",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which real-world scenarios are ideal use cases for a hash table? (Select all that apply.)",
+        "options": [
+          "Caching API responses by request URL for instant lookup.",
+          "Checking whether a username is already registered during sign-up.",
+          "Counting word or event frequencies in a stream of logs.",
+          "Maintaining items strictly sorted by value without any extra sorting step."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Hash tables excel at O(1) average lookup by key (caching, membership checks, frequency counting). They do not keep entries sorted by value."
+      },
+      {
+        "id": "cmxwzucrt000taxpcwq1fhl4x",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table API shown in the code block, fill in the two missing function names that check key existence and delete a key-value pair.",
+        "blanks": [
+          "has",
+          "remove"
+        ],
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\n___(hashTable, key)         // [Blank 1]: return true if key exists as an own property\n___(hashTable, key)         // [Blank 2]: delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "has",
+          "remove"
+        ],
+        "explanation": "has(hashTable, key) checks own-property existence and remove(hashTable, key) deletes the key if present and returns a boolean."
+      },
+      {
+        "id": "cmxwzucru000vaxpczo0rfl5n",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each hash table operation (from the provided header) on the left with its return value on the right.",
+        "pairs": [
+          {
+            "left": "create()",
+            "right": "A new empty object {}"
+          },
+          {
+            "left": "put(ht, \"a\", 10)",
+            "right": "The updated hashTable object"
+          },
+          {
+            "left": "get(ht, \"missing\")",
+            "right": "undefined"
+          },
+          {
+            "left": "has(ht, \"a\")",
+            "right": "true (boolean)"
+          }
+        ],
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "explanation": "create() returns {}, put() mutates and returns the table, get() returns undefined for missing keys, and has() returns true for own keys."
+      },
+      {
+        "id": "cmxwzucrv000xaxpcaob8cief",
+        "type": "SHORT_ANSWER",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table and linked-node operations below, what value does console.log(toArray(get(buckets, \"h1\"))) produce? Format as [a,b].",
+        "expectedAnswer": "[20,10]",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\n// Linked-node operations (taught in class)\nisEmptyNode(node)       // return true if node is undefined\nnode(value, next)       // create a node; next is optional\nsetValue(node, value)   // change the value stored in the node\nsetNext(node, nextNode) // change the next node\ngetValue(node)          // value stored in the node\ngetNext(node)           // next node; undefined after the last node\ntoArray(node)           // convert the linked list starting at node into an array\nfromArray(array)        // convert an array into a linked list and return head\nprint(node)             // print node values joined with '->'\n\nconst buckets = create();\nlet head = node(10);\nhead = node(20, head); // prepend 20 in front of 10\nput(buckets, \"h1\", head);\nconsole.log(toArray(get(buckets, \"h1\")));",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "[20,10]",
+          "[20, 10]",
+          "20, 10",
+          "20,10"
+        ],
+        "explanation": "node(20, head) creates a node with value 20 whose next is node(10). Storing that head under \"h1\" and calling toArray returns [20, 10]."
+      },
+      {
+        "id": "cmxwzucrx000zaxpc6ueqv92e",
+        "type": "CODE_REVIEW",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the code using the hash table and linked-node operations below. What is printed to the console?",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\n// Linked-node operations (taught in class)\nisEmptyNode(node)       // return true if node is undefined\nnode(value, next)       // create a node; next is optional\nsetValue(node, value)   // change the value stored in the node\nsetNext(node, nextNode) // change the next node\ngetValue(node)          // value stored in the node\ngetNext(node)           // next node; undefined after the last node\ntoArray(node)           // convert the linked list starting at node into an array\nfromArray(array)        // convert an array into a linked list and return head\nprint(node)             // print node values joined with '->'\n\nconst ht = create();\nput(ht, \"list\", fromArray([5, 8, 12]));\nconst first = get(ht, \"list\");\nsetValue(getNext(first), 99);\nconsole.log(has(ht, \"list\"), toArray(first));",
+        "language": "javascript",
+        "options": [
+          "true [5, 99, 12]",
+          "true [99, 8, 12]",
+          "false [5, 99, 12]",
+          "true [5, 8, 99]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "first is node(5). getNext(first) is node(8). setValue changes 8 to 99. has(ht, \"list\") is true and toArray(first) returns [5, 99, 12]."
+      },
+      {
+        "id": "cmxwzucry0011axpc5j0bdqqb",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Why is dynamic programming much faster than naive recursion for computing the 40th Fibonacci number?",
+        "options": [
+          "It stores previously computed Fibonacci values so each subproblem is solved only once.",
+          "It skips odd values of n completely.",
+          "It sorts the recursive call stack in ascending order.",
+          "It uses a greedy heuristic that approximates the answer."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Naive recursion recomputes the same subproblems exponentially many times O(2^n). DP stores each value once, reducing runtime to O(n)."
+      },
+      {
+        "id": "cmxwzucrz0013axpch7gvdqsu",
+        "type": "MCQ_MULTI",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which real-world applications rely on dynamic programming? (Select all that apply.)",
+        "options": [
+          "Spell-checking and DNA alignment using edit distance.",
+          "Finding shortest paths with negative edge weights (Bellman-Ford / Floyd-Warshall).",
+          "Minimum coin change for arbitrary currency denominations.",
+          "Checking whether a single key exists in a hash table."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Edit distance, Bellman-Ford/Floyd-Warshall, and general minimum coin change are classic DP applications. Single-key lookup is a hash table operation."
+      },
+      {
+        "id": "cmxwzucs00015axpcalyjnerc",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the bottom-up DP table for minimum coins needed to make amount 0..6 using coins [1, 3, 4] (dp[i] = min(dp[i - c] + 1) for c <= i).\n\nTable:\n| Amount i | 0 | 1 | 2 | 3 | 4 | 5 | 6 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| dp[i] | 0 | 1 | 2 | [Blank 1] | 1 | [Blank 2] | [Blank 3] |",
+        "blanks": [
+          "1",
+          "2",
+          "2"
+        ],
+        "acceptedKeywords": [
+          "1",
+          "2",
+          "2"
+        ],
+        "explanation": "dp[3]=1 (coin 3), dp[4]=1 (coin 4), dp[5]=min(dp[4]+1, dp[2]+1, dp[1]+1)=2 (4+1), dp[6]=min(dp[5]+1, dp[3]+1, dp[2]+1)=2 (3+3)."
+      },
+      {
+        "id": "cmxwzucs10017axpcgbxieutp",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each dynamic programming term on the left with its correct definition on the right.",
+        "pairs": [
+          {
+            "left": "Overlapping subproblems",
+            "right": "The same smaller subproblem is needed multiple times"
+          },
+          {
+            "left": "Optimal substructure",
+            "right": "Optimal solution is built from optimal solutions to subproblems"
+          },
+          {
+            "left": "Memoization",
+            "right": "Top-down recursion that caches solved subproblems"
+          },
+          {
+            "left": "Tabulation",
+            "right": "Bottom-up iteration filling a DP table from base cases"
+          }
+        ],
+        "explanation": "Overlapping subproblems and optimal substructure determine whether DP applies; memoization and tabulation are the two implementation styles."
+      },
+      {
+        "id": "cmxwzucs20019axpcx21t9d0g",
+        "type": "SHORT_ANSWER",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table memoization code below, what value is stored in memo[4] after fib(5) completes?",
+        "expectedAnswer": "3",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\nconst memo = create();\nfunction fib(n) {\n    if (n <= 1) return n;\n    if (has(memo, n)) return get(memo, n);\n    const val = fib(n - 1) + fib(n - 2);\n    put(memo, n, val);\n    return val;\n}\nfib(5);",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "3"
+        ],
+        "explanation": "fib(0)=0, fib(1)=1, fib(2)=1, fib(3)=2, fib(4)=3. memo[4] stores 3."
+      },
+      {
+        "id": "cmxwzucs3001baxpcsy49wrym",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the bottom-up DP code below for counting unique paths across a 1D board with jumps of 1 or 2. What is printed as the entire dp array?",
+        "code": "const n = 5;\nconst dp = new Array(n + 1).fill(0);\ndp[0] = 1;\ndp[1] = 1;\n\nfor (let i = 2; i <= n; i++) {\n    dp[i] = dp[i - 1] + dp[i - 2];\n}\n\nconsole.log(dp);",
+        "language": "javascript",
+        "options": [
+          "[1, 1, 2, 3, 5, 8]",
+          "[0, 1, 1, 2, 3, 5]",
+          "[1, 2, 3, 5, 8, 13]",
+          "[1, 1, 2, 4, 7, 13]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Starting from dp[0]=1 and dp[1]=1: dp[2]=2, dp[3]=3, dp[4]=5, dp[5]=8. Full array: [1, 1, 2, 3, 5, 8]."
+      },
+      {
+        "id": "cmxwzypf30001i14pm37rrt0y",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the iterative mergeSort below, how many times is merge() called when sorting an array of 4 elements [10, 4, 8, 2]?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "correctAnswer": 2,
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "explanation": "merge() runs once for [0..1], once for [2..3], and once for [0..3] — 3 calls total (always n - 1 merges for n elements)."
+      },
+      {
+        "id": "cmxwzypf50003i14pmljd7pyk",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Why does the condition if (arr[i] <= arr[j]) use <= instead of < inside merge()?",
+        "options": [
+          "To preserve stability by keeping equal elements from the left half before those from the right half.",
+          "To make merge sort run in O(n) worst-case time.",
+          "To avoid using an extra result array.",
+          "To sort the array in descending order."
+        ],
+        "correctAnswer": 0,
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place\n\nif (arr[i] <= arr[j]) {\n    result.push(arr[i]);\n    i = i + 1;\n} else {\n    result.push(arr[j]);\n    j = j + 1;\n}",
+        "language": "javascript",
+        "explanation": "Using <= chooses the left subarray element first on ties, preserving original relative order (stability)."
+      },
+      {
+        "id": "cmxwzypf70005i14p1nr2v8rt",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements are TRUE about the recursive depth of divide-and-conquer merge sort on n elements? (Select all that apply.)",
+        "options": [
+          "Each split divides the subarray size roughly in half.",
+          "The total number of split levels is approximately log2(n).",
+          "At each level, all subarrays combined contain n elements.",
+          "The recursion depth grows linearly as O(n)."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Halving produces O(log n) levels with O(n) total work per level, giving O(n log n) overall time."
+      },
+      {
+        "id": "cmxwzypf80007i14ph1nk4g2b",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the binary search trace table for target = 9 in arr = [2, 5, 7, 9, 14, 18, 25].\n\nTable:\n| Iteration | left | right | mid | arr[mid] | Action |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 0 | 6 | [Blank 1] | 9 | Found! Return [Blank 2] |",
+        "blanks": [
+          "3",
+          "3"
+        ],
+        "acceptedKeywords": [
+          "3",
+          "3"
+        ],
+        "explanation": "mid = Math.floor((0 + 6) / 2) = 3, and arr[3] === 9, so binary search returns 3 on the very first check."
+      },
+      {
+        "id": "cmxwzypfa0009i14phpl6hsxz",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the table showing the subarray size at each merge-sort recursion level for an array of length 16.\n\nTable:\n| Level | Subarray size | Number of subarrays |\n| --- | --- | --- |\n| 0 | 16 | 1 |\n| 1 | [Blank 1] | 2 |\n| 2 | 4 | [Blank 2] |\n| 3 | [Blank 3] | 8 |\n| 4 | 1 | 16 |",
+        "blanks": [
+          "8",
+          "4",
+          "2"
+        ],
+        "acceptedKeywords": [
+          "8",
+          "4",
+          "2"
+        ],
+        "explanation": "Each level halves the subarray size (16→8→4→2→1) and doubles the number of subarrays (1→2→4→8→16)."
+      },
+      {
+        "id": "cmxwzypfb000bi14pie1x2u6k",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each divide-and-conquer algorithm on the left with its worst-case time complexity on the right.",
+        "pairs": [
+          {
+            "left": "Binary search (sorted array)",
+            "right": "O(log n)"
+          },
+          {
+            "left": "Merge sort",
+            "right": "O(n log n)"
+          },
+          {
+            "left": "Quick sort (bad pivot every time)",
+            "right": "O(n²)"
+          },
+          {
+            "left": "Find max via divide-and-conquer",
+            "right": "O(n)"
+          }
+        ],
+        "explanation": "Binary search halves without combining (O(log n)); merge sort is always O(n log n); unbalanced quicksort degrades to O(n²); scanning both halves for max visits every element once (O(n))."
+      },
+      {
+        "id": "cmxwzypfd000di14phfm6smli",
+        "type": "SHORT_ANSWER",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the iterative mergeSort below, which phase is popped FIRST from the stack after the initial split on a 2-element array [5, 2]?",
+        "expectedAnswer": "split",
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place\n\nmergeSort([5, 2]);\n// Initial frame: { start: 0, end: 1, phase: 'split' }",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "split",
+          "'split'",
+          "\"split\""
+        ],
+        "explanation": "After splitting [0..1] (mid=0), the frames pushed are {0,1,merge}, {1,1,split}, and {0,0,split}. LIFO pops {0,0,split} first."
+      },
+      {
+        "id": "cmxwzypfe000fi14p45wz7php",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the divide-and-conquer countEvens function below. What is printed?",
+        "code": "function countEvens(arr, left, right) {\n    if (left === right) return arr[left] % 2 === 0 ? 1 : 0;\n    const mid = Math.floor((left + right) / 2);\n    return countEvens(arr, left, mid) + countEvens(arr, mid + 1, right);\n}\n\nconsole.log(countEvens([3, 4, 7, 8, 10], 0, 4));",
+        "language": "javascript",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The even values are 4, 8, and 10, so the combined count is 3."
+      },
+      {
+        "id": "cmxwzypff000hi14p3k6hlade",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A hash table of size 8 uses hash(k) = k % 8 with linear probing. After inserting 5, 13, and 21 (in that order), at which index is 21 stored?",
+        "options": [
+          "5",
+          "6",
+          "7",
+          "0"
+        ],
+        "correctAnswer": 2,
+        "explanation": "5 % 8 = 5 (stored at 5). 13 % 8 = 5 (occupied → 6). 21 % 8 = 5 (occupied at 5, 6 → stored at 7)."
+      },
+      {
+        "id": "cmxwzypfg000ji14p1sovich5",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table API below, what does get(ht, \"x\") return immediately after remove(ht, \"x\") succeeds?",
+        "options": [
+          "null",
+          "false",
+          "undefined",
+          "0"
+        ],
+        "correctAnswer": 2,
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "explanation": "delete hashTable[\"x\"] removes the property completely, so subsequent get(ht, \"x\") returns undefined."
+      },
+      {
+        "id": "cmxwzypfi000li14pcycmwbcf",
+        "type": "MCQ_MULTI",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about separate chaining with linked lists are TRUE? (Select all that apply.)",
+        "options": [
+          "Each bucket holds the head of a linked list (or undefined if empty).",
+          "Multiple keys that hash to the same index are stored in the same bucket’s linked list.",
+          "In the worst case where all n keys collide into one bucket, lookup takes O(n).",
+          "A separate-chaining table stops accepting new inserts once the number of keys equals the array size."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "code": "// Linked-node operations (taught in class)\nisEmptyNode(node)       // return true if node is undefined\nnode(value, next)       // create a node; next is optional\nsetValue(node, value)   // change the value stored in the node\nsetNext(node, nextNode) // change the next node\ngetValue(node)          // value stored in the node\ngetNext(node)           // next node; undefined after the last node\ntoArray(node)           // convert the linked list starting at node into an array\nfromArray(array)        // convert an array into a linked list and return head\nprint(node)             // print node values joined with '->'",
+        "language": "javascript",
+        "explanation": "Chaining allows arbitrarily many keys per bucket; only open addressing runs out of slots when load factor reaches 1."
+      },
+      {
+        "id": "cmxwzypfj000ni14p3dv0xba6",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A hash table of capacity 5 uses hash(key) = key % 5 with linear probing. Insert keys 7, 12, 17 in order.\n\nTable:\n| Key inserted | hash(key) = key % 5 | Final stored index |\n| --- | --- | --- |\n| 7 | 2 | [Blank 1] |\n| 12 | 2 | [Blank 2] |\n| 17 | 2 | [Blank 3] |",
+        "blanks": [
+          "2",
+          "3",
+          "4"
+        ],
+        "acceptedKeywords": [
+          "2",
+          "3",
+          "4"
+        ],
+        "explanation": "All three keys hash to 2. With linear probing (+1 mod 5): 7→2, 12→3, 17→4."
+      },
+      {
+        "id": "cmxwzypfk000pi14p4mye3k73",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Fill in the blank: The ratio (number of stored keys) / (table capacity) is called the ___ factor of a hash table.",
+        "blanks": [
+          "load"
+        ],
+        "acceptedKeywords": [
+          "load",
+          "load factor"
+        ],
+        "explanation": "The load factor measures how full a hash table is and determines when to resize and rehash."
+      },
+      {
+        "id": "cmxwzypfl000ri14ps07frsvh",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each hash table concept on the left with its correct description on the right.",
+        "pairs": [
+          {
+            "left": "Hash collision",
+            "right": "Two different keys map to the same array index"
+          },
+          {
+            "left": "Rehashing",
+            "right": "Resizing the array and reinserting all keys using a new table size"
+          },
+          {
+            "left": "Linear probing",
+            "right": "Checking index+1, index+2, ... to find an open slot"
+          },
+          {
+            "left": "Separate chaining",
+            "right": "Storing colliding entries in a list at the same bucket"
+          }
+        ],
+        "explanation": "Collisions occur when distinct keys share a hash slot; linear probing and separate chaining handle them; rehashing lowers the load factor."
+      },
+      {
+        "id": "cmxwzypfm000ti14pxn4ur8g9",
+        "type": "SHORT_ANSWER",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table helper API below, how many keys remain in ht when the snippet finishes?",
+        "expectedAnswer": "1",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\nconst ht = create();\nput(ht, \"a\", 1);\nput(ht, \"b\", 2);\nput(ht, \"a\", 99);\nremove(ht, \"b\");\nremove(ht, \"c\");",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "1",
+          "one"
+        ],
+        "explanation": "put(\"a\", 99) overwrites \"a\" (still 2 keys: a, b). remove(\"b\") leaves 1 key (\"a\"). remove(\"c\") does nothing since \"c\" is absent."
+      },
+      {
+        "id": "cmxwzypfn000vi14ps51xq1qz",
+        "type": "CODE_REVIEW",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the two-sum lookup using the hash table API below. What is printed?",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\nconst nums = [4, 7, 2, 9];\nconst target = 9;\nconst seen = create();\nlet found = null;\n\nfor (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (has(seen, need)) {\n        found = [get(seen, need), i];\n        break;\n    }\n    put(seen, nums[i], i);\n}\n\nconsole.log(found);",
+        "language": "javascript",
+        "options": [
+          "[0, 3]",
+          "[1, 2]",
+          "[0, 2]",
+          "null"
+        ],
+        "correctAnswer": 1,
+        "explanation": "i=0: seen={4:0}. i=1: need=2 (no), seen={4:0,7:1}. i=2: need=7 (yes! get(seen,7)=1) → found=[1, 2]."
+      },
+      {
+        "id": "cmxwzypfo000xi14p88gc8p1b",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In job sequencing with deadlines (each job takes 1 unit of time and gives a profit), which greedy ordering maximizes total profit?",
+        "options": [
+          "Sort jobs by profit descending, then place each in the latest free slot on or before its deadline.",
+          "Sort jobs by profit ascending, then place each in slot 1.",
+          "Sort jobs alphabetically by job ID.",
+          "Always pick the job with the largest deadline first regardless of profit."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Picking highest-profit jobs first and scheduling each as late as possible leaves earlier slots open for tighter deadlines."
+      },
+      {
+        "id": "cmxwzypfp000zi14po9lst0hp",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which of the following problems CANNOT always be solved optimally by a greedy algorithm? (Select all that apply.)",
+        "options": [
+          "0/1 Knapsack problem",
+          "Minimum coin change for coin set [1, 3, 4]",
+          "Activity selection sorted by earliest finish time",
+          "Traveling Salesperson Problem (nearest neighbor heuristic)"
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "0/1 Knapsack, [1,3,4] coin change (amount 6), and TSP nearest neighbor can all fail to produce the global optimum greedily."
+      },
+      {
+        "id": "cmxwzypfq0011i14pr26w08fb",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the greedy coin-change trace for amount = 67 using coins [25, 10, 5, 1].\n\nTable:\n| Coin | Coins taken | Amount remaining |\n| --- | --- | --- |\n| 25 | [Blank 1] | 17 |\n| 10 | 1 | [Blank 2] |\n| 5 | 1 | 2 |\n| 1 | 2 | [Blank 3] |",
+        "blanks": [
+          "2",
+          "7",
+          "0"
+        ],
+        "acceptedKeywords": [
+          "2",
+          "7",
+          "0"
+        ],
+        "explanation": "Two 25s (50, rem=17), one 10 (rem=7), one 5 (rem=2), two 1s (rem=0)."
+      },
+      {
+        "id": "cmxwzypfs0013i14phewoqhvn",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each problem on the left with whether a standard greedy approach guarantees the optimal answer on the right.",
+        "pairs": [
+          {
+            "left": "Fractional knapsack",
+            "right": "Always optimal (sort by value/weight)"
+          },
+          {
+            "left": "0/1 knapsack",
+            "right": "Not guaranteed optimal (use DP)"
+          },
+          {
+            "left": "Minimum spanning tree (Kruskal)",
+            "right": "Always optimal (pick smallest safe edge)"
+          },
+          {
+            "left": "Coin change with [1, 3, 4]",
+            "right": "Not guaranteed optimal (fails for amount 6)"
+          }
+        ],
+        "explanation": "Fractional knapsack and MST satisfy the greedy-choice property; 0/1 knapsack and arbitrary coin systems do not."
+      },
+      {
+        "id": "cmxwzypft0015i14pu516292a",
+        "type": "SHORT_ANSWER",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the greedy coin change for amount = 41 using coins [25, 10, 5, 1], what is the TOTAL number of coins used?",
+        "expectedAnswer": "4",
+        "acceptedKeywords": [
+          "4",
+          "four"
+        ],
+        "explanation": "41 = 25 + 10 + 5 + 1 → 4 coins total."
+      },
+      {
+        "id": "cmxwzypfu0017i14pehcrfxkg",
+        "type": "CODE_REVIEW",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the greedy gas-station jump code below. What is printed for stops?",
+        "code": "const weights = [4, 2, 1, 5, 3];\nweights.sort((a, b) => a - b); // ascending: [1, 2, 3, 4, 5]\nlet cap = 7, count = 0;\n\nfor (const w of weights) {\n    if (w <= cap) {\n        cap -= w;\n        count++;\n    }\n}\n\nconsole.log([count, cap]);",
+        "language": "javascript",
+        "options": [
+          "[3, 1]",
+          "[2, 4]",
+          "[4, 0]",
+          "[3, 0]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Pick 1 (cap=6), pick 2 (cap=4), pick 3 (cap=1), skip 4 and 5. Result: [3, 1]."
+      },
+      {
+        "id": "cmxwzypfv0019i14p6fk2opsm",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Why is greedy Huffman coding optimal for lossless text compression?",
+        "options": [
+          "It assigns shorter binary codes to more frequent characters and longer codes to rare characters.",
+          "It assigns equal-length codes to every character.",
+          "It sorts the text alphabetically before encoding.",
+          "It removes duplicate characters from the original file."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Huffman coding builds a prefix-free binary tree placing frequent symbols near the root for minimal total bit length."
+      },
+      {
+        "id": "cmxwzypfw001bi14p73njy12b",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the House Robber DP recurrence dp[i] = Math.max(dp[i - 1], dp[i - 2] + nums[i]), what does dp[i - 1] represent?",
+        "options": [
+          "Skipping house i and keeping the best total up to house i - 1.",
+          "Robbing both house i and house i - 1.",
+          "Restarting the sum from house 0.",
+          "The value of the last house only."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Because adjacent houses cannot both be robbed, at house i you either skip it (dp[i-1]) or rob it plus best up to i-2 (dp[i-2] + nums[i])."
+      },
+      {
+        "id": "cmxwzypfw001di14p830vrxro",
+        "type": "MCQ_MULTI",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements accurately compare memoization and tabulation in dynamic programming? (Select all that apply.)",
+        "options": [
+          "Memoization is top-down and only computes subproblems that are actually needed.",
+          "Tabulation is bottom-up and avoids recursion call-stack overflow risk.",
+          "Both reduce exponential overlapping-subproblem recursion to polynomial time.",
+          "Tabulation cannot store results in an array."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "Memoization caches during recursion (top-down); tabulation fills an array/table iteratively (bottom-up). Both avoid redundant computation."
+      },
+      {
+        "id": "cmxwzypfx001fi14pv1egk0or",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the House Robber DP table for nums = [2, 7, 9, 3, 1] where dp[i] = Math.max(dp[i - 1], dp[i - 2] + nums[i]).\n\nTable:\n| Index i | 0 | 1 | 2 | 3 | 4 |\n| --- | --- | --- | --- | --- | --- |\n| nums[i] | 2 | 7 | 9 | 3 | 1 |\n| dp[i] | 2 | 7 | [Blank 1] | [Blank 2] | [Blank 3] |",
+        "blanks": [
+          "11",
+          "11",
+          "12"
+        ],
+        "acceptedKeywords": [
+          "11",
+          "11",
+          "12"
+        ],
+        "explanation": "dp[2]=max(7,2+9)=11. dp[3]=max(11,7+3)=11. dp[4]=max(11,11+1)=12."
+      },
+      {
+        "id": "cmxwzypfz001hi14pd3hxouuj",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each classic DP problem on the left with its base case or recurrence idea on the right.",
+        "pairs": [
+          {
+            "left": "Fibonacci sequence",
+            "right": "dp[i] = dp[i-1] + dp[i-2]"
+          },
+          {
+            "left": "Min coin change",
+            "right": "dp[i] = min(dp[i - coin] + 1)"
+          },
+          {
+            "left": "House robber",
+            "right": "dp[i] = max(dp[i-1], dp[i-2] + nums[i])"
+          },
+          {
+            "left": "Unique grid paths (right/down)",
+            "right": "dp[r][c] = dp[r-1][c] + dp[r][c-1]"
+          }
+        ],
+        "explanation": "Each DP recurrence expresses the current state using optimal/counted solutions of smaller states."
+      },
+      {
+        "id": "cmxwzypg0001ji14p2dt970sw",
+        "type": "SHORT_ANSWER",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "On a 3x3 grid where you may only move RIGHT or DOWN from top-left (0,0) to bottom-right (2,2), how many unique paths exist?",
+        "expectedAnswer": "6",
+        "acceptedKeywords": [
+          "6",
+          "six"
+        ],
+        "explanation": "Row 0: [1,1,1]. Row 1: [1,2,3]. Row 2: [1,3,6]. So dp[2][2] = 6."
+      },
+      {
+        "id": "cmxwzypg1001li14p2jml2ash",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the maximum-subarray (Kadane DP) code below. What is printed?",
+        "code": "const nums = [-2, 1, -3, 4, -1, 2, 1];\nlet current = nums[0];\nlet best = nums[0];\n\nfor (let i = 1; i < nums.length; i++) {\n    current = Math.max(nums[i], current + nums[i]);\n    best = Math.max(best, current);\n}\n\nconsole.log(best);",
+        "language": "javascript",
+        "options": [
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The best contiguous subarray is [4, -1, 2, 1], which sums to 6."
+      },
+      {
+        "id": "cmxwzypg1001ni14pzqr779ni",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the 1D DP code counting ways to reach sum 4 using steps of 1, 2, or 3 (order matters). What is printed?",
+        "code": "const target = 4;\nconst dp = new Array(target + 1).fill(0);\ndp[0] = 1;\n\nfor (let i = 1; i <= target; i++) {\n    if (i - 1 >= 0) dp[i] += dp[i - 1];\n    if (i - 2 >= 0) dp[i] += dp[i - 2];\n    if (i - 3 >= 0) dp[i] += dp[i - 3];\n}\n\nconsole.log(dp);",
+        "language": "javascript",
+        "options": [
+          "[1, 1, 2, 4, 7]",
+          "[1, 1, 2, 3, 5]",
+          "[0, 1, 2, 4, 7]",
+          "[1, 2, 3, 5, 8]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "dp[0]=1, dp[1]=1, dp[2]=2, dp[3]=4, dp[4]=4+2+1=7. Full array: [1, 1, 2, 4, 7]."
+      },
+      {
+        "id": "cmxx016rn0001oql1d3itqjuw",
+        "type": "MCQ_SINGLE",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "When calling mergeSort([7, 3, 9, 1, 5]) with start = 0 and end = 4, what is the value of mid on the very first split?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "correctAnswer": 1,
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "explanation": "mid = Math.floor((0 + 4) / 2) = 2, splitting into [0..2] ([7, 3, 9]) and [3..4] ([1, 5])."
+      },
+      {
+        "id": "cmxx016rv0003oql18fhjgbwb",
+        "type": "MCQ_MULTI",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements correctly describe the two leftover-copy loops in merge(arr, start, mid, end)? (Select all that apply.)",
+        "options": [
+          "At most one of these two loops executes on any given call to merge().",
+          "They append remaining already-sorted elements from whichever half was not exhausted.",
+          "Without them, elements from the longer or larger-valued half could be lost.",
+          "They re-sort the entire array from index 0 to arr.length - 1."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place\n\nwhile (i < mid + 1) { result.push(arr[i]); i++; }\nwhile (j < end + 1) { result.push(arr[j]); j++; }",
+        "language": "javascript",
+        "explanation": "The main while loop stops when either i === mid+1 or j === end+1, so at most one remainder loop runs to preserve every element."
+      },
+      {
+        "id": "cmxx016rx0005oql1w3cmpnh0",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace binary search for target = 30 in sorted array [5, 10, 15, 20, 25, 30, 35].\n\nTable:\n| Iteration | left | right | mid | arr[mid] | Next bound update |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 0 | 6 | 3 | 20 | left = [Blank 1] |\n| 2 | 4 | 6 | [Blank 2] | 30 | Found! Return 5 |",
+        "blanks": [
+          "4",
+          "5"
+        ],
+        "acceptedKeywords": [
+          "4",
+          "5"
+        ],
+        "explanation": "Iteration 1: arr[3]=20 < 30 → left = mid + 1 = 4. Iteration 2: mid = Math.floor((4 + 6) / 2) = 5, arr[5]=30."
+      },
+      {
+        "id": "cmxx016ry0007oql1fftseb1h",
+        "type": "SHORT_ANSWER",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In the recursive power function below, what single value does fastPow(2, 5) return?",
+        "expectedAnswer": "32",
+        "code": "function fastPow(base, exp) {\n    if (exp === 0) return 1;\n    const half = fastPow(base, Math.floor(exp / 2));\n    if (exp % 2 === 0) return half * half;\n    return base * half * half;\n}\n\nconsole.log(fastPow(2, 5));",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "32"
+        ],
+        "explanation": "fastPow(2,0)=1, fastPow(2,1)=2, fastPow(2,2)=4, fastPow(2,5)=2*4*4=32."
+      },
+      {
+        "id": "cmxx016rz0009oql1darjo0qi",
+        "type": "CODE_REVIEW",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the divide-and-conquer findMax function below. What is printed?",
+        "code": "function findMax(arr, left, right) {\n    if (left === right) return arr[left];\n    const mid = Math.floor((left + right) / 2);\n    const leftMax = findMax(arr, left, mid);\n    const rightMax = findMax(arr, mid + 1, right);\n    return leftMax >= rightMax ? leftMax : rightMax;\n}\n\nconsole.log(findMax([12, 7, 29, 3, 18, 29], 0, 5));",
+        "language": "javascript",
+        "options": [
+          "18",
+          "29",
+          "12",
+          "3"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Left half [12, 7, 29] has max 29; right half [3, 18, 29] has max 29; combining returns 29."
+      },
+      {
+        "id": "cmxx016rz000boql1vcaosa34",
+        "type": "MCQ_SINGLE",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which JavaScript problem is solved in O(n) average time using a hash table instead of O(n²) nested loops?",
+        "options": [
+          "Checking whether an array contains any duplicate values.",
+          "Printing all elements of an array in reverse order.",
+          "Sorting an array with merge sort.",
+          "Finding the minimum element of an unsorted array."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Inserting each element into a hash table and checking has(seen, x) detects duplicates in a single O(n) pass."
+      },
+      {
+        "id": "cmxx016s0000doql1h37khlxz",
+        "type": "MCQ_MULTI",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about quadratic probing are TRUE compared to linear probing? (Select all that apply.)",
+        "options": [
+          "It probes offsets +1², +2², +3², ... instead of +1, +2, +3, ...",
+          "It helps reduce primary clustering of adjacent occupied slots.",
+          "It always guarantees zero collisions even when the table is full.",
+          "Both are open-addressing collision-resolution strategies."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Quadratic probing is an open-addressing technique that jumps by squared offsets to reduce primary clustering; collisions still happen."
+      },
+      {
+        "id": "cmxx016s1000foql166aclj8c",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A hash table of capacity 6 uses hash(key) = key % 6 with linear probing. Insert 4, 10, 16, 22 in order.\n\nTable:\n| Key | key % 6 | Stored index |\n| --- | --- | --- |\n| 4 | 4 | [Blank 1] |\n| 10 | 4 | 5 |\n| 16 | 4 | [Blank 2] |\n| 22 | 4 | [Blank 3] |",
+        "blanks": [
+          "4",
+          "0",
+          "1"
+        ],
+        "acceptedKeywords": [
+          "4",
+          "0",
+          "1"
+        ],
+        "explanation": "All four keys hash to 4. Linear probing wraps around modulo 6: 4→4, 10→5, 16→0, 22→1."
+      },
+      {
+        "id": "cmxx016s2000hoql1hpkt40ia",
+        "type": "SHORT_ANSWER",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using the hash table helper API below, what does console.log(remove(ht, \"pen\"), has(ht, \"pen\")) print?",
+        "expectedAnswer": "true false",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\nconst ht = create();\nput(ht, \"pen\", 2);\nput(ht, \"book\", 10);\nconsole.log(remove(ht, \"pen\"), has(ht, \"pen\"));",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "true false",
+          "true, false",
+          "true,false"
+        ],
+        "explanation": "remove(ht, \"pen\") deletes \"pen\" and returns true; calling has(ht, \"pen\") afterwards returns false."
+      },
+      {
+        "id": "cmxx016s3000joql11c9fxfgm",
+        "type": "CODE_REVIEW",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the first-repeating-character detector using the hash table API below. What is printed?",
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false\n\nconst chars = [\"a\", \"b\", \"c\", \"b\", \"a\"];\nconst seen = create();\nlet repeat = \"none\";\n\nfor (const ch of chars) {\n    if (has(seen, ch)) {\n        repeat = ch;\n        break;\n    }\n    put(seen, ch, true);\n}\n\nconsole.log(repeat);",
+        "language": "javascript",
+        "options": [
+          "a",
+          "b",
+          "c",
+          "none"
+        ],
+        "correctAnswer": 1,
+        "explanation": "\"a\", \"b\", \"c\" are inserted first. On index 3, \"b\" is already in seen, so repeat is set to \"b\" and the loop breaks."
+      },
+      {
+        "id": "cmxx016s3000loql18sx2opzj",
+        "type": "MCQ_SINGLE",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In minimum spanning tree construction using Kruskal’s algorithm, which edge is chosen at each step?",
+        "options": [
+          "The smallest-weight edge that does not create a cycle.",
+          "The largest-weight edge in the graph.",
+          "Any edge connected to the last vertex in alphabetical order.",
+          "The edge that creates the shortest cycle."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Kruskal’s algorithm sorts edges by ascending weight and greedily adds each safe edge that does not form a cycle."
+      },
+      {
+        "id": "cmxx016s4000noql17desmkea",
+        "type": "MCQ_MULTI",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about the fractional knapsack problem are TRUE? (Select all that apply.)",
+        "options": [
+          "Items can be divided so a fraction of the last fitting item may be taken.",
+          "Sorting items by value / weight ratio descending guarantees an optimal greedy solution.",
+          "Taking the heaviest item first always maximizes total value.",
+          "Time complexity is dominated by sorting the items: O(n log n)."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "Fractional knapsack is optimally solved in O(n log n) time by sorting by value-to-weight ratio descending and taking fractions as needed."
+      },
+      {
+        "id": "cmxx016s5000poql15ftkugdk",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A delivery driver wants to load the maximum number of boxes within capacity 12. Sort boxes ascending: [2, 3, 4, 5, 6].\n\nTable:\n| Box weight | Loaded? | Remaining capacity | Boxes count |\n| --- | --- | --- | --- |\n| 2 | Yes | 10 | 1 |\n| 3 | Yes | [Blank 1] | 2 |\n| 4 | Yes | 3 | [Blank 2] |\n| 5 | No | 3 | [Blank 3] |",
+        "blanks": [
+          "7",
+          "3",
+          "3"
+        ],
+        "acceptedKeywords": [
+          "7",
+          "3",
+          "3"
+        ],
+        "explanation": "After 2: rem=10, count=1. After 3: rem=7, count=2. After 4: rem=3, count=3. Box 5 exceeds remaining capacity 3 so it is skipped."
+      },
+      {
+        "id": "cmxx016s6000roql1phhc2m05",
+        "type": "SHORT_ANSWER",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using greedy activity selection (earliest finish time first) on [[1,2], [2,4], [1,3], [4,5], [3,6]], how many activities are selected?",
+        "expectedAnswer": "3",
+        "acceptedKeywords": [
+          "3",
+          "three"
+        ],
+        "explanation": "Sorted by finish time: [1,2], [1,3], [2,4], [4,5], [3,6]. Pick [1,2], [2,4], [4,5] → 3 activities."
+      },
+      {
+        "id": "cmxx016s7000toql1v5vs11cr",
+        "type": "CODE_REVIEW",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the greedy minimum-refills simulation below (car can travel max 4 units per tank). What is printed for refills?",
+        "code": "const stops = [0, 2, 4, 6, 8, 9];\nconst maxDist = 4;\nlet pos = 0;\nlet refills = 0;\n\nwhile (pos < stops.length - 1) {\n    let next = pos;\n    while (next + 1 < stops.length && stops[next + 1] - stops[pos] <= maxDist) {\n        next++;\n    }\n    pos = next;\n    if (pos < stops.length - 1) refills++;\n}\n\nconsole.log(refills);",
+        "language": "javascript",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "correctAnswer": 1,
+        "explanation": "From 0 reach 4 (refill #1). From 4 reach 8 (refill #2). From 8 reach 9 (destination, no refill). Total refills = 2."
+      },
+      {
+        "id": "cmxx016s8000voql1bjgnh72i",
+        "type": "MCQ_SINGLE",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which data structure is most commonly used in bottom-up tabulation to store subproblem results indexed by state?",
+        "options": [
+          "A 1D or 2D array (table).",
+          "A FIFO queue only.",
+          "A singly linked list scanned linearly on every lookup.",
+          "A random number generator."
+        ],
+        "correctAnswer": 0,
+        "explanation": "Tabulation stores solved subproblem values in a 1D or 2D array so each state lookup takes O(1) time."
+      },
+      {
+        "id": "cmxx016s8000xoql1hzlonnsi",
+        "type": "MCQ_MULTI",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Which statements about the 0/1 Knapsack DP problem are TRUE? (Select all that apply.)",
+        "options": [
+          "Each item can either be taken completely (1) or left behind (0).",
+          "Greedy selection by value-to-weight ratio does NOT always give the optimal answer.",
+          "DP evaluates both taking the item and skipping the item for each capacity state.",
+          "It always runs in O(1) constant time regardless of items or capacity."
+        ],
+        "correctAnswers": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "0/1 Knapsack requires deciding take-or-skip per item with DP, taking O(n * capacity) time — greedy can fail."
+      },
+      {
+        "id": "cmxx016s9000zoql1dsyd4ilz",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the bottom-up DP table for climbing stairs with 1 or 2 steps at a time (dp[i] = dp[i-1] + dp[i-2], dp[0]=1, dp[1]=1).\n\nTable:\n| Step i | 0 | 1 | 2 | 3 | 4 | 5 | 6 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| dp[i] | 1 | 1 | 2 | [Blank 1] | 5 | [Blank 2] | [Blank 3] |",
+        "blanks": [
+          "3",
+          "8",
+          "13"
+        ],
+        "acceptedKeywords": [
+          "3",
+          "8",
+          "13"
+        ],
+        "explanation": "dp[3]=2+1=3, dp[4]=3+2=5, dp[5]=5+3=8, dp[6]=8+5=13."
+      },
+      {
+        "id": "cmxx016sb0011oql1ioul3f7d",
+        "type": "SHORT_ANSWER",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For minimum coin change using coins [1, 3, 4], what is the minimum number of coins needed to make amount 6?",
+        "expectedAnswer": "2",
+        "acceptedKeywords": [
+          "2",
+          "two"
+        ],
+        "explanation": "DP finds 3 + 3 = 6 using 2 coins (whereas greedy would pick 4 + 1 + 1 = 3 coins)."
+      },
+      {
+        "id": "cmxx016sd0013oql1r1k4pxk7",
+        "type": "CODE_REVIEW",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the 2D grid unique-paths DP code below. What is printed?",
+        "code": "const rows = 2, cols = 4;\nconst dp = Array.from({ length: rows }, () => new Array(cols).fill(1));\n\nfor (let r = 1; r < rows; r++) {\n    for (let c = 1; c < cols; c++) {\n        dp[r][c] = dp[r - 1][c] + dp[r][c - 1];\n    }\n}\n\nconsole.log(dp[rows - 1]);",
+        "language": "javascript",
+        "options": [
+          "[1, 2, 3, 4]",
+          "[1, 1, 1, 1]",
+          "[1, 3, 6, 10]",
+          "[1, 2, 4, 8]"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Row 0 is [1,1,1,1]. Row 1 computes: [1, 1+1=2, 1+2=3, 1+3=4] → [1, 2, 3, 4]."
+      },
+      {
+        "id": "cmxx07sr30001drmrlhr54ygf",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each phase of divide-and-conquer sorting on the left with what it produces for [14, 7, 3, 12] on the right.",
+        "pairs": [
+          {
+            "left": "Initial input",
+            "right": "[14, 7, 3, 12]"
+          },
+          {
+            "left": "After first divide",
+            "right": "[14, 7] and [3, 12]"
+          },
+          {
+            "left": "Sorted subarrays before final merge",
+            "right": "[7, 14] and [3, 12]"
+          },
+          {
+            "left": "After final combine (merge)",
+            "right": "[3, 7, 12, 14]"
+          }
+        ],
+        "explanation": "Merge sort splits at the midpoint, sorts both halves independently, and merges them into sorted order."
+      },
+      {
+        "id": "cmxx07srb0003drmrqc5ql0gz",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each variable in merge(arr, start, mid, end) on the left with its purpose on the right.",
+        "pairs": [
+          {
+            "left": "i = start",
+            "right": "Pointer scanning the left sorted subarray arr[start..mid]"
+          },
+          {
+            "left": "j = mid + 1",
+            "right": "Pointer scanning the right sorted subarray arr[mid+1..end]"
+          },
+          {
+            "left": "result = []",
+            "right": "Temporary array holding merged elements in sorted order"
+          },
+          {
+            "left": "k (0..result.length-1)",
+            "right": "Offset used to copy result back into arr starting at start"
+          }
+        ],
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "explanation": "Pointers i and j walk the two halves into result, then k copies result back into arr[start..end]."
+      },
+      {
+        "id": "cmxx07src0005drmrzup5r7tz",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each binary search comparison result (arr[mid] vs target) on the left with the next step on the right.",
+        "pairs": [
+          {
+            "left": "arr[mid] === target",
+            "right": "Return mid immediately"
+          },
+          {
+            "left": "arr[mid] < target",
+            "right": "Search right half by setting left = mid + 1"
+          },
+          {
+            "left": "arr[mid] > target",
+            "right": "Search left half by setting right = mid - 1"
+          },
+          {
+            "left": "left > right",
+            "right": "Target is absent; return -1"
+          }
+        ],
+        "explanation": "Binary search discards half the search space each step until the target is found or the bounds cross."
+      },
+      {
+        "id": "cmxx07srd0007drmrspzxyl0b",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each divide-and-conquer recurrence relation on the left with its resulting Big-O time complexity on the right.",
+        "pairs": [
+          {
+            "left": "T(n) = T(n/2) + O(1)",
+            "right": "O(log n) — Binary search"
+          },
+          {
+            "left": "T(n) = 2T(n/2) + O(n)",
+            "right": "O(n log n) — Merge sort"
+          },
+          {
+            "left": "T(n) = 2T(n/2) + O(1)",
+            "right": "O(n) — Divide-and-conquer array sum"
+          },
+          {
+            "left": "T(n) = T(n-1) + O(n)",
+            "right": "O(n²) — Unbalanced single-element split"
+          }
+        ],
+        "explanation": "By the Master Theorem intuition: halving with O(1) work is O(log n); two halves with O(n) merge is O(n log n)."
+      },
+      {
+        "id": "cmxx07sre0009drmrlkpyf3gi",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each sorting algorithm property on the left with the algorithm it BEST characterizes on the right.",
+        "pairs": [
+          {
+            "left": "Stable, always O(n log n), O(n) extra space",
+            "right": "Merge sort"
+          },
+          {
+            "left": "Fastest in-place average O(n log n), O(n²) worst case",
+            "right": "Quick sort"
+          },
+          {
+            "left": "Requires already-sorted input to locate one key",
+            "right": "Binary search"
+          },
+          {
+            "left": "Works on unsorted data by checking items one by one",
+            "right": "Linear search"
+          }
+        ],
+        "explanation": "Merge sort trades O(n) extra memory for guaranteed O(n log n) stability."
+      },
+      {
+        "id": "cmxx07srf000bdrmrq4eos8wi",
+        "type": "MATCHING",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each stack frame pushed during mergeSort([20, 10, 30, 5]) (start=0, end=3, mid=1) on the left with when it is popped on the right.",
+        "pairs": [
+          {
+            "left": "{ start: 0, end: 1, phase: \"split\" }",
+            "right": "Popped 1st (top of stack)"
+          },
+          {
+            "left": "{ start: 2, end: 3, phase: \"split\" }",
+            "right": "Popped after left half [0..1] finishes"
+          },
+          {
+            "left": "{ start: 0, end: 3, phase: \"merge\" }",
+            "right": "Popped last (bottom of these three frames)"
+          },
+          {
+            "left": "{ start: 0, end: 0, phase: \"split\" }",
+            "right": "Skipped immediately because start >= end"
+          }
+        ],
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "explanation": "Because the stack is LIFO, the left split runs first, then the right split, then the parent merge frame."
+      },
+      {
+        "id": "cmxx07srf000ddrmrmwllonry",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In merge sort on an array of n elements, the merge step runs in ___ time per recursion level across ___ levels, yielding ___ total time.",
+        "blanks": [
+          "O(n)",
+          "O(log n)",
+          "O(n log n)"
+        ],
+        "acceptedKeywords": [
+          "O(n), n",
+          "O(log n), log n, log2(n)",
+          "O(n log n), O(nlogn)"
+        ],
+        "explanation": "Multiplying O(n) merge work per level by O(log n) levels gives O(n log n)."
+      },
+      {
+        "id": "cmxx07srg000fdrmr7y0kxoof",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the table showing the total number of merge() calls required by merge sort for different array lengths (formula: n - 1).\n\nTable:\n| Array length n | Number of merge() calls |\n| --- | --- |\n| 2 | [Blank 1] |\n| 5 | [Blank 2] |\n| 8 | [Blank 3] |\n| 12 | [Blank 4] |",
+        "blanks": [
+          "1",
+          "4",
+          "7",
+          "11"
+        ],
+        "acceptedKeywords": [
+          "1",
+          "4",
+          "7",
+          "11"
+        ],
+        "explanation": "Merging n singletons into 1 sorted array always requires exactly n - 1 binary merges."
+      },
+      {
+        "id": "cmxx07srh000hdrmrgfsg9ra3",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Trace the merge of left = [1, 5, 9] and right = [2, 4, 8] step by step. Fill in the pushed value and updated pointers.\n\nTable:\n| Step | Compare | Value pushed | New i | New j |\n| --- | --- | --- | --- | --- |\n| 1 | 1 <= 2 | 1 | [Blank 1] | 0 |\n| 2 | 5 <= 2 (false) | [Blank 2] | 1 | 1 |\n| 3 | 5 <= 4 (false) | 4 | 1 | [Blank 3] |\n| 4 | 5 <= 8 | [Blank 4] | 2 | 2 |",
+        "blanks": [
+          "1",
+          "2",
+          "2",
+          "5"
+        ],
+        "acceptedKeywords": [
+          "1",
+          "2",
+          "2",
+          "5"
+        ],
+        "explanation": "Step 1 pushes 1 (i=1). Step 2 pushes 2 (j=1). Step 3 pushes 4 (j=2). Step 4 pushes 5 (i=2)."
+      },
+      {
+        "id": "cmxx07sri000jdrmr88yrx4s9",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the binary search trace table for target = 3 in arr = [1, 3, 6, 10, 15, 21, 28].\n\nTable:\n| Iteration | left | right | mid | arr[mid] | Comparison |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 0 | 6 | [Blank 1] | 10 | 10 > 3 → right = [Blank 2] |\n| 2 | 0 | 2 | [Blank 3] | 3 | Found at index [Blank 4] |",
+        "blanks": [
+          "3",
+          "2",
+          "1",
+          "1"
+        ],
+        "acceptedKeywords": [
+          "3",
+          "2",
+          "1",
+          "1"
+        ],
+        "explanation": "Iteration 1: mid=3 (10>3) sets right=2. Iteration 2: mid=Math.floor((0+2)/2)=1, arr[1]===3."
+      },
+      {
+        "id": "cmxx07sri000ldrmrwkxbuw2g",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In iterative mergeSort, the base case that stops splitting a subarray of length 0 or 1 is written as: if (___ >= ___) continue;",
+        "blanks": [
+          "start",
+          "end"
+        ],
+        "code": "// Iterative stack-based merge sort operations (taught in class)\n// Stack frame shape: { start, end, phase } where phase is 'split' or 'merge'\n// On 'split' (when start < end), pushes in order:\n//   1. { start, end, phase: 'merge' }\n//   2. { start: mid + 1, end, phase: 'split' }\n//   3. { start, end: mid, phase: 'split' }\n// where mid = Math.floor((start + end) / 2)\nmerge(arr, start, mid, end) // merges sorted arr[start..mid] and arr[mid+1..end] in place",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "start",
+          "end"
+        ],
+        "explanation": "When start >= end, the range has 1 or 0 elements and is already sorted."
+      },
+      {
+        "id": "cmxx07srj000ndrmrsypfyrv0",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Fill in the midpoint index mid = Math.floor((start + end) / 2) for each subarray range.\n\nTable:\n| start | end | mid |\n| --- | --- | --- |\n| 0 | 7 | [Blank 1] |\n| 4 | 9 | [Blank 2] |\n| 2 | 5 | [Blank 3] |\n| 6 | 7 | [Blank 4] |",
+        "blanks": [
+          "3",
+          "6",
+          "3",
+          "6"
+        ],
+        "acceptedKeywords": [
+          "3",
+          "6",
+          "3",
+          "6"
+        ],
+        "explanation": "floor(7/2)=3, floor(13/2)=6, floor(7/2)=3, floor(13/2)=6."
+      },
+      {
+        "id": "cmxx07srk000pdrmrvm6ncf95",
+        "type": "FILL_BLANK",
+        "topic": "Divide and Conquer",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "When merging two halves of total length n = 100 in merge sort, the worst-case number of elements copied into the temporary result array is ___ and the extra space complexity is ___.",
+        "blanks": [
+          "100",
+          "O(n)"
+        ],
+        "acceptedKeywords": [
+          "100",
+          "O(n), n"
+        ],
+        "explanation": "All 100 elements are moved into result before copying back, requiring O(n) auxiliary space."
+      },
+      {
+        "id": "cmxx07srk000rdrmral2wcza7",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each hash table helper function call on the left with its effect on ht = { a: 1, b: 2 } on the right.",
+        "pairs": [
+          {
+            "left": "put(ht, \"c\", 3)",
+            "right": "Adds key \"c\" with value 3 and returns ht"
+          },
+          {
+            "left": "put(ht, \"a\", 9)",
+            "right": "Overwrites value of \"a\" from 1 to 9"
+          },
+          {
+            "left": "remove(ht, \"b\")",
+            "right": "Deletes \"b\" and returns true"
+          },
+          {
+            "left": "remove(ht, \"z\")",
+            "right": "Leaves ht unchanged and returns false"
+          }
+        ],
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "explanation": "put inserts or overwrites keys; remove deletes only own properties and returns whether deletion occurred."
+      },
+      {
+        "id": "cmxx07srl000tdrmr2y2jeyaj",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each linked-list helper function on the left with its purpose when used for hash-table separate chaining on the right.",
+        "pairs": [
+          {
+            "left": "node(value, next)",
+            "right": "Creates a new bucket chain node pointing to next"
+          },
+          {
+            "left": "getNext(node)",
+            "right": "Advances to the next colliding entry in the bucket"
+          },
+          {
+            "left": "isEmptyNode(node)",
+            "right": "Checks whether a bucket chain has reached undefined"
+          },
+          {
+            "left": "toArray(node)",
+            "right": "Converts all colliding items in one bucket into an array"
+          }
+        ],
+        "code": "// Linked-node operations (taught in class)\nisEmptyNode(node)       // return true if node is undefined\nnode(value, next)       // create a node; next is optional\nsetValue(node, value)   // change the value stored in the node\nsetNext(node, nextNode) // change the next node\ngetValue(node)          // value stored in the node\ngetNext(node)           // next node; undefined after the last node\ntoArray(node)           // convert the linked list starting at node into an array\nfromArray(array)        // convert an array into a linked list and return head\nprint(node)             // print node values joined with '->'",
+        "language": "javascript",
+        "explanation": "Each bucket in separate chaining holds a linked list head operated on via node, getNext, isEmptyNode, and toArray."
+      },
+      {
+        "id": "cmxx07srm000vdrmr8mca4qva",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each real-world system on the left with the key -> value mapping a hash table would store on the right.",
+        "pairs": [
+          {
+            "left": "DNS resolver cache",
+            "right": "domain name -> IP address"
+          },
+          {
+            "left": "Shopping cart",
+            "right": "product ID -> quantity"
+          },
+          {
+            "left": "Symbol table in a compiler",
+            "right": "variable name -> type & scope info"
+          },
+          {
+            "left": "Word frequency counter",
+            "right": "word -> occurrence count"
+          }
+        ],
+        "explanation": "Hash tables map unique lookup keys directly to associated records for fast average-case retrieval."
+      },
+      {
+        "id": "cmxx07srn000xdrmrb9486dhp",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each hash table operation case on the left with its time complexity on the right.",
+        "pairs": [
+          {
+            "left": "Average lookup (good hash, low load factor)",
+            "right": "O(1)"
+          },
+          {
+            "left": "Worst-case lookup (all keys collide)",
+            "right": "O(n)"
+          },
+          {
+            "left": "Rehashing n keys into a larger table",
+            "right": "O(n)"
+          },
+          {
+            "left": "Checking key existence with has(ht, k)",
+            "right": "O(1) average"
+          }
+        ],
+        "explanation": "Good hashing yields O(1) average lookup/has, while full collisions or rehashing touch all n items."
+      },
+      {
+        "id": "cmxx07srn000zdrmro6xuk96o",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each key k on the left with its hash index using hash(k) = k % 11 on the right.",
+        "pairs": [
+          {
+            "left": "k = 22",
+            "right": "Index 0"
+          },
+          {
+            "left": "k = 25",
+            "right": "Index 3"
+          },
+          {
+            "left": "k = 40",
+            "right": "Index 7"
+          },
+          {
+            "left": "k = 54",
+            "right": "Index 10"
+          }
+        ],
+        "explanation": "22 % 11 = 0, 25 % 11 = 3, 40 % 11 = 7, 54 % 11 = 10."
+      },
+      {
+        "id": "cmxx07sro0011drmrjsidpb6p",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each collision-handling strategy on the left with its main drawback on the right.",
+        "pairs": [
+          {
+            "left": "Linear probing",
+            "right": "Primary clustering of consecutive occupied slots"
+          },
+          {
+            "left": "Quadratic probing",
+            "right": "Secondary clustering and may fail to find empty slots if load is high"
+          },
+          {
+            "left": "Separate chaining",
+            "right": "Extra pointer/node memory overhead per entry"
+          },
+          {
+            "left": "No collision handling",
+            "right": "Overwrites and loses previously stored colliding keys"
+          }
+        ],
+        "explanation": "Every collision strategy balances memory overhead, clustering behavior, and load-factor sensitivity."
+      },
+      {
+        "id": "cmxx07srq0013drmrk66zd963",
+        "type": "MATCHING",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each JS expression using the linked-node API on the left with its output for list = fromArray([\"x\", \"y\", \"z\"]) on the right.",
+        "pairs": [
+          {
+            "left": "getValue(list)",
+            "right": "\"x\""
+          },
+          {
+            "left": "getValue(getNext(list))",
+            "right": "\"y\""
+          },
+          {
+            "left": "getNext(getNext(getNext(list)))",
+            "right": "undefined"
+          },
+          {
+            "left": "toArray(list)",
+            "right": "[\"x\", \"y\", \"z\"]"
+          }
+        ],
+        "code": "// Linked-node operations (taught in class)\nisEmptyNode(node)       // return true if node is undefined\nnode(value, next)       // create a node; next is optional\nsetValue(node, value)   // change the value stored in the node\nsetNext(node, nextNode) // change the next node\ngetValue(node)          // value stored in the node\ngetNext(node)           // next node; undefined after the last node\ntoArray(node)           // convert the linked list starting at node into an array\nfromArray(array)        // convert an array into a linked list and return head\nprint(node)             // print node values joined with '->'",
+        "language": "javascript",
+        "explanation": "list points to \"x\", next is \"y\", third is \"z\" whose next is undefined."
+      },
+      {
+        "id": "cmxx07srq0015drmrwjqq1s1h",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A hash table of capacity 9 uses hash(k) = k % 9 with linear probing. Insert keys 11, 20, 29, 38 in order.\n\nTable:\n| Key | key % 9 | Stored index |\n| --- | --- | --- |\n| 11 | 2 | [Blank 1] |\n| 20 | 2 | [Blank 2] |\n| 29 | 2 | [Blank 3] |\n| 38 | 2 | [Blank 4] |",
+        "blanks": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "acceptedKeywords": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "explanation": "All four keys hash to 2; linear probing places them consecutively at indices 2, 3, 4, and 5."
+      },
+      {
+        "id": "cmxx07srr0017drmri1jgfphe",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Compute the load factor (keys / capacity) for each hash table configuration below (write as a decimal).\n\nTable:\n| Stored keys | Capacity | Load factor |\n| --- | --- | --- |\n| 5 | 10 | [Blank 1] |\n| 6 | 8 | [Blank 2] |\n| 9 | 12 | [Blank 3] |\n| 20 | 20 | [Blank 4] |",
+        "blanks": [
+          "0.5",
+          "0.75",
+          "0.75",
+          "1"
+        ],
+        "acceptedKeywords": [
+          "0.5",
+          "0.75",
+          "0.75",
+          "1, 1.0"
+        ],
+        "explanation": "5/10 = 0.5, 6/8 = 0.75, 9/12 = 0.75, 20/20 = 1 (full table)."
+      },
+      {
+        "id": "cmxx07srt0019drmrcfmqrx9b",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Using quadratic probing with initial hash index h = 3 and table size 10, the first 4 probed indices for step i = 0, 1, 2, 3 using (h + i²) % 10 are ___, ___, ___, and ___.",
+        "blanks": [
+          "3",
+          "4",
+          "7",
+          "2"
+        ],
+        "acceptedKeywords": [
+          "3",
+          "4",
+          "7",
+          "2"
+        ],
+        "explanation": "i=0: (3+0)%10=3; i=1: (3+1)%10=4; i=2: (3+4)%10=7; i=3: (3+9)%10=2."
+      },
+      {
+        "id": "cmxx07sru001bdrmr1eszhxzh",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the state table of the hash table ht after each API call (initially created with create()).\n\nTable:\n| Step | Statement | has(ht, \"a\") | get(ht, \"a\") |\n| --- | --- | --- | --- |\n| 1 | const ht = create(); | [Blank 1] | undefined |\n| 2 | put(ht, \"a\", 10); | true | [Blank 2] |\n| 3 | put(ht, \"a\", 25); | true | [Blank 3] |\n| 4 | remove(ht, \"a\"); | false | [Blank 4] |",
+        "blanks": [
+          "false",
+          "10",
+          "25",
+          "undefined"
+        ],
+        "code": "// Hash-table operations (taught in class)\ncreate()                    // create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\nget(hashTable, key)         // return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "false",
+          "10",
+          "25",
+          "undefined"
+        ],
+        "explanation": "create() is empty (false). put sets 10, then overwrites with 25. remove deletes \"a\" so get returns undefined."
+      },
+      {
+        "id": "cmxx07sru001ddrmry2q6vnw5",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Fill in the missing two function names in the masked hash table header below.",
+        "blanks": [
+          "create",
+          "get"
+        ],
+        "code": "// Hash-table operations (taught in class)\n___()                       // [Blank 1]: create and return an empty hash table object\nput(hashTable, key, value)  // store key -> value and return hashTable\n___(hashTable, key)         // [Blank 2]: return the value stored for key (undefined if absent)\nhas(hashTable, key)         // return true if key exists as an own property\nremove(hashTable, key)      // delete key if present; return true if removed, else false",
+        "language": "javascript",
+        "acceptedKeywords": [
+          "create",
+          "get"
+        ],
+        "explanation": "create() initializes an empty object and get(hashTable, key) retrieves the stored value."
+      },
+      {
+        "id": "cmxx07srv001fdrmry5rab8po",
+        "type": "FILL_BLANK",
+        "topic": "Hash Table",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In JavaScript, calling ht.___(key) checks whether key is an own property directly on the object rather than inherited from its prototype.",
+        "blanks": [
+          "hasOwnProperty"
+        ],
+        "acceptedKeywords": [
+          "hasOwnProperty"
+        ],
+        "explanation": "Object.prototype.hasOwnProperty avoids false positives from inherited properties like \"toString\"."
+      },
+      {
+        "id": "cmxx07srv001hdrmr6pw3i9ju",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each greedy algorithm on the left with the data structure commonly used to implement it efficiently on the right.",
+        "pairs": [
+          {
+            "left": "Dijkstra’s shortest path",
+            "right": "Min-priority queue (min-heap)"
+          },
+          {
+            "left": "Huffman coding",
+            "right": "Min-heap / priority queue of frequencies"
+          },
+          {
+            "left": "Kruskal’s MST",
+            "right": "Disjoint-set (Union-Find) + sorted edge list"
+          },
+          {
+            "left": "Activity selection",
+            "right": "Array sorted by finish time"
+          }
+        ],
+        "explanation": "Efficient greedy algorithms rely on sorting or heaps to repeatedly grab the best local choice quickly."
+      },
+      {
+        "id": "cmxx07srw001jdrmryy36hx69",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each greedy step on the left with its role in building an optimal solution on the right.",
+        "pairs": [
+          {
+            "left": "Candidate set",
+            "right": "All options available to choose from"
+          },
+          {
+            "left": "Selection function",
+            "right": "Picks the locally best candidate"
+          },
+          {
+            "left": "Feasibility check",
+            "right": "Ensures the chosen candidate violates no constraints"
+          },
+          {
+            "left": "Solution check",
+            "right": "Determines when the complete solution is reached"
+          }
+        ],
+        "explanation": "Every greedy algorithm loops through selection, feasibility checking, and solution completion."
+      },
+      {
+        "id": "cmxx07srw001ldrmrnsnnyluj",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each coin amount (using coins [25, 10, 5, 1]) on the left with the exact greedy coin breakdown on the right.",
+        "pairs": [
+          {
+            "left": "36",
+            "right": "25 + 10 + 1 (3 coins)"
+          },
+          {
+            "left": "42",
+            "right": "25 + 10 + 5 + 1 + 1 (5 coins)"
+          },
+          {
+            "left": "19",
+            "right": "10 + 5 + 1 + 1 + 1 + 1 (6 coins)"
+          },
+          {
+            "left": "60",
+            "right": "25 + 25 + 10 (3 coins)"
+          }
+        ],
+        "explanation": "Taking the largest coin <= remaining amount at each step produces optimal counts for US canonical coins."
+      },
+      {
+        "id": "cmxx07srx001ndrmrc5io5r7h",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each activity-selection sorting heuristic on the left with whether it ALWAYS yields the maximum count on the right.",
+        "pairs": [
+          {
+            "left": "Earliest finish time",
+            "right": "Always optimal"
+          },
+          {
+            "left": "Earliest start time",
+            "right": "Not optimal (one long early task blocks many short ones)"
+          },
+          {
+            "left": "Shortest duration",
+            "right": "Not optimal (can straddle two compatible tasks)"
+          },
+          {
+            "left": "Latest start time (working backward)",
+            "right": "Always optimal (symmetric to earliest finish)"
+          }
+        ],
+        "explanation": "Only earliest finish (or symmetrically latest start) guarantees the maximum number of non-overlapping intervals."
+      },
+      {
+        "id": "cmxx07sry001pdrmrypll5ev3",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each greedy property on the left with its correct meaning on the right.",
+        "pairs": [
+          {
+            "left": "Greedy-choice property",
+            "right": "A local optimum leads safely to a global optimum"
+          },
+          {
+            "left": "Optimal substructure",
+            "right": "Remaining subproblem after a choice is solved optimally"
+          },
+          {
+            "left": "Irrevocable decision",
+            "right": "Once chosen, a greedy choice is never undone"
+          },
+          {
+            "left": "Heuristic behavior",
+            "right": "May give a fast approximate answer when optimality is unproven"
+          }
+        ],
+        "explanation": "Greedy algorithms are irrevocable and require both the greedy-choice property and optimal substructure for guaranteed optimality."
+      },
+      {
+        "id": "cmxx07ss0001rdrmr9v39j9sx",
+        "type": "MATCHING",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each real-world scenario on the left with the greedy metric it optimizes on the right.",
+        "pairs": [
+          {
+            "left": "Network cable layout (MST)",
+            "right": "Lowest total cable weight connecting all nodes"
+          },
+          {
+            "left": "File compression (Huffman)",
+            "right": "Fewest total bits weighted by symbol frequency"
+          },
+          {
+            "left": "Meeting room scheduling",
+            "right": "Maximum number of non-overlapping meetings"
+          },
+          {
+            "left": "Fractional cargo loading",
+            "right": "Maximum value per unit weight within capacity"
+          }
+        ],
+        "explanation": "Each scenario commits to a clear metric that guides local greedy selection."
+      },
+      {
+        "id": "cmxx07ss0001tdrmr0iqzmnu3",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the greedy activity selection trace (already sorted by finish time). Write \"Yes\" or \"No\" for Selected?.\n\nTable:\n| Activity | Start | Finish | Last finish before check | Selected? |\n| --- | --- | --- | --- | --- |\n| A | 0 | 2 | -∞ | Yes |\n| B | 1 | 4 | 2 | [Blank 1] |\n| C | 3 | 5 | 2 | [Blank 2] |\n| D | 4 | 7 | 5 | [Blank 3] |\n| E | 5 | 8 | 5 | [Blank 4] |",
+        "blanks": [
+          "No",
+          "Yes",
+          "No",
+          "Yes"
+        ],
+        "acceptedKeywords": [
+          "No",
+          "Yes",
+          "No",
+          "Yes"
+        ],
+        "explanation": "A(0-2) selected (last=2). B(1<2) No. C(3>=2) Yes (last=5). D(4<5) No. E(5>=5) Yes."
+      },
+      {
+        "id": "cmxx07ss1001vdrmr0essc7dy",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the greedy coin change trace for amount = 93 using coins [50, 20, 10, 5, 2, 1].\n\nTable:\n| Coin | Count taken | Remaining amount |\n| --- | --- | --- |\n| 50 | 1 | [Blank 1] |\n| 20 | [Blank 2] | 3 |\n| 2 | 1 | [Blank 3] |\n| 1 | 1 | [Blank 4] |",
+        "blanks": [
+          "43",
+          "2",
+          "1",
+          "0"
+        ],
+        "acceptedKeywords": [
+          "43",
+          "2",
+          "1",
+          "0"
+        ],
+        "explanation": "93-50=43; 43-2*20=3; 3-2=1; 1-1=0."
+      },
+      {
+        "id": "cmxx07ss2001xdrmrbumznx3a",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "A fractional knapsack has capacity 30. Items are sorted by value/weight ratio descending. Fill in the missing cells.\n\nTable:\n| Item | Weight | Value | Ratio (V/W) | Remaining cap | Total value |\n| --- | --- | --- | --- | --- | --- |\n| X | 10 | 80 | [Blank 1] | 20 | 80 |\n| Y | 20 | 100 | 5 | [Blank 2] | [Blank 3] |",
+        "blanks": [
+          "8",
+          "0",
+          "180"
+        ],
+        "acceptedKeywords": [
+          "8",
+          "0",
+          "180"
+        ],
+        "explanation": "X ratio is 80/10=8. Taking Y (w=20) uses remaining capacity 20→0 and brings value to 80+100=180."
+      },
+      {
+        "id": "cmxx07ss2001zdrmrxtlqsm2q",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Two properties required for a greedy algorithm to guarantee a globally optimal solution are the ___-choice property and optimal ___.",
+        "blanks": [
+          "greedy",
+          "substructure"
+        ],
+        "acceptedKeywords": [
+          "greedy",
+          "substructure"
+        ],
+        "explanation": "Greedy optimality depends on the greedy-choice property and optimal substructure."
+      },
+      {
+        "id": "cmxx07ss30021drmr1dujlcvh",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "In Huffman coding with character frequencies A=5, B=9, C=12, D=13, fill in the merged node frequencies for the first two greedy merges.\n\nTable:\n| Merge step | Two smallest nodes merged | New combined frequency |\n| --- | --- | --- |\n| 1 | A(5) + B(9) | [Blank 1] |\n| 2 | C(12) + D(13) | [Blank 2] |\n| 3 (Root) | [Blank 3] + 25 | [Blank 4] |",
+        "blanks": [
+          "14",
+          "25",
+          "14",
+          "39"
+        ],
+        "acceptedKeywords": [
+          "14",
+          "25",
+          "14",
+          "39"
+        ],
+        "explanation": "5+9=14; remaining are {12, 13, 14} so 12+13=25; finally 14+25=39."
+      },
+      {
+        "id": "cmxx07ss40023drmr988rkkxz",
+        "type": "FILL_BLANK",
+        "topic": "Greedy Algorithm",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "For coins [4, 3, 1] and target 6, greedy picks ___ coins (4 + 1 + 1), while the optimal answer is ___ coins (3 + 3).",
+        "blanks": [
+          "3",
+          "2"
+        ],
+        "acceptedKeywords": [
+          "3, three",
+          "2, two"
+        ],
+        "explanation": "Greedy is suboptimal on [4, 3, 1] for target 6, choosing 3 coins instead of 2."
+      },
+      {
+        "id": "cmxx07ss50025drmrejix6jgf",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each dynamic programming approach on the left with its defining characteristic on the right.",
+        "pairs": [
+          {
+            "left": "Top-down memoization",
+            "right": "Recursion + cache; computes only needed states"
+          },
+          {
+            "left": "Bottom-up tabulation",
+            "right": "Iterative loops filling a table from base cases"
+          },
+          {
+            "left": "Space-optimized DP",
+            "right": "Keeps only the last few states (e.g., prev1, prev2)"
+          },
+          {
+            "left": "Naive recursion (no DP)",
+            "right": "Recomputes overlapping subproblems repeatedly"
+          }
+        ],
+        "explanation": "Memoization, tabulation, and space-optimized DP eliminate redundant work in overlapping subproblems."
+      },
+      {
+        "id": "cmxx07ss50027drmr1f3ebzcx",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each real-world software feature on the left with the DP algorithm behind it on the right.",
+        "pairs": [
+          {
+            "left": "Git diff / file comparison",
+            "right": "Longest Common Subsequence (LCS)"
+          },
+          {
+            "left": "Spell-checker suggestion ranking",
+            "right": "Levenshtein Edit Distance"
+          },
+          {
+            "left": "Shortest route allowing negative weights",
+            "right": "Bellman-Ford algorithm"
+          },
+          {
+            "left": "Optimal packing of indivisible items",
+            "right": "0/1 Knapsack DP"
+          }
+        ],
+        "explanation": "Classic text, routing, and optimization features are powered by dynamic programming."
+      },
+      {
+        "id": "cmxx07ss60029drmr1ffle8u4",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each Fibonacci computation method on the left with its time complexity on the right.",
+        "pairs": [
+          {
+            "left": "Naive recursive fib(n)",
+            "right": "O(2^n)"
+          },
+          {
+            "left": "Memoized recursive fib(n)",
+            "right": "O(n) time, O(n) space"
+          },
+          {
+            "left": "Tabulated array fib(n)",
+            "right": "O(n) time, O(n) space"
+          },
+          {
+            "left": "Rolling two-variable loop fib(n)",
+            "right": "O(n) time, O(1) space"
+          }
+        ],
+        "explanation": "Storing only the previous two Fibonacci values reduces extra memory from O(n) to O(1)."
+      },
+      {
+        "id": "cmxx07ss7002bdrmrpqvxtclg",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each step of designing a DP solution on the left with its correct question on the right.",
+        "pairs": [
+          {
+            "left": "Define the state",
+            "right": "What does dp[i] (or dp[i][j]) represent?"
+          },
+          {
+            "left": "Identify base cases",
+            "right": "What are the smallest trivially known answers?"
+          },
+          {
+            "left": "Formulate transition",
+            "right": "How is dp[i] computed from smaller states?"
+          },
+          {
+            "left": "Extract final answer",
+            "right": "Which table entry holds the answer for the full input?"
+          }
+        ],
+        "explanation": "State, base case, transition, and answer extraction form the standard 4-step DP design recipe."
+      },
+      {
+        "id": "cmxx07ss7002ddrmr18r103x4",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each coin change dp[i] value for coins [1, 3, 4] on the left with the optimal combination on the right.",
+        "pairs": [
+          {
+            "left": "dp[3] = 1",
+            "right": "3"
+          },
+          {
+            "left": "dp[4] = 1",
+            "right": "4"
+          },
+          {
+            "left": "dp[5] = 2",
+            "right": "4 + 1"
+          },
+          {
+            "left": "dp[6] = 2",
+            "right": "3 + 3"
+          }
+        ],
+        "explanation": "Each entry holds the minimum coin count needed to sum to amount i."
+      },
+      {
+        "id": "cmxx07ss8002fdrmr2wf25wjl",
+        "type": "MATCHING",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Match each term on the left with the paradigm it belongs to on the right.",
+        "pairs": [
+          {
+            "left": "Overlapping subproblems + cache",
+            "right": "Dynamic Programming"
+          },
+          {
+            "left": "Disjoint independent subproblems",
+            "right": "Divide and Conquer"
+          },
+          {
+            "left": "Irrevocable best local choice",
+            "right": "Greedy Algorithm"
+          },
+          {
+            "left": "Key-to-index O(1) lookup table",
+            "right": "Hash Table"
+          }
+        ],
+        "explanation": "Each DSAL topic solves a distinct class of algorithmic problem."
+      },
+      {
+        "id": "cmxx07ss9002hdrmr8adxu92n",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the bottom-up Fibonacci DP table (dp[0]=0, dp[1]=1, dp[i]=dp[i-1]+dp[i-2]).\n\nTable:\n| i | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| dp[i] | 0 | 1 | 1 | [Blank 1] | 3 | [Blank 2] | [Blank 3] | [Blank 4] |",
+        "blanks": [
+          "2",
+          "5",
+          "8",
+          "13"
+        ],
+        "acceptedKeywords": [
+          "2",
+          "5",
+          "8",
+          "13"
+        ],
+        "explanation": "dp[3]=2, dp[4]=3, dp[5]=5, dp[6]=8, dp[7]=13."
+      },
+      {
+        "id": "cmxx07ss9002jdrmraxbvohht",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the 2D unique-paths DP table (only RIGHT or DOWN moves allowed, dp[r][c] = dp[r-1][c] + dp[r][c-1]).\n\nTable:\n| Row \\ Col | 0 | 1 | 2 |\n| --- | --- | --- | --- |\n| 0 | 1 | 1 | 1 |\n| 1 | 1 | [Blank 1] | [Blank 2] |\n| 2 | 1 | [Blank 3] | [Blank 4] |",
+        "blanks": [
+          "2",
+          "3",
+          "3",
+          "6"
+        ],
+        "acceptedKeywords": [
+          "2",
+          "3",
+          "3",
+          "6"
+        ],
+        "explanation": "Row 1: 1, 1+1=2, 1+2=3. Row 2: 1, 1+2=3, 3+3=6."
+      },
+      {
+        "id": "cmxx07ssa002ldrmrrlogmo09",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the Kadane maximum-subarray trace table for nums = [3, -2, 5, -1] where current = max(nums[i], current + nums[i]).\n\nTable:\n| i | nums[i] | current | best |\n| --- | --- | --- | --- |\n| 0 | 3 | 3 | 3 |\n| 1 | -2 | [Blank 1] | 3 |\n| 2 | 5 | [Blank 2] | [Blank 3] |\n| 3 | -1 | [Blank 4] | 6 |",
+        "blanks": [
+          "1",
+          "6",
+          "6",
+          "5"
+        ],
+        "acceptedKeywords": [
+          "1",
+          "6",
+          "6",
+          "5"
+        ],
+        "explanation": "i=1: max(-2,3-2)=1, best=3. i=2: max(5,1+5)=6, best=6. i=3: max(-1,6-1)=5, best=6."
+      },
+      {
+        "id": "cmxx07ssa002ndrmrj5f5dvc4",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the minimum-cost climbing stairs DP table for cost = [5, 10, 15, 20] (dp[i] = min(dp[i-1]+cost[i-1], dp[i-2]+cost[i-2]), dp[0]=0, dp[1]=0).\n\nTable:\n| i | 0 | 1 | 2 | 3 | 4 |\n| --- | --- | --- | --- | --- | --- |\n| dp[i] | 0 | 0 | [Blank 1] | [Blank 2] | [Blank 3] |",
+        "blanks": [
+          "5",
+          "10",
+          "20"
+        ],
+        "acceptedKeywords": [
+          "5",
+          "10",
+          "20"
+        ],
+        "explanation": "dp[2]=min(0+10,0+5)=5; dp[3]=min(5+15,0+10)=10; dp[4]=min(10+20,5+15)=20."
+      },
+      {
+        "id": "cmxx07ssb002pdrmr9psxz4h2",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Two classic techniques to implement dynamic programming are top-down ___ (using recursion with a cache) and bottom-up ___ (using loops to fill a table).",
+        "blanks": [
+          "memoization",
+          "tabulation"
+        ],
+        "acceptedKeywords": [
+          "memoization, memoisation",
+          "tabulation"
+        ],
+        "explanation": "Memoization is top-down recursion + cache; tabulation is bottom-up iteration."
+      },
+      {
+        "id": "cmxx07ssc002rdrmrvyh602h2",
+        "type": "FILL_BLANK",
+        "topic": "Dynamic Programming",
+        "isActive": true,
+        "status": "PUBLISHED",
+        "prompt": "Complete the DP table for House Robber on nums = [4, 1, 2, 7] where dp[i] = max(dp[i-1], dp[i-2] + nums[i]).\n\nTable:\n| i | 0 | 1 | 2 | 3 |\n| --- | --- | --- | --- | --- |\n| nums[i] | 4 | 1 | 2 | 7 |\n| dp[i] | 4 | [Blank 1] | [Blank 2] | [Blank 3] |",
+        "blanks": [
+          "4",
+          "6",
+          "11"
+        ],
+        "acceptedKeywords": [
+          "4",
+          "6",
+          "11"
+        ],
+        "explanation": "dp[0]=4, dp[1]=max(4,1)=4, dp[2]=max(4,4+2)=6, dp[3]=max(6,4+7)=11."
+      }
+    ]
+  }
+}

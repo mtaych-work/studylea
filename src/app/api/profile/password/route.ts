@@ -11,8 +11,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
     const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+    const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : undefined;
+    const requireConfirm = body.requireConfirm === true;
     if (!currentPassword || !newPassword) {
       return NextResponse.json({ error: "Enter your current password and a new password." }, { status: 400 });
+    }
+    if ((requireConfirm || confirmPassword !== undefined) && newPassword !== confirmPassword) {
+      return NextResponse.json({ error: "Your new passwords do not match." }, { status: 400 });
     }
     if (newPassword.length < 6) {
       return NextResponse.json({ error: "Your new password must be at least 6 characters." }, { status: 400 });
