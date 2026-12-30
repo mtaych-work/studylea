@@ -71,6 +71,7 @@ export default function TutorLessonsContentManager({
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
   const [classroomFilter, setClassroomFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"STATUS_TITLE_ASC" | "STATUS_TITLE_DESC" | "DRAFT_FIRST_ASC" | "TITLE_ASC" | "TITLE_DESC" | "NEWEST">("STATUS_TITLE_ASC");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<TutorManagedLesson | null>(null);
@@ -182,7 +183,7 @@ export default function TutorLessonsContentManager({
 
   const filteredLessons = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return lessons.filter((lesson) => {
+    const list = lessons.filter((lesson) => {
       if (categoryFilter !== "ALL" && lesson.categoryName.toLowerCase() !== categoryFilter.toLowerCase()) return false;
       if (statusFilter === "PUBLISHED" && !lesson.isPublished) return false;
       if (statusFilter === "DRAFT" && lesson.isPublished) return false;
@@ -196,7 +197,53 @@ export default function TutorLessonsContentManager({
       }
       return true;
     });
-  }, [lessons, searchQuery, categoryFilter, statusFilter, classroomFilter]);
+
+    const byTitleAsc = (a: TutorManagedLesson, b: TutorManagedLesson) =>
+      a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" });
+    const byTitleDesc = (a: TutorManagedLesson, b: TutorManagedLesson) => byTitleAsc(b, a);
+
+    if (sortBy === "TITLE_ASC") return [...list].sort(byTitleAsc);
+    if (sortBy === "TITLE_DESC") return [...list].sort(byTitleDesc);
+    if (sortBy === "STATUS_TITLE_ASC") {
+      return [...list].sort((a, b) => {
+        if (a.isPublished !== b.isPublished) return a.isPublished ? -1 : 1;
+        return byTitleAsc(a, b);
+      });
+    }
+    if (sortBy === "STATUS_TITLE_DESC") {
+      return [...list].sort((a, b) => {
+        if (a.isPublished !== b.isPublished) return a.isPublished ? -1 : 1;
+        return byTitleDesc(a, b);
+      });
+    }
+    if (sortBy === "DRAFT_FIRST_ASC") {
+      return [...list].sort((a, b) => {
+        if (a.isPublished !== b.isPublished) return a.isPublished ? 1 : -1;
+        return byTitleAsc(a, b);
+      });
+    }
+    return list;
+  }, [lessons, searchQuery, categoryFilter, statusFilter, classroomFilter, sortBy]);
+
+  const isGroupedByStatus =
+    sortBy === "STATUS_TITLE_ASC" || sortBy === "STATUS_TITLE_DESC" || sortBy === "DRAFT_FIRST_ASC";
+
+  const groupedLessonSections = useMemo(() => {
+    if (!isGroupedByStatus) return [];
+    const published = filteredLessons.filter((l) => l.isPublished);
+    const drafts = filteredLessons.filter((l) => !l.isPublished);
+    const ordered =
+      sortBy === "DRAFT_FIRST_ASC"
+        ? [
+            { key: "DRAFT", label: "Draft", items: drafts },
+            { key: "PUBLISHED", label: "Published", items: published },
+          ]
+        : [
+            { key: "PUBLISHED", label: "Published", items: published },
+            { key: "DRAFT", label: "Draft", items: drafts },
+          ];
+    return ordered.filter((g) => g.items.length > 0);
+  }, [filteredLessons, isGroupedByStatus, sortBy]);
 
   const categorySummary = useMemo(() => {
     const map = new Map<string, { name: string; total: number; published: number }>();
@@ -396,7 +443,7 @@ export default function TutorLessonsContentManager({
         ) : (
           <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
             {/* Search & Filter bar */}
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
               <label className="relative flex items-center">
                 <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
                 <input
@@ -431,6 +478,19 @@ export default function TutorLessonsContentManager({
                 <option value="ALL">All classrooms</option>
                 <option value="UNASSIGNED">Unassigned only</option>
                 {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                aria-label="Sort lessons"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              >
+                <option value="STATUS_TITLE_ASC">Published → Draft (A–Z)</option>
+                <option value="STATUS_TITLE_DESC">Published → Draft (Z–A)</option>
+                <option value="DRAFT_FIRST_ASC">Draft → Published (A–Z)</option>
+                <option value="TITLE_ASC">Title (A–Z)</option>
+                <option value="TITLE_DESC">Title (Z–A)</option>
+                <option value="NEWEST">Newest first</option>
               </select>
             </div>
 
@@ -517,6 +577,107 @@ export default function TutorLessonsContentManager({
                   ? "No lessons created yet. Click New lesson or Lesson Generation with AI."
                   : "No lessons match the current filters."}
               </p>
+            ) : isGroupedByStatus ? (
+              <div className="space-y-5">
+                {groupedLessonSections.map((group) => (
+                  <div key={group.key} className="space-y-2">
+                    <div className="flex items-center gap-2 px-1">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
+                          group.key === "PUBLISHED"
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                            : "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                        }`}
+                      >
+                        {group.label} ({group.items.length})
+                      </span>
+                    </div>
+                    <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
+                      {group.items.map((lesson) => {
+                        const coverPreset = parseCoverPreset(lesson.coverImageUrl);
+                        const lessonColor =
+                          coverPreset && coverPreset.color !== "auto"
+                            ? coverColorHex(coverPreset.color)
+                            : colorHex(lesson.categoryColor);
+                        return (
+                          <div
+                            key={lesson.id}
+                            className="flex flex-wrap items-start justify-between gap-4 p-4 transition-colors"
+                            style={{
+                              background: `linear-gradient(90deg, ${lessonColor}20 0%, ${lessonColor}08 55%, transparent 100%)`,
+                              boxShadow: `inset 4px 0 0 ${lessonColor}`,
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${lesson.title} for export`}
+                              checked={selectedIds.includes(lesson.id)}
+                              onChange={() => toggleSelect(lesson.id)}
+                              className="mt-1 h-4 w-4 shrink-0 rounded accent-teal-700"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-base font-extrabold text-navy dark:text-white">{lesson.title}</h3>
+                                <span
+                                  className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm"
+                                  style={{ backgroundColor: lessonColor }}
+                                >
+                                  {lesson.categoryName}
+                                </span>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                    lesson.isPublished
+                                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                                      : "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                                  }`}
+                                >
+                                  {lesson.isPublished ? "Published" : "Draft"}
+                                </span>
+                              </div>
+                              {lesson.summary && (
+                                <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">{lesson.summary}</p>
+                              )}
+                              <p className="mt-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                Classrooms: {lesson.classrooms.length > 0 ? lesson.classrooms.map((c) => c.name).join(", ") : "None assigned"}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Link
+                                href={`/tutor/lessons/${lesson.id}/preview`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200"
+                              >
+                                <Eye className="h-3.5 w-3.5" /> Preview
+                              </Link>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void togglePublished(lesson)}
+                                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+                              >
+                                {lesson.isPublished ? "Set Draft" : "Publish"}
+                              </button>
+                              <Link
+                                href={`/tutor/lessons/${lesson.id}/edit`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-2.5 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200"
+                              >
+                                <Pencil className="h-3.5 w-3.5" /> Edit
+                              </Link>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void deleteLesson(lesson)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
                 {filteredLessons.map((lesson) => {
