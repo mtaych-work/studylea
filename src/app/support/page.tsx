@@ -1,7 +1,8 @@
 /**
  * Change history:
- * - 2026-12-19: Restored Voluntary Contributions, How Contributions Are Used, and Making a Contribution sections for Studylea, keeping dynamic Admin Settings contact details and URLs.
- * - 2026-12-18: Updated Support page for Studylea and removed Idealea references.
+ * - 2026-12-30: Standardized brand casing to StudyLea across Support page.
+ * - 2026-12-19: Restored Voluntary Contributions, How Contributions Are Used, and Making a Contribution sections for StudyLea, keeping dynamic Admin Settings contact details and URLs.
+ * - 2026-12-18: Updated Support page for StudyLea and removed Idealea references.
  */
 import Link from "next/link";
 import prisma from "@/lib/prisma";
@@ -10,7 +11,7 @@ import { getSiteContactSettings } from "@/lib/site-contact";
 import { KOFI_URL, SHOW_KOFI_BUTTON } from "@/lib/support";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Support | Studylea" };
+export const metadata = { title: "Support | StudyLea" };
 
 async function isVoluntaryContributionEnabled(): Promise<boolean> {
   try {
@@ -35,16 +36,16 @@ export default async function SupportPage() {
       <PublicPageHeader />
       <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
       <h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">
-        {contributionsEnabled ? "Support Studylea" : "Studylea Help & Support"}
+        {contributionsEnabled ? "Support StudyLea" : "StudyLea Help & Support"}
       </h1>
       <p className="mt-4 leading-7">
-        Studylea is a classroom learning and assessment platform built for tutors and students. It supports structured
+        StudyLea is a classroom learning and assessment platform built for tutors and students. It supports structured
         lessons, presentation slides, code examples, module-based question banks, flash cards, timed classroom quizzes,
         self-directed practice quizzes, leaderboards, and challenge groups.
       </p>
       {contributionsEnabled && (
         <p className="mt-4 leading-7">
-          If you find Studylea useful, consider making a voluntary contribution to support its continued operation and
+          If you find StudyLea useful, consider making a voluntary contribution to support its continued operation and
           development. Contributions are never expected.
         </p>
       )}
@@ -53,7 +54,7 @@ export default async function SupportPage() {
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">Getting Help</h2>
           <p>
-            If you need help with your Studylea account, classroom enrollment, lesson materials, question banks, or quiz
+            If you need help with your StudyLea account, classroom enrollment, lesson materials, question banks, or quiz
             attempts:
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
@@ -62,12 +63,12 @@ export default async function SupportPage() {
               password resets, or quiz availability questions.
             </li>
             <li>
-              <strong>Tutors &amp; Administrators:</strong> Check your workspace settings or reach out to Studylea support
+              <strong>Tutors &amp; Administrators:</strong> Check your workspace settings or reach out to StudyLea support
               for technical issues, LLM configuration questions, or bug reports.
             </li>
           </ul>
           <p className="mt-3">
-            New to Studylea? Browse the step-by-step{" "}
+            New to StudyLea? Browse the step-by-step{" "}
             <Link href={guideUrl} className="font-semibold text-teal-700 underline underline-offset-2 hover:text-teal-600 dark:text-teal-300">
               User Guide
             </Link>{" "}
@@ -78,7 +79,7 @@ export default async function SupportPage() {
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">AI-Assisted Content Notice</h2>
           <p>
-            Tutors may use AI-assisted tools in Studylea to draft lessons, presentation slides, code examples, and
+            Tutors may use AI-assisted tools in StudyLea to draft lessons, presentation slides, code examples, and
             practice questions. Generated materials are reviewed before publishing, but errors or omissions can still
             occur. Always verify important concepts against your course syllabus and primary references.
           </p>
@@ -89,7 +90,7 @@ export default async function SupportPage() {
             <section>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">Voluntary Contributions</h2>
               <p>
-                Studylea is free to use. All features and content available in the current version can be accessed without
+                StudyLea is free to use. All features and content available in the current version can be accessed without
                 making any payment. This may change in future, and any change will be clearly communicated in the app.
               </p>
               <p className="mt-2">
@@ -105,7 +106,7 @@ export default async function SupportPage() {
             <section>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">How Contributions Are Used</h2>
               <p>
-                Contributions may help offset the costs of operating and maintaining Studylea, including website hosting,
+                Contributions may help offset the costs of operating and maintaining StudyLea, including website hosting,
                 infrastructure and AI-related services used to prepare and illustrate learning content.
               </p>
               <p className="mt-2">They may also help support the ongoing development and improvement of the project.</p>
@@ -131,7 +132,7 @@ export default async function SupportPage() {
                 payment provider&apos;s refund policies also apply.
               </p>
               <p className="mt-2">
-                Studylea is not a registered charity or an approved Institution of a Public Character (IPC) in Singapore.
+                StudyLea is not a registered charity or an approved Institution of a Public Character (IPC) in Singapore.
                 Contributions are not charitable donations and do not qualify for tax deductions in Singapore.
               </p>
               {SHOW_KOFI_BUTTON && KOFI_URL && (
@@ -153,7 +154,7 @@ export default async function SupportPage() {
           <p>
             For general enquiries, technical support,{" "}
             {contributionsEnabled ? "voluntary contributions, " : ""}
-            or feedback about Studylea, you can reach us at:
+            or feedback about StudyLea, you can reach us at:
           </p>
           <p className="mt-2">
             <strong>Email:</strong>{" "}
@@ -183,8 +184,8 @@ export default async function SupportPage() {
           )}
           <p className="mt-2">
             {contributionsEnabled &&
-              "Studylea does not receive or store your card, bank or PayPal details. Payments are handled by Ko-fi and the payment provider, and their privacy policies apply to donor information they collect. "}
-            Studylea&apos;s handling of account and learning data is described in our{" "}
+              "StudyLea does not receive or store your card, bank or PayPal details. Payments are handled by Ko-fi and the payment provider, and their privacy policies apply to donor information they collect. "}
+            StudyLea&apos;s handling of account and learning data is described in our{" "}
             <Link href={privacyUrl} className="font-medium text-teal-700 hover:text-teal-600 dark:text-teal-300">
               Privacy Policy
             </Link>
@@ -198,8 +199,8 @@ export default async function SupportPage() {
 
         <p className="border-t border-slate-200 pt-6 dark:border-white/10">
           {contributionsEnabled
-            ? "Thank you for taking the time to explore Studylea. Whether you choose to contribute or simply continue using the app, your interest and support are appreciated."
-            : "Thank you for using Studylea. Please reach out if you need help or have feedback to share."}
+            ? "Thank you for taking the time to explore StudyLea. Whether you choose to contribute or simply continue using the app, your interest and support are appreciated."
+            : "Thank you for using StudyLea. Please reach out if you need help or have feedback to share."}
         </p>
       </div>
       </main>

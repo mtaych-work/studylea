@@ -86,7 +86,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 px-4 py-8 dark:from-[#101a1a] dark:via-[#172625] dark:to-[#211e38]">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" aria-label="Idealea home" className="group inline-flex flex-col items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-4">
+          <Link href="/" aria-label="StudyLea home" className="group inline-flex flex-col items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-4">
             <span className="mb-4 transition group-hover:scale-105"><IdealeaBrand large /></span>
           </Link>
           <p className="text-gray-600 mt-2">Sign in to continue your learning journey</p>

@@ -1,14 +1,14 @@
 /*
  * Change history
- * - 2026-12-21: Removed guest preview cookie and course requests wording, added flash cards/leaderboards/challenge groups/question images, noted deleted role in audit records, and reminded tutors to use only legally authorised materials.
- * - 2026-12-18: Updated Privacy Policy for Studylea and removed Idealea references.
+ * - 2026-12-30: Standardized brand casing to StudyLea, updated account provisioning notice, noted per-account preference storage, and aligned deletion audit record fields.
+ * - 2026-12-18: Updated Privacy Policy for StudyLea and removed Idealea references.
  */
 import Link from "next/link";
 import PublicPageHeader from "@/components/PublicPageHeader";
 import { getSiteContactSettings } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Privacy Policy | Studylea" };
+export const metadata = { title: "Privacy Policy | StudyLea" };
 
 export default async function PrivacyPage({ searchParams }: { searchParams: { from?: string } }) {
   const fromConsent = searchParams.from === "consent";
@@ -22,21 +22,21 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
       <main className="mx-auto max-w-3xl px-5 py-12 text-slate-800 dark:text-slate-200">
       <h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">Privacy Policy</h1>
       <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">Effective Date: 21 December 2026</p>
-      <p className="mt-1 text-sm text-slate-700 dark:text-slate-400">Last Updated: 21 December 2026</p>
+      <p className="mt-1 text-sm text-slate-700 dark:text-slate-400">Last Updated: 30 December 2026</p>
 
       <div className="mt-8 space-y-6 leading-7">
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">1. Introduction</h2>
-          <p>Welcome to Studylea.</p>
+          <p>Welcome to StudyLea.</p>
           <p className="mt-2">
-            Studylea (&quot;Studylea&quot;, &quot;we&quot;, &quot;us&quot; or &quot;our&quot;) is a classroom learning and
+            StudyLea (&quot;StudyLea&quot;, &quot;we&quot;, &quot;us&quot; or &quot;our&quot;) is a classroom learning and
             assessment platform for tutors, students, and educational administrators. It supports structured lessons,
             presentation slides, code examples, module question banks, flash cards, classroom quizzes, self-directed
             practice, leaderboards, and challenge groups.
           </p>
           <p className="mt-2">
             This Privacy Policy explains how personal data is collected, used, disclosed, stored, and protected when you
-            visit or use Studylea.
+            visit or use StudyLea.
           </p>
           <p className="mt-2">
             We respect your privacy and handle personal data in accordance with applicable Singapore laws, including the
@@ -47,10 +47,10 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
 
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">2. Personal Data We Collect</h2>
-          <p>The information we collect depends on your role and how you use Studylea. It may include the following categories.</p>
+          <p>The information we collect depends on your role and how you use StudyLea. It may include the following categories.</p>
 
           <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">2.1 Account Information</h3>
-          <p>When an account is registered or provisioned by an administrator, we may collect:</p>
+          <p>When an account is provisioned by an administrator or tutor, we may collect:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Email address and/or student identifier</li>
             <li>Name or display name and assigned role (student, tutor, or administrator)</li>
@@ -62,7 +62,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
           </p>
           <p className="mt-2">
             <span className="font-medium text-slate-900 dark:text-white">Students Under 18.</span> If you are under 18,
-            please use Studylea with a parent, guardian, or school&apos;s permission. A parent or guardian with concerns
+            please use StudyLea with a parent, guardian, or school&apos;s permission. A parent or guardian with concerns
             about a child&apos;s personal data can contact us using the details in Section 9.
           </p>
 
@@ -74,7 +74,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
             <li>Tutor-authored lessons, slides, flash card decks, and question banks (including uploaded images)</li>
             <li>Quiz attempts, flash card attempts, submitted answers, scores, timings, and custom practice quiz configurations</li>
             <li>Coins earned, classroom leaderboard rankings (displaying Student ID for individual rankings), and challenge group names and memberships</li>
-            <li>Display preferences (such as theme, font size, and font family)</li>
+            <li>Display preferences (such as theme, font size, font family, accent color, and surface mood), stored per user account on the server so they follow you across devices and browsers</li>
           </ul>
 
           <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">2.3 Uploaded Materials &amp; Feedback</h3>
@@ -87,7 +87,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
 
           <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">2.4 Technical Information</h3>
           <p>
-            When you access Studylea, certain technical information may be collected automatically by the application or
+            When you access StudyLea, certain technical information may be collected automatically by the application or
             its infrastructure providers, including:
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
@@ -102,7 +102,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
 
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">3. How We Use Personal Data</h2>
-          <p>We use personal data for purposes reasonably related to operating and improving Studylea, including:</p>
+          <p>We use personal data for purposes reasonably related to operating and improving StudyLea, including:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Creating, authenticating, and managing user accounts and classroom memberships</li>
             <li>Delivering lessons, slide decks, question banks, and quizzes</li>
@@ -121,11 +121,11 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
 
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">4. Third-Party Services and Disclosure</h2>
-          <p>Studylea relies on external services to operate. These providers may process data as necessary to deliver their services.</p>
+          <p>StudyLea relies on external services to operate. These providers may process data as necessary to deliver their services.</p>
 
           <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">4.1 Website Hosting and Database</h3>
           <p>
-            Studylea&apos;s application, server code, and database are hosted on cloud infrastructure providers. Account
+            StudyLea&apos;s application, server code, and database are hosted on cloud infrastructure providers. Account
             details, classrooms, lessons, question banks, and quiz activity are stored and processed on these systems to
             operate, secure, and maintain the platform.
           </p>
@@ -151,14 +151,14 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">5. Overseas Transfer of Personal Data</h2>
           <p>
-            Some infrastructure or AI service providers used by Studylea may store or process data outside Singapore. Where
+            Some infrastructure or AI service providers used by StudyLea may store or process data outside Singapore. Where
             such transfers occur, we take reasonable steps to ensure an appropriate standard of protection.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">6. Cookies and Similar Technologies</h2>
-          <p>Studylea uses only essential cookies, which:</p>
+          <p>StudyLea uses only essential cookies, which:</p>
           <ul className="mt-2 list-disc space-y-1 pl-6">
             <li>Maintain your authenticated login session</li>
           </ul>
@@ -179,9 +179,9 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
             dispose of it.
           </p>
           <p className="mt-2">
-            You can delete your Studylea account from Account settings, as described in Section 8.2. When an account is
-            deleted, we retain a minimal deletion audit record containing the email address, user role, and timestamp
-            for up to 3 months to verify that the deletion was completed.
+            You can delete your StudyLea account from Account settings, as described in Section 8.2. When an account is
+            deleted, we retain a minimal deletion audit record containing the student name, student ID (if applicable),
+            user role, and deletion timestamp for up to 3 months to verify that the deletion was completed.
           </p>
         </section>
 
@@ -209,7 +209,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
             If you have questions about this Privacy Policy, wish to exercise your personal data rights, or have concerns
             about how your information is handled, you may contact:
           </p>
-          <p className="mt-2 font-semibold">Studylea – Privacy and Data Protection Enquiries</p>
+          <p className="mt-2 font-semibold">StudyLea – Privacy and Data Protection Enquiries</p>
           <p className="mt-1">
             Email:{" "}
             <a className="font-medium text-teal-700 hover:text-teal-600 dark:text-teal-300" href={`mailto:${supportEmail}`}>
@@ -239,7 +239,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: { fr
         <section>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">10. Changes to This Privacy Policy</h2>
           <p>
-            This Privacy Policy may be updated from time to time to reflect changes to Studylea&apos;s features,
+            This Privacy Policy may be updated from time to time to reflect changes to StudyLea&apos;s features,
             technology, service providers, or applicable legal requirements.
           </p>
           <p className="mt-2">

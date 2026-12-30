@@ -20,9 +20,6 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "StudyLea",
   description: "Classroom learning and assessment platform for tutors and students.",
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 export default async function RootLayout({

@@ -6,8 +6,8 @@ import UserGuideTabs from "@/components/UserGuideTabs";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "User Guide | Studylea",
-  description: "Step-by-step user guide manuals for Students, Tutors, and Administrators on Studylea.",
+  title: "User Guide | StudyLea",
+  description: "Step-by-step user guide manuals for Students, Tutors, and Administrators on StudyLea.",
 };
 
 export default function UserGuidePage() {
@@ -21,7 +21,7 @@ export default function UserGuidePage() {
             <BookOpen className="h-4 w-4" /> User Guide &amp; Manuals
           </p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-            Getting started with Studylea
+            Getting started with StudyLea
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-base">
             No login required. Choose your role below to read a complete step-by-step guide covering classrooms, lessons, quizzes, flash cards, leaderboards, and platform settings.

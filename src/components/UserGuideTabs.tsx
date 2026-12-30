@@ -37,7 +37,8 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         icon: School,
         title: "1. Signing In & Selecting Your Classroom",
         steps: [
-          "Log in using your Student ID (or email) and password. If your account was created by a tutor or imported via CSV, you will be prompted to change the default password on first sign-in.",
+          "Accounts are provisioned by your tutor or administrator (public self-registration is disabled). Sign in using your Student ID (e.g. 1234567) or email and password.",
+          "If you are using a default password, you will be prompted to enter your existing password and confirm your new password twice on first sign-in.",
           "From your Dashboard, select a classroom under My Classrooms to open its spaces: Quiz & Flash Card Spaces, Challenges, and My Spaces.",
         ],
       },
@@ -50,7 +51,7 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
           "Click Finish & continue at the bottom of a lesson to mark it completed and earn Lesson Completion Coins (awarded once per lesson per classroom).",
           "Use Learning path to follow topics step by step and Saved lessons to bookmark lessons for quick revision.",
         ],
-        tip: "Click Fit Screen Width in the lesson header for wider reading space on desktop screens.",
+        tip: "Click Fit Screen Width or Print in the lesson header for wider reading space or printing. On mobile, use the classroom dropdown switcher and the lightbulb button for role-aware tips.",
       },
       {
         icon: ClipboardList,
@@ -76,17 +77,17 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         icon: Trophy,
         title: "5. Coins, Leaderboard & Challenge Groups",
         steps: [
-          "Click the gold Coins badge on Quizzes, Flash Cards, or Explore lessons cards to see exactly how coins are earned.",
-          "Open Leaderboard to view the Top 5 Individual (by Student ID for privacy) and Top 5 Group rankings across This Week, This Month, or All Time.",
-          "Open Challenge Groups to create your own group (max 1 created/joined per student, up to 5 groups per classroom) and manage members if you are the group creator.",
+          "Click the gold Coins badge on Quizzes, Flash Cards, or Explore lessons cards to see exactly how coins are earned (published items only).",
+          "Open Leaderboard to view the Top 5 Individual (by Student ID for privacy; ties sorted by Student ID) and Top 5 Group rankings (ties sorted alphabetically by group name) across This Week, This Month, or All Time.",
+          "Open Challenge Groups to create your own group (max 1 created/joined per student, up to 5 groups per classroom, up to the tutor-configured max members per group) and manage members if you are the group creator.",
         ],
       },
       {
         icon: Coins,
         title: "6. My Activity & Personalising Your Display",
         steps: [
-          "Open My activity inside your classroom (or from the main dashboard) to track completed lessons, quiz scores, and your full Coin collection status broken down by Lessons, DIY Quizzes, and Flash Cards.",
-          "Go to Profile → Display & Accessibility to switch Light/Dark mode, Font Size, Font Type, Accent Color, Surface Mood, Wallpaper, and Card Corner Design. Click Save changes to keep your preview.",
+          "Open My activity inside your classroom (or from the main dashboard) to track Recent Activity, Quiz Scores, Flash Card Progress, and Coin Collection across published items only.",
+          "Go to Profile → Display & Accessibility to switch Light/Dark mode, Font Size, Font Type, Accent Color, Surface Mood, Wallpaper, and Card Corner Design. Preferences are saved to your individual account across browsers and devices.",
         ],
       },
     ],
@@ -99,9 +100,9 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         icon: School,
         title: "1. Classroom & Student Management",
         steps: [
-          "Open Classroom Management to create, edit, or delete classrooms (with module code and description).",
+          "Open Classroom Management to create, edit, or delete classrooms (with module code and description). Lessons are managed centrally inside Lesson Management.",
           "Open a classroom's Student List to add students manually, bulk-import via CSV (StudentID,Name), block/unblock access, or remove students.",
-          "Default student passwords must be changed on first sign-in.",
+          "Default student passwords must be changed (entered twice to confirm) on first sign-in.",
         ],
       },
       {
@@ -109,7 +110,7 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         title: "2. Lesson Management & New Lesson Editor",
         steps: [
           "Open Lesson Management to search, filter, preview, publish/set draft, edit, or delete lessons.",
-          "Click + New Lesson to build a lesson with modular panels (Rich Text, Markdown, Code, HTML, Attachment, URL), optional slides, and a Card Cover Style (color swatch, pattern, or uploaded PNG/JPG/WebP image).",
+          "Click + New Lesson to build a lesson with modular panels (Rich Text, Markdown with Line Break / <br> support, Code Block template, inline Flash Cards supporting multi-line text and code blocks, HTML, Attachment, URL), optional slides, and a Card Cover Style.",
           "New lessons start as Draft and switch to Published when saved and assigned to at least one classroom.",
           "Click Student View or Preview to inspect the full student reading view inside a modal without leaving the page.",
         ],
@@ -133,13 +134,14 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
           "In Question Banks, manually add questions (with optional images, option images, code snippets, add/delete MCQ options, and Fill-in-the-Blank accepted alternatives), move or duplicate selected questions between banks, or Export/Import JSON (with duplicate review).",
           "Use Question Generation with AI to draft multi-format questions aligned with your prompt, topic, and attached source materials.",
           "In Quizzes and FlashCards, configure title, linked question banks, topics, active period, duration (for quizzes), and assigned classrooms. New items default to Draft until published.",
+          "Click Export on any quiz (tutor-only) to download a standalone offline HTML quiz app students can run without internet access, or Export JSON on any question bank.",
         ],
       },
       {
         icon: ClipboardList,
         title: "5. Progress Reports & Leaderboards",
         steps: [
-          "Open Progress Reports to see consolidated lesson completion, quiz participation, and average quiz scores across classrooms.",
+          "Open Progress Reports to see consolidated lesson completion, quiz participation, average quiz scores, flash card progress, and coin collection across published and assigned items only.",
           "Click View student breakdown to drill into individual students, or use Reset Progress to clear student lesson and quiz attempt records for a classroom.",
           "Open Leaderboard and Coin Rules to configure Coin Reward Rules globally across all classrooms (DIY Quiz Coins, Flash Card batch & reward coins, Lesson Completion Coins).",
           "From each classroom row, view Top 5 Leaderboards, manage Challenge Groups, or click Reset Coins & Challenges (clears coins and flash card attempts while keeping challenge groups intact).",
@@ -164,7 +166,7 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         icon: Users,
         title: "1. User Management",
         steps: [
-          "Open User Management to create accounts, update user details, reset passwords, and assign roles (Student, Tutor, or Admin).",
+          "Open User Management to create accounts, update user details, reset passwords, and assign roles (Student, Tutor, or Admin). Public self-registration is disabled; the first admin account is created via the setup script (scripts/create-admin.cmd).",
           "Use search, role filters, and bulk selection controls to manage accounts efficiently. Self-deletion is protected so admins cannot accidentally remove their own account.",
         ],
       },
@@ -189,7 +191,7 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         title: "4. Shared Links & Deletion Records",
         steps: [
           "Open Shared Links to see all public read-only lesson share links, who created them, view counts, and disable or re-enable links at any time.",
-          "Open Deletion Records to audit deleted user accounts (email, role, and deletion timestamp) and clear old records as needed.",
+          "Open Deletion Records to audit deleted user accounts (Student Name, Student ID, Role, Deleted At, and Action) and clear old records as needed.",
         ],
       },
       {
@@ -204,7 +206,7 @@ const GUIDE_CONTENT: Record<RoleTab, { label: string; subtitle: string; sections
         icon: Palette,
         title: "6. Profile & Display Preferences",
         steps: [
-          "Use Profile → Display & Accessibility to customise your own Light/Dark mode, Font Size, Font Type, Accent Color, Surface Mood, Wallpaper, and Card Corner Design.",
+          "Use Profile → Display & Accessibility to customise your own Light/Dark mode, Font Size, Font Type, Accent Color, Surface Mood, Wallpaper, and Card Corner Design. Settings are stored per user account across devices.",
         ],
       },
     ],
@@ -256,7 +258,7 @@ export default function UserGuideTabs() {
           {current.label} Manual
         </p>
         <h2 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
-          How to use Studylea as {activeRole === "admin" ? "an" : "a"} {current.label}
+          How to use StudyLea as {activeRole === "admin" ? "an" : "a"} {current.label}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {current.subtitle}

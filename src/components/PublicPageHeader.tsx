@@ -27,7 +27,7 @@ export default async function PublicPageHeader({
           />
           <Link
             href={isSignedIn ? "/dashboard" : "/"}
-            aria-label="Studylea home"
+            aria-label="StudyLea home"
             className="hidden sm:inline-flex"
           >
             <IdealeaBrand />

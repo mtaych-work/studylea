@@ -10,4 +10,4 @@ export const SHOW_KOFI_BUTTON = false;
 export const KOFI_URL = "";
 
 // Short summary shown in the About panel, followed by a "Learn more" link to /support.
-export const SUPPORT_SUMMARY = "Studylea provides classroom lessons, question banks, flash cards, quizzes, leaderboards, and challenge groups for tutors and students. Visit the Support page for help and contact details.";
+export const SUPPORT_SUMMARY = "StudyLea provides classroom lessons, question banks, flash cards, quizzes, leaderboards, and challenge groups for tutors and students. Visit the Support page for help and contact details.";
