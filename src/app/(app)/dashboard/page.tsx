@@ -214,11 +214,15 @@ export default async function DashboardPage() {
                               {cls.description}
                             </span>
                           )}
-                          <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-gray-700 dark:text-slate-400">
-                            <span>{lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}</span>
-                            <span>{quizCount} {quizCount === 1 ? "quiz" : "quizzes"}</span>
+                          <span className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                            <span className="rounded-full bg-sky-200 px-2.5 py-0.5 text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
+                              {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"}
+                            </span>
+                            <span className="rounded-full bg-sky-200 px-2.5 py-0.5 text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
+                              {quizCount} {quizCount === 1 ? "quiz" : "quizzes"}
+                            </span>
                             {cls.flashCards.length > 0 && (
-                              <span className="rounded-full bg-sky-200 px-2 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
+                              <span className="rounded-full bg-sky-200 px-2.5 py-0.5 text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
                                 {cls.flashCards.length} flash {cls.flashCards.length === 1 ? "card" : "cards"}
                               </span>
                             )}
