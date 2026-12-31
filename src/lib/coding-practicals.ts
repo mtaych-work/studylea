@@ -346,7 +346,7 @@ export function buildSingleCodingQuestionPrompt(params: {
     `{`,
     `  "title": "Short practical title (e.g. Hash Tables)",`,
     `  "topicFolder": "PascalCaseAlphanumericFolderName (e.g. HashTables)",`,
-    `  "summary": "1 sentence overview of this practical",`,
+    `  "summary": "1 concise sentence summarizing the ENTIRE ${params.totalQuestions}-question practical on ${params.topic} (do NOT describe only question ${params.questionIndex})",`,
     `  "question": {`,
     `    "orderIndex": ${params.questionIndex},`,
     `    "title": "Engaging question title",`,
