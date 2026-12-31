@@ -8,7 +8,25 @@ export const CARD_PATTERN_STORAGE_KEY = "studylea-card-pattern";
 
 export type FontSizeOption = "sm" | "md" | "lg" | "xl";
 export type FontFamilyOption = "sans" | "serif" | "mono" | "readable";
-export type AccentOption = "teal" | "ocean" | "violet" | "emerald" | "amber" | "rose" | "crimson";
+export type AccentOption =
+  | "teal"
+  | "cyan"
+  | "sky"
+  | "ocean"
+  | "indigo"
+  | "violet"
+  | "orchid"
+  | "fuchsia"
+  | "rose"
+  | "coral"
+  | "crimson"
+  | "terracotta"
+  | "amber"
+  | "gold"
+  | "lime"
+  | "forest"
+  | "emerald"
+  | "slate";
 export type SurfaceOption =
   | "standard"
   | "warm"
@@ -41,12 +59,23 @@ export const FONT_FAMILY_OPTIONS: { value: FontFamilyOption; label: string; desc
 
 export const ACCENT_OPTIONS: { value: AccentOption; label: string; swatch: string }[] = [
   { value: "teal", label: "Teal (Default)", swatch: "#0d9488" },
+  { value: "cyan", label: "Cyan", swatch: "#0891b2" },
+  { value: "sky", label: "Sky Blue", swatch: "#0284c7" },
   { value: "ocean", label: "Ocean Blue", swatch: "#2563eb" },
+  { value: "indigo", label: "Indigo", swatch: "#4f46e5" },
   { value: "violet", label: "Purple", swatch: "#7c3aed" },
-  { value: "emerald", label: "Emerald", swatch: "#059669" },
-  { value: "amber", label: "Amber", swatch: "#d97706" },
+  { value: "orchid", label: "Orchid", swatch: "#9333ea" },
+  { value: "fuchsia", label: "Fuchsia", swatch: "#c026d3" },
   { value: "rose", label: "Rose Pink", swatch: "#db2777" },
+  { value: "coral", label: "Coral", swatch: "#f43f5e" },
   { value: "crimson", label: "Crimson", swatch: "#dc2626" },
+  { value: "terracotta", label: "Orange", swatch: "#ea580c" },
+  { value: "amber", label: "Amber", swatch: "#d97706" },
+  { value: "gold", label: "Gold", swatch: "#ca8a04" },
+  { value: "lime", label: "Lime", swatch: "#65a30d" },
+  { value: "forest", label: "Forest Green", swatch: "#16a34a" },
+  { value: "emerald", label: "Emerald", swatch: "#059669" },
+  { value: "slate", label: "Slate", swatch: "#475569" },
 ];
 
 export const SURFACE_OPTIONS: {

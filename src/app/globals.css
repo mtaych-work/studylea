@@ -143,23 +143,56 @@ html[data-font-family="mono"] body {
 /* Accent color overrides */
 html[data-accent="teal"] { --accent-base: #0d9488; --accent-deep: #0f4c5c; }
 
+html[data-accent="cyan"] { --accent: #0891b2; --accent-strong: #0e7490; --accent-base: #0891b2; --accent-deep: #155e75; --glow: rgb(8 145 178 / 0.2); }
+html.dark[data-accent="cyan"] { --accent: #22d3ee; --accent-strong: #67e8f9; --accent-base: #0891b2; --accent-deep: #155e75; --glow: rgb(34 211 238 / 0.18); }
+
+html[data-accent="sky"] { --accent: #0284c7; --accent-strong: #0369a1; --accent-base: #0284c7; --accent-deep: #0c4a6e; --glow: rgb(2 132 199 / 0.2); }
+html.dark[data-accent="sky"] { --accent: #38bdf8; --accent-strong: #7dd3fc; --accent-base: #0284c7; --accent-deep: #0c4a6e; --glow: rgb(56 189 248 / 0.18); }
+
 html[data-accent="ocean"] { --accent: #2563eb; --accent-strong: #1d4ed8; --accent-base: #2563eb; --accent-deep: #1e3a8a; --glow: rgb(37 99 235 / 0.2); }
 html.dark[data-accent="ocean"] { --accent: #60a5fa; --accent-strong: #93c5fd; --accent-base: #2563eb; --accent-deep: #1e3a8a; --glow: rgb(96 165 250 / 0.18); }
+
+html[data-accent="indigo"] { --accent: #4f46e5; --accent-strong: #4338ca; --accent-base: #4f46e5; --accent-deep: #312e81; --glow: rgb(79 70 229 / 0.2); }
+html.dark[data-accent="indigo"] { --accent: #818cf8; --accent-strong: #a5b4fc; --accent-base: #4f46e5; --accent-deep: #312e81; --glow: rgb(129 140 248 / 0.18); }
 
 html[data-accent="violet"] { --accent: #7c3aed; --accent-strong: #6d28d9; --accent-base: #7c3aed; --accent-deep: #4c1d95; --glow: rgb(124 58 237 / 0.2); }
 html.dark[data-accent="violet"] { --accent: #a78bfa; --accent-strong: #c4b5fd; --accent-base: #7c3aed; --accent-deep: #4c1d95; --glow: rgb(167 139 250 / 0.18); }
 
-html[data-accent="emerald"] { --accent: #059669; --accent-strong: #047857; --accent-base: #059669; --accent-deep: #064e3b; --glow: rgb(5 150 105 / 0.2); }
-html.dark[data-accent="emerald"] { --accent: #34d399; --accent-strong: #6ee7b7; --accent-base: #059669; --accent-deep: #064e3b; --glow: rgb(52 211 153 / 0.18); }
+html[data-accent="orchid"] { --accent: #9333ea; --accent-strong: #7e22ce; --accent-base: #9333ea; --accent-deep: #581c87; --glow: rgb(147 51 234 / 0.2); }
+html.dark[data-accent="orchid"] { --accent: #c084fc; --accent-strong: #d8b4fe; --accent-base: #9333ea; --accent-deep: #581c87; --glow: rgb(192 132 252 / 0.18); }
 
-html[data-accent="amber"] { --accent: #d97706; --accent-strong: #b45309; --accent-base: #b45309; --accent-deep: #78350f; --glow: rgb(217 119 6 / 0.2); }
-html.dark[data-accent="amber"] { --accent: #fbbf24; --accent-strong: #fcd34d; --accent-base: #b45309; --accent-deep: #78350f; --glow: rgb(251 191 36 / 0.18); }
+html[data-accent="fuchsia"] { --accent: #c026d3; --accent-strong: #a21caf; --accent-base: #c026d3; --accent-deep: #701a75; --glow: rgb(192 38 211 / 0.2); }
+html.dark[data-accent="fuchsia"] { --accent: #e879f9; --accent-strong: #f0abfc; --accent-base: #c026d3; --accent-deep: #701a75; --glow: rgb(232 121 249 / 0.18); }
 
 html[data-accent="rose"] { --accent: #db2777; --accent-strong: #be185d; --accent-base: #be185d; --accent-deep: #831843; --glow: rgb(219 39 119 / 0.2); }
 html.dark[data-accent="rose"] { --accent: #f472b6; --accent-strong: #f9a8d4; --accent-base: #be185d; --accent-deep: #831843; --glow: rgb(244 114 182 / 0.18); }
 
+html[data-accent="coral"] { --accent: #f43f5e; --accent-strong: #e11d48; --accent-base: #e11d48; --accent-deep: #881337; --glow: rgb(244 63 94 / 0.2); }
+html.dark[data-accent="coral"] { --accent: #fb7185; --accent-strong: #fda4af; --accent-base: #e11d48; --accent-deep: #881337; --glow: rgb(251 113 133 / 0.18); }
+
 html[data-accent="crimson"] { --accent: #dc2626; --accent-strong: #b91c1c; --accent-base: #b91c1c; --accent-deep: #7f1d1d; --glow: rgb(220 38 38 / 0.2); }
 html.dark[data-accent="crimson"] { --accent: #f87171; --accent-strong: #fca5a5; --accent-base: #b91c1c; --accent-deep: #7f1d1d; --glow: rgb(248 113 113 / 0.18); }
+
+html[data-accent="terracotta"] { --accent: #ea580c; --accent-strong: #c2410c; --accent-base: #c2410c; --accent-deep: #7c2d12; --glow: rgb(234 88 12 / 0.2); }
+html.dark[data-accent="terracotta"] { --accent: #fb923c; --accent-strong: #fdba74; --accent-base: #c2410c; --accent-deep: #7c2d12; --glow: rgb(251 146 60 / 0.18); }
+
+html[data-accent="amber"] { --accent: #d97706; --accent-strong: #b45309; --accent-base: #b45309; --accent-deep: #78350f; --glow: rgb(217 119 6 / 0.2); }
+html.dark[data-accent="amber"] { --accent: #fbbf24; --accent-strong: #fcd34d; --accent-base: #b45309; --accent-deep: #78350f; --glow: rgb(251 191 36 / 0.18); }
+
+html[data-accent="gold"] { --accent: #ca8a04; --accent-strong: #a16207; --accent-base: #a16207; --accent-deep: #713f12; --glow: rgb(202 138 4 / 0.2); }
+html.dark[data-accent="gold"] { --accent: #facc15; --accent-strong: #fde047; --accent-base: #a16207; --accent-deep: #713f12; --glow: rgb(250 204 21 / 0.18); }
+
+html[data-accent="lime"] { --accent: #65a30d; --accent-strong: #4d7c0f; --accent-base: #4d7c0f; --accent-deep: #365314; --glow: rgb(101 163 13 / 0.2); }
+html.dark[data-accent="lime"] { --accent: #a3e635; --accent-strong: #bef264; --accent-base: #4d7c0f; --accent-deep: #365314; --glow: rgb(163 230 53 / 0.18); }
+
+html[data-accent="forest"] { --accent: #16a34a; --accent-strong: #15803d; --accent-base: #15803d; --accent-deep: #14532d; --glow: rgb(22 163 74 / 0.2); }
+html.dark[data-accent="forest"] { --accent: #4ade80; --accent-strong: #86efac; --accent-base: #15803d; --accent-deep: #14532d; --glow: rgb(74 222 128 / 0.18); }
+
+html[data-accent="emerald"] { --accent: #059669; --accent-strong: #047857; --accent-base: #059669; --accent-deep: #064e3b; --glow: rgb(5 150 105 / 0.2); }
+html.dark[data-accent="emerald"] { --accent: #34d399; --accent-strong: #6ee7b7; --accent-base: #059669; --accent-deep: #064e3b; --glow: rgb(52 211 153 / 0.18); }
+
+html[data-accent="slate"] { --accent: #475569; --accent-strong: #334155; --accent-base: #475569; --accent-deep: #1e293b; --glow: rgb(71 85 105 / 0.2); }
+html.dark[data-accent="slate"] { --accent: #94a3b8; --accent-strong: #cbd5e1; --accent-base: #475569; --accent-deep: #1e293b; --glow: rgb(148 163 184 / 0.18); }
 
 /* Apply chosen accent/surface consistently to ALL page hero banners in both light and dark modes */
 html[data-accent]:not([data-accent="teal"]) ::selection { background: var(--glow); }
