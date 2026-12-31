@@ -20,6 +20,8 @@ type SettingsState = {
   leaderboardFlashCardBatch: number;
   leaderboardDiyQuizCoins: number;
   leaderboardLessonCoins: number;
+  leaderboardPracticalExercisesCoins: number;
+  leaderboardPracticalSolutionsCoins: number;
 };
 
 export default function TutorSettingsPage() {
@@ -29,6 +31,8 @@ export default function TutorSettingsPage() {
     leaderboardFlashCardBatch: 5,
     leaderboardDiyQuizCoins: 5,
     leaderboardLessonCoins: 5,
+    leaderboardPracticalExercisesCoins: 5,
+    leaderboardPracticalSolutionsCoins: 5,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -231,11 +235,45 @@ export default function TutorSettingsPage() {
                     Coins awarded the first time a student completes a lesson in your classroom. Set to 0 to disable.
                   </span>
                 </label>
+
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
+                  Practical Exercises Download Coins
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={settings.leaderboardPracticalExercisesCoins}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, leaderboardPracticalExercisesCoins: Number(e.target.value) }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  />
+                  <span className="mt-1.5 block text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">
+                    Coins awarded the first time a student downloads a practical&apos;s Exercises.zip. Set to 0 to disable.
+                  </span>
+                </label>
+
+                <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
+                  Practical Solutions Download Coins
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={settings.leaderboardPracticalSolutionsCoins}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, leaderboardPracticalSolutionsCoins: Number(e.target.value) }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                  />
+                  <span className="mt-1.5 block text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">
+                    Coins awarded the first time a student downloads a released practical&apos;s Solutions.zip. Set to 0 to disable.
+                  </span>
+                </label>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
                 <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-                  Current rule: <strong>{settings.leaderboardDiyQuizCoins}</strong> coin{settings.leaderboardDiyQuizCoins === 1 ? "" : "s"} / DIY quiz · <strong>{settings.leaderboardFlashCardCoins}</strong> coin{settings.leaderboardFlashCardCoins === 1 ? "" : "s"} per <strong>{settings.leaderboardFlashCardBatch}</strong> correct card{settings.leaderboardFlashCardBatch === 1 ? "" : "s"}/day · <strong>{settings.leaderboardLessonCoins}</strong> coin{settings.leaderboardLessonCoins === 1 ? "" : "s"} / lesson
+                  Current rule: <strong>{settings.leaderboardDiyQuizCoins}</strong> coin{settings.leaderboardDiyQuizCoins === 1 ? "" : "s"} / DIY quiz · <strong>{settings.leaderboardFlashCardCoins}</strong> coin{settings.leaderboardFlashCardCoins === 1 ? "" : "s"} per <strong>{settings.leaderboardFlashCardBatch}</strong> correct card{settings.leaderboardFlashCardBatch === 1 ? "" : "s"}/day · <strong>{settings.leaderboardLessonCoins}</strong> coin{settings.leaderboardLessonCoins === 1 ? "" : "s"} / lesson · <strong>{settings.leaderboardPracticalExercisesCoins}</strong> coin{settings.leaderboardPracticalExercisesCoins === 1 ? "" : "s"} / practical exercises · <strong>{settings.leaderboardPracticalSolutionsCoins}</strong> coin{settings.leaderboardPracticalSolutionsCoins === 1 ? "" : "s"} / practical solutions
                 </p>
                 <button
                   type="submit"

@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { BookOpen, Brain, CheckCircle2, ClipboardCheck, Clock3, Coins, Layers, Target } from "lucide-react";
+import { BookOpen, Brain, CheckCircle2, ClipboardCheck, Clock3, Code2, Coins, Layers, Target } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { ModuleShell } from "@/components/ModuleShell";
 import { getActiveStudentModule, moduleLessonsWhere } from "@/lib/student-modules";
@@ -34,7 +34,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
 
   const moduleLessonNotes = new Set(moduleLessons.map((lesson) => `lesson:${lesson.id}`));
 
-  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, customQuizAttempts, challengesAnswered, challengesCorrect, rawCoinTransactions, assignedFlashCards] = await Promise.all([
+  const [history, completed, totalLessons, exploredCount, quizAttempts, classroomQuizAttempts, customQuizAttempts, challengesAnswered, challengesCorrect, rawCoinTransactions, assignedFlashCards, assignedPracticals] = await Promise.all([
     prisma.progress.findMany({
       where: { userId: session.user.id, lesson: moduleLessonsWhere(params.id) },
       include: { lesson: { include: { category: { select: { name: true } } } } },
@@ -98,6 +98,15 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
       include: { flashCardDeck: { select: { id: true, title: true } } },
       orderBy: { assignedAt: "asc" },
     }),
+    prisma.classroomCodingPractical.findMany({
+      where: { classroomId: params.id, isActive: true, practical: { status: "PUBLISHED" } },
+      include: {
+        practical: {
+          select: { id: true, exerciseNumber: true, title: true, solutionsReleased: true },
+        },
+      },
+      orderBy: { practical: { exerciseNumber: "asc" } },
+    }),
   ]);
 
   const flashCardDeckIds = assignedFlashCards.map((f) => f.flashCardDeckId);
@@ -123,20 +132,26 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
   let lessonCoinsEarned = 0;
   let diyQuizCoinsEarned = 0;
   let flashCardCoinsEarned = 0;
+  let practicalCoinsEarned = 0;
   for (const tx of coinTransactions) {
     totalCoins += tx.coins;
     if (tx.source === "LESSON") lessonCoinsEarned += tx.coins;
     else if (tx.source === "DIY_QUIZ") diyQuizCoinsEarned += tx.coins;
     else if (tx.source === "FLASHCARD") flashCardCoinsEarned += tx.coins;
+    else if (tx.source === "PRACTICAL") practicalCoinsEarned += tx.coins;
   }
-  const coinSourceLabel = (source: string) =>
+  const coinSourceLabel = (source: string, note?: string | null) =>
     source === "LESSON"
       ? "Lesson completed"
       : source === "DIY_QUIZ"
         ? "DIY practice quiz"
         : source === "FLASHCARD"
           ? "Flash cards"
-          : source;
+          : source === "PRACTICAL"
+            ? note?.endsWith(":solutions")
+              ? "Practical solutions download"
+              : "Practical exercises download"
+            : source;
 
   const percent = totalLessons ? Math.round((completed / totalLessons) * 100) : 0;
 
@@ -178,17 +193,31 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
   const flashCardAccuracy = flashCardAttempts.length > 0 ? Math.round((flashCardCorrectCount / flashCardAttempts.length) * 100) : 0;
   const accuracy = challengesAnswered ? Math.round((challengesCorrect / challengesAnswered) * 100) : 0;
 
+  const practicalDownloadNotes = new Set(
+    coinTransactions.filter((tx) => tx.source === "PRACTICAL" && tx.note).map((tx) => tx.note as string),
+  );
+  const practicalExCount = assignedPracticals.filter(({ practical }) =>
+    practicalDownloadNotes.has(`practical:${practical.id}:exercises`),
+  ).length;
+  const practicalSolCount = assignedPracticals.filter(({ practical }) =>
+    practicalDownloadNotes.has(`practical:${practical.id}:solutions`),
+  ).length;
+  const practicalsDownloadedCount = assignedPracticals.filter(({ practical }) =>
+    practicalDownloadNotes.has(`practical:${practical.id}:exercises`) ||
+    practicalDownloadNotes.has(`practical:${practical.id}:solutions`),
+  ).length;
+
   return (
     <ModuleShell classroom={classroom} active="activity">
       <div className="mb-8">
         <p className="text-sm font-extrabold uppercase tracking-[.16em] text-teal-700 dark:text-teal-300">Your progress</p>
         <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">My activity in {classroom.name}</h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
-          Track your lessons, quizzes, flash cards, and coins in this classroom.
+          Track your lessons, quizzes, flash cards, practicals, and coins in this classroom.
         </p>
       </div>
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
         <div className="rounded-2xl border border-emerald-400 bg-emerald-200 p-5 dark:border-white/10 dark:bg-slate-800">
           <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />Lessons completed</div>
           <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{completed}<span className="ml-1 text-lg font-bold text-gray-600 dark:text-slate-400">/ {totalLessons}</span></p>
@@ -204,10 +233,15 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
           <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{flashCardCorrectCount}<span className="ml-1 text-lg font-bold text-gray-600 dark:text-slate-400">/ {flashCardAttempts.length}</span></p>
           <p className="mt-1 text-xs text-gray-700 dark:text-slate-400">{flashCardAttempts.length > 0 ? `${flashCardAccuracy}% accuracy` : "No attempts yet"}</p>
         </div>
+        <div className="rounded-2xl border border-cyan-400 bg-cyan-200 p-5 dark:border-white/10 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Code2 className="h-4 w-4 text-cyan-700 dark:text-cyan-300" />Practicals downloaded</div>
+          <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{practicalsDownloadedCount}<span className="ml-1 text-lg font-bold text-gray-600 dark:text-slate-400">/ {assignedPracticals.length}</span></p>
+          <p className="mt-1 text-xs text-gray-700 dark:text-slate-400">{practicalExCount} ex · {practicalSolCount} sol</p>
+        </div>
         <div className="rounded-2xl border border-amber-400 bg-amber-200 p-5 dark:border-white/10 dark:bg-slate-800">
           <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-400"><Coins className="h-4 w-4 text-amber-600 dark:text-amber-300" />Total coins collected</div>
           <p className="mt-2 text-3xl font-black text-gray-900 dark:text-white">{totalCoins}</p>
-          <p className="mt-1 text-xs text-gray-700 dark:text-slate-400">From lessons, DIY quizzes &amp; flash cards</p>
+          <p className="mt-1 text-xs text-gray-700 dark:text-slate-400">Lessons, DIY quizzes, flash cards &amp; practicals</p>
         </div>
       </div>
 
@@ -398,6 +432,49 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
         )}
       </section>
 
+      <section className="mb-8 rounded-3xl border border-cyan-400 bg-cyan-100 p-6 shadow-sm dark:border-cyan-400/20 dark:bg-slate-800 sm:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Code2 className="h-5 w-5 text-cyan-700 dark:text-cyan-300" />
+            <h2 className="text-xl font-black text-gray-900 dark:text-white">Coding practicals progress</h2>
+          </div>
+          <span className="rounded-full bg-cyan-200 px-3 py-1 text-xs font-black text-cyan-950 dark:bg-cyan-400/20 dark:text-cyan-200">
+            {practicalsDownloadedCount}/{assignedPracticals.length} downloaded
+          </span>
+        </div>
+        {assignedPracticals.length > 0 ? (
+          <div className="divide-y divide-cyan-300/60 dark:divide-white/10">
+            {assignedPracticals.map(({ practical }) => {
+              const exDone = practicalDownloadNotes.has(`practical:${practical.id}:exercises`);
+              const solDone = practicalDownloadNotes.has(`practical:${practical.id}:solutions`);
+              return (
+                <Link
+                  key={practical.id}
+                  href={`/classes/${classroom.id}/practicals`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <p className="font-semibold text-gray-900 dark:text-white">
+                    Practical_{String(practical.exerciseNumber).padStart(2, "0")}: {practical.title}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span className={`rounded-full px-2.5 py-0.5 ${exDone ? "bg-emerald-200 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200" : "bg-white/70 text-gray-600 dark:bg-white/10 dark:text-slate-300"}`}>
+                      Exercises: {exDone ? "Downloaded" : "Pending"}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-0.5 ${solDone ? "bg-indigo-200 text-indigo-900 dark:bg-indigo-400/20 dark:text-indigo-200" : "bg-white/70 text-gray-600 dark:bg-white/10 dark:text-slate-300"}`}>
+                      Solutions: {solDone ? "Downloaded" : practical.solutionsReleased ? "Available" : "Locked"}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-white/70 p-5 text-center text-sm text-gray-700 dark:bg-white/5 dark:text-slate-400">
+            No published coding practicals are assigned to this classroom yet.
+          </p>
+        )}
+      </section>
+
       <section className="rounded-3xl border border-amber-400 bg-amber-100 p-6 shadow-sm dark:border-amber-400/20 dark:bg-slate-800 sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -410,7 +487,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
           </span>
         </div>
 
-        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
             <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Lessons</p>
             <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{lessonCoinsEarned}</p>
@@ -423,6 +500,10 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
             <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Flash Cards</p>
             <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{flashCardCoinsEarned}</p>
           </div>
+          <div className="rounded-2xl border border-amber-300 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-slate-400">From Practicals</p>
+            <p className="mt-1 text-2xl font-black text-gray-900 dark:text-white">{practicalCoinsEarned}</p>
+          </div>
         </div>
 
         {coinTransactions.length > 0 ? (
@@ -434,7 +515,7 @@ export default async function ModuleActivityPage({ params }: { params: { id: str
               {coinTransactions.slice(0, 10).map((tx) => (
                 <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                   <div className="min-w-0">
-                    <span className="font-semibold text-gray-900 dark:text-white">{coinSourceLabel(tx.source)}</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">{coinSourceLabel(tx.source, tx.note)}</span>
                     <span className="ml-2 text-xs text-gray-600 dark:text-slate-400">
                       {new Date(tx.createdAt).toLocaleString()}
                     </span>

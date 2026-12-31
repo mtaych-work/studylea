@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, ClipboardList, Database, Layers, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, ClipboardList, Code2, Database, Layers, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
-type TrashItemType = "LESSON" | "QUIZ" | "FLASHCARD" | "QUESTION_BANK";
+type TrashItemType = "LESSON" | "QUIZ" | "FLASHCARD" | "QUESTION_BANK" | "PRACTICAL";
 
 type TrashItem = {
   id: string;
@@ -36,6 +36,11 @@ const TYPE_META: Record<TrashItemType, { label: string; badge: string; icon: typ
     badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
     icon: Database,
   },
+  PRACTICAL: {
+    label: "Coding Practical",
+    badge: "bg-teal-100 text-teal-800 dark:bg-teal-400/15 dark:text-teal-200",
+    icon: Code2,
+  },
 };
 
 const FILTERS: Array<{ key: "ALL" | TrashItemType; label: string }> = [
@@ -44,6 +49,7 @@ const FILTERS: Array<{ key: "ALL" | TrashItemType; label: string }> = [
   { key: "QUIZ", label: "Quizzes" },
   { key: "FLASHCARD", label: "Flash Cards" },
   { key: "QUESTION_BANK", label: "Question Banks" },
+  { key: "PRACTICAL", label: "Coding Practicals" },
 ];
 
 export default function TutorTrashPage() {

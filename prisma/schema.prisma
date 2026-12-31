@@ -55,6 +55,7 @@ model User {
   coinTransactions         CoinTransaction[]
   studyGroupsCreated       StudyGroup[]               @relation("StudyGroupCreator")
   studyGroupMemberships    StudyGroupMember[]
+  codingPracticalsCreated  CodingPractical[]          @relation("CodingPracticalCreated")
 }
 
 model Classroom {
@@ -68,6 +69,8 @@ model Classroom {
   leaderboardFlashCardBatch     Int     @default(5)  // Y unique correct flash cards required per coin reward
   leaderboardDiyQuizCoins       Int     @default(5)  // Z coins awarded each time a student completes a DIY quiz
   leaderboardLessonCoins        Int     @default(5)  // Coins awarded the first time a student completes a lesson
+  leaderboardPracticalExercisesCoins Int @default(5) // Coins awarded the first time a student downloads a practical's Exercises.zip
+  leaderboardPracticalSolutionsCoins Int @default(5) // Coins awarded the first time a student downloads a practical's Solutions.zip
   createdAt                     DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -89,6 +92,7 @@ model Classroom {
   coinTransactions     CoinTransaction[]
   studyGroups          StudyGroup[]
   studyGroupMembers    StudyGroupMember[]
+  codingPracticals     ClassroomCodingPractical[]
 
   @@index([createdById])
 }
@@ -882,4 +886,64 @@ model TutorTrashItem {
 
   @@index([ownerId, deletedAt])
   @@index([ownerId, itemType])
+}
+
+// Coding practical exercise set following the Practical_<NN>/ (Exercises/ + Solutions/) layout.
+model CodingPractical {
+  id                  String    @id @default(cuid())
+  exerciseNumber      Int       // 1 -> "01", 2 -> "02", auto-incremented per owner
+  title               String    // e.g. "Binary Search"
+  topicFolder         String    // e.g. "BinarySearch" -> folder becomes "01BinarySearch"
+  summary             String?
+  readmeMarkdown      String?   // Handout markdown shown in-browser & printable as README.pdf
+  readmePdfBase64     String?   // Uploaded README.pdf bytes (preserved verbatim on export)
+  packageJsonContent  String?   // Custom package.json override (null = default template)
+  runnerScriptContent String?   // Custom run.js override (null = default template)
+  status              String    @default("DRAFT") // DRAFT | PUBLISHED
+  solutionsReleased   Boolean   @default(false) // Independent toggle controlling student access to Solutions/
+  solutionsReleasedAt DateTime?
+  createdBy           User      @relation("CodingPracticalCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById         String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  questions  CodingPracticalQuestion[]
+  classrooms ClassroomCodingPractical[]
+
+  @@index([createdById])
+  @@index([status])
+}
+
+model CodingPracticalQuestion {
+  id                String          @id @default(cuid())
+  practical         CodingPractical @relation(fields: [practicalId], references: [id], onDelete: Cascade)
+  practicalId       String
+  orderIndex        Int             // 1 -> q1, 2 -> q2, ...
+  title             String
+  prompt            String
+  functionSignature String
+  hints             String?
+  examples          String?
+  explanation       String?
+  starterCode       String          // Exercises/<NN><Topic>/q<orderIndex>/code.js
+  solutionCode      String          // Solutions/<NN><Topic>/q<orderIndex>/code.js
+  testcasesCode     String          // testcases.js content (shared between Exercises & Solutions)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([practicalId, orderIndex])
+  @@index([practicalId])
+}
+
+model ClassroomCodingPractical {
+  id          String          @id @default(cuid())
+  classroom   Classroom       @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  classroomId String
+  practical   CodingPractical @relation(fields: [practicalId], references: [id], onDelete: Cascade)
+  practicalId String
+  isActive    Boolean         @default(true)
+  assignedAt  DateTime        @default(now())
+
+  @@unique([classroomId, practicalId])
+  @@index([practicalId])
 }

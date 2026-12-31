@@ -2,6 +2,7 @@
 
 /*
  * Change history
+ * - 2026-12-31: About panel version updated to 0.1.36.
  * - 2026-12-30: About panel version updated to 0.1.35.
  * - 2026-12-23: About panel version updated to 0.1.21.
  * - 2026-12-23: About panel version updated to 0.1.20.
@@ -574,7 +575,7 @@ export default function ProfilePage() {
           </p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Version</dt>
-            <dd>0.1.35</dd>
+            <dd>0.1.36</dd>
             <dt className="font-semibold text-gray-700 dark:text-slate-200">Copyright</dt>
             <dd>© 2026 Tay Choon Heong Malcom</dd>
           </dl>

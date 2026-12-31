@@ -1,13 +1,44 @@
 import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 
-export type TutorTrashItemType = "LESSON" | "QUIZ" | "FLASHCARD" | "QUESTION_BANK";
+export type TutorTrashItemType = "LESSON" | "QUIZ" | "FLASHCARD" | "QUESTION_BANK" | "PRACTICAL";
 
 export const TUTOR_TRASH_TYPE_LABELS: Record<TutorTrashItemType, string> = {
   LESSON: "Lesson",
   QUIZ: "Quiz",
   FLASHCARD: "Flash Card Deck",
   QUESTION_BANK: "Question Bank",
+  PRACTICAL: "Coding Practical",
+};
+
+type PracticalSnapshot = {
+  practical: {
+    exerciseNumber: number;
+    title: string;
+    topicFolder: string;
+    summary: string | null;
+    readmeMarkdown: string | null;
+    readmePdfBase64: string | null;
+    packageJsonContent: string | null;
+    runnerScriptContent: string | null;
+    status: string;
+    solutionsReleased: boolean;
+    solutionsReleasedAt: string | null;
+    createdById: string;
+  };
+  questions: {
+    orderIndex: number;
+    title: string;
+    prompt: string;
+    functionSignature: string;
+    hints: string | null;
+    examples: string | null;
+    explanation: string | null;
+    starterCode: string;
+    solutionCode: string;
+    testcasesCode: string;
+  }[];
+  classrooms: { classroomId: string; isActive: boolean }[];
 };
 
 type LessonSnapshot = {
@@ -493,6 +524,61 @@ export async function restoreTutorTrashItem(trashId: string, ownerId: string): P
           });
         }
       }
+    } else if (item.itemType === "PRACTICAL") {
+      const snap = JSON.parse(item.snapshot) as PracticalSnapshot;
+      const idTaken = await tx.codingPractical.findUnique({ where: { id: item.originalId }, select: { id: true } });
+      const created = await tx.codingPractical.create({
+        data: {
+          ...(idTaken ? {} : { id: item.originalId }),
+          exerciseNumber: snap.practical.exerciseNumber,
+          title: snap.practical.title,
+          topicFolder: snap.practical.topicFolder,
+          summary: snap.practical.summary,
+          readmeMarkdown: snap.practical.readmeMarkdown,
+          readmePdfBase64: snap.practical.readmePdfBase64,
+          packageJsonContent: snap.practical.packageJsonContent,
+          runnerScriptContent: snap.practical.runnerScriptContent,
+          status: snap.practical.status,
+          solutionsReleased: snap.practical.solutionsReleased,
+          solutionsReleasedAt: snap.practical.solutionsReleasedAt
+            ? new Date(snap.practical.solutionsReleasedAt)
+            : null,
+          createdById: snap.practical.createdById,
+          questions: {
+            create: snap.questions.map((q) => ({
+              orderIndex: q.orderIndex,
+              title: q.title,
+              prompt: q.prompt,
+              functionSignature: q.functionSignature,
+              hints: q.hints,
+              examples: q.examples,
+              explanation: q.explanation,
+              starterCode: q.starterCode,
+              solutionCode: q.solutionCode,
+              testcasesCode: q.testcasesCode,
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      if (snap.classrooms.length > 0) {
+        const existingClasses = await tx.classroom.findMany({
+          where: { id: { in: snap.classrooms.map((c) => c.classroomId) } },
+          select: { id: true },
+        });
+        const validSet = new Set(existingClasses.map((c) => c.id));
+        const validRows = snap.classrooms.filter((c) => validSet.has(c.classroomId));
+        if (validRows.length > 0) {
+          await tx.classroomCodingPractical.createMany({
+            data: validRows.map((c) => ({
+              practicalId: created.id,
+              classroomId: c.classroomId,
+              isActive: c.isActive,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
     } else {
       return { ok: false, error: `Unsupported trash item type: ${item.itemType}` };
     }
@@ -500,4 +586,70 @@ export async function restoreTutorTrashItem(trashId: string, ownerId: string): P
     await tx.tutorTrashItem.delete({ where: { id: item.id } });
     return { ok: true };
   });
+}
+
+export async function moveTutorPracticalToTrash(practicalId: string, ownerId: string) {
+  const existing = await prisma.codingPractical.findUnique({
+    where: { id: practicalId },
+    include: {
+      questions: { orderBy: { orderIndex: "asc" } },
+      classrooms: { select: { classroomId: true, isActive: true } },
+    },
+  });
+  if (!existing) return { ok: false as const, error: "Coding practical not found." };
+
+  const snapshot: PracticalSnapshot = {
+    practical: {
+      exerciseNumber: existing.exerciseNumber,
+      title: existing.title,
+      topicFolder: existing.topicFolder,
+      summary: existing.summary,
+      readmeMarkdown: existing.readmeMarkdown,
+      readmePdfBase64: existing.readmePdfBase64,
+      packageJsonContent: existing.packageJsonContent,
+      runnerScriptContent: existing.runnerScriptContent,
+      status: existing.status,
+      solutionsReleased: existing.solutionsReleased,
+      solutionsReleasedAt: existing.solutionsReleasedAt
+        ? existing.solutionsReleasedAt.toISOString()
+        : null,
+      createdById: existing.createdById,
+    },
+    questions: existing.questions.map((q) => ({
+      orderIndex: q.orderIndex,
+      title: q.title,
+      prompt: q.prompt,
+      functionSignature: q.functionSignature,
+      hints: q.hints,
+      examples: q.examples,
+      explanation: q.explanation,
+      starterCode: q.starterCode,
+      solutionCode: q.solutionCode,
+      testcasesCode: q.testcasesCode,
+    })),
+    classrooms: existing.classrooms.map((c) => ({
+      classroomId: c.classroomId,
+      isActive: c.isActive,
+    })),
+  };
+
+  const exNum = String(Math.max(1, existing.exerciseNumber)).padStart(2, "0");
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.codingPractical.delete({ where: { id: practicalId } });
+      await tx.tutorTrashItem.create({
+        data: {
+          ownerId,
+          itemType: "PRACTICAL",
+          originalId: existing.id,
+          title: `Practical_${exNum}: ${existing.title}`,
+          summary: `${existing.questions.length} question${existing.questions.length === 1 ? "" : "s"} · ${existing.status === "PUBLISHED" ? "Published" : "Draft"}`,
+          snapshot: JSON.stringify(snapshot),
+        },
+      });
+    },
+    { maxWait: 10000, timeout: 20000 },
+  );
+
+  return { ok: true as const };
 }

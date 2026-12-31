@@ -362,37 +362,14 @@ export default function TutorLessonsContentManager({
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <section className="rounded-3xl border border-emerald-400 bg-gradient-to-br from-emerald-100 via-white to-cyan-100 p-6 dark:border-emerald-300/15 dark:from-[#153d37] dark:via-slate-800 dark:to-[#153444]">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-extrabold uppercase tracking-[.16em] text-emerald-900 dark:text-emerald-300">Tutor space</p>
-              <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">
-                Lesson Management
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-gray-700 dark:text-slate-300">
-                Manage your published and draft lessons, edit content, filter by category or classroom, and assign lessons to classrooms.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href="/tutor/lessons"
-                className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
-              >
-                <Sparkles className="h-4 w-4" /> Lesson Generation with AI
-              </Link>
-              <button
-                type="button"
-                onClick={() => setImportOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
-              >
-                <Upload className="h-4 w-4" /> Import lessons
-              </button>
-              <Link
-                href="/tutor/lessons/new"
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
-              >
-                <Plus className="h-4 w-4" /> New Lesson
-              </Link>
-            </div>
+          <div>
+            <p className="text-sm font-extrabold uppercase tracking-[.16em] text-emerald-900 dark:text-emerald-300">Tutor space</p>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-gray-900 dark:text-white">
+              Lesson Management
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-gray-700 dark:text-slate-300">
+              Manage your published and draft lessons, edit content, filter by category or classroom, and assign lessons to classrooms.
+            </p>
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -410,6 +387,28 @@ export default function TutorLessonsContentManager({
             </div>
           </div>
         </section>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link
+            href="/tutor/lessons"
+            className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
+          >
+            <Sparkles className="h-4 w-4" /> Lesson Generation with AI
+          </Link>
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/40 dark:bg-slate-800 dark:text-teal-200"
+          >
+            <Upload className="h-4 w-4" /> Import lessons
+          </button>
+          <Link
+            href="/tutor/lessons/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
+          >
+            <Plus className="h-4 w-4" /> New Lesson
+          </Link>
+        </div>
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
         {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
