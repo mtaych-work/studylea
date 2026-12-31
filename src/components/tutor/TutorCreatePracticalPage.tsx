@@ -69,6 +69,7 @@ export default function TutorCreatePracticalPage({
   const [lessonIds, setLessonIds] = useState<string[]>([]);
   const [generating, setGenerating] = useState(false);
   const [draft, setDraft] = useState<GeneratedDraft | null>(null);
+  const [approvedSet, setApprovedSet] = useState<Set<number>>(new Set());
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
@@ -129,7 +130,10 @@ export default function TutorCreatePracticalPage({
     let workingFolder = resumeFromExisting && draft ? draft.topicFolder : "";
     let workingSummary = resumeFromExisting && draft ? draft.summary : "";
 
-    if (!resumeFromExisting) setDraft(null);
+    if (!resumeFromExisting) {
+      setDraft(null);
+      setApprovedSet(new Set());
+    }
 
     try {
       for (let i = startIdx; i <= total; i += 1) {
@@ -187,7 +191,14 @@ export default function TutorCreatePracticalPage({
   }
 
   async function handleSaveAiPractical() {
-    if (!draft || draft.questions.length === 0) return;
+    if (!draft) return;
+    const approvedQuestions = draft.questions
+      .filter((q) => approvedSet.has(q.orderIndex))
+      .map((q, idx) => ({ ...q, orderIndex: idx + 1 }));
+    if (approvedQuestions.length === 0) {
+      setError("Please approve at least one generated question before saving.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -198,7 +209,7 @@ export default function TutorCreatePracticalPage({
           title: practicalTitle.trim() || draft.title,
           topicFolder: draft.topicFolder,
           summary: draft.summary,
-          questions: draft.questions,
+          questions: approvedQuestions,
           classroomIds,
           status,
           solutionsReleased,
@@ -605,75 +616,148 @@ export default function TutorCreatePracticalPage({
           />
         )}
 
-        {sourceMode === "ai" && draft && (
-          <section className="space-y-5 rounded-3xl border border-teal-300/60 bg-white p-6 shadow-sm dark:border-teal-400/20 dark:bg-slate-800">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                  <Code2 className="h-4 w-4" /> Generated Preview ({draft.questions.length}/{targetTotal})
-                </p>
-                <h2 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
-                  {practicalTitle.trim() || draft.title}
-                </h2>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Folder: {draft.topicFolder}/ · {status === "PUBLISHED" ? "Will publish immediately" : "Will save as Draft"} · {solutionsReleased ? "Solutions Released" : "Solutions Locked"}
-                </p>
-                <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{draft.summary}</p>
-              </div>
-              <button
-                type="button"
-                disabled={saving || generating}
-                onClick={() => void handleSaveAiPractical()}
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
-              >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {saving ? "Saving…" : `Save Practical (${status === "PUBLISHED" ? "Published" : "Draft"})`}
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {draft.questions.map((q) => (
-                <div
-                  key={q.orderIndex}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-slate-900/50"
-                >
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    q{q.orderIndex}: {q.title}
-                  </h3>
-                  <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                    {q.prompt}
+        {sourceMode === "ai" && draft && (() => {
+          const approvedCount = draft.questions.filter((q) => approvedSet.has(q.orderIndex)).length;
+          return (
+            <section className="space-y-5 rounded-3xl border border-teal-300/60 bg-white p-6 shadow-sm dark:border-teal-400/20 dark:bg-slate-800">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                    <Code2 className="h-4 w-4" /> Review &amp; Approve ({approvedCount}/{draft.questions.length} approved)
                   </p>
-                  <div className="mt-3 grid gap-3 lg:grid-cols-2">
-                    <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Starter (Exercises/…/q{q.orderIndex}/code.js)
-                      </p>
-                      <pre className="mt-1 max-h-48 overflow-auto rounded-xl bg-slate-900 p-3 text-xs text-teal-200">
-                        <code>{q.starterCode}</code>
-                      </pre>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                        Solution (Solutions/…/q{q.orderIndex}/code.js)
-                      </p>
-                      <pre className="mt-1 max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 text-xs text-emerald-200">
-                        <code>{q.solutionCode}</code>
-                      </pre>
-                    </div>
-                  </div>
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-bold text-teal-700 dark:text-teal-300">
-                      View testcases.js
-                    </summary>
-                    <pre className="mt-1 max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 text-xs text-sky-200">
-                      <code>{q.testcasesCode}</code>
-                    </pre>
-                  </details>
+                  <h2 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+                    {practicalTitle.trim() || draft.title}
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Folder: {draft.topicFolder}/ · {status === "PUBLISHED" ? "Will publish immediately" : "Will save as Draft"} · {solutionsReleased ? "Solutions Released" : "Solutions Locked"}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{draft.summary}</p>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={generating || draft.questions.length === 0}
+                    onClick={() => setApprovedSet(new Set(draft.questions.map((q) => q.orderIndex)))}
+                    className="rounded-xl border border-emerald-500/50 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200"
+                  >
+                    Approve All
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving || generating || approvedCount === 0}
+                    onClick={() => void handleSaveAiPractical()}
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    {saving ? "Saving…" : `Save ${approvedCount} Approved (${status === "PUBLISHED" ? "Published" : "Draft"})`}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {draft.questions.map((q) => {
+                  const isApproved = approvedSet.has(q.orderIndex);
+                  return (
+                    <div
+                      key={q.orderIndex}
+                      className={`rounded-2xl border p-4 transition ${
+                        isApproved
+                          ? "border-emerald-400 bg-emerald-50/40 dark:border-emerald-400/40 dark:bg-emerald-950/20"
+                          : "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-slate-900/50"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-black text-slate-900 dark:text-white">
+                              q{q.orderIndex}: {q.title}
+                            </h3>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                                isApproved
+                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                                  : "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                              }`}
+                            >
+                              {isApproved ? "Approved" : "Pending review"}
+                            </span>
+                          </div>
+                          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            {q.prompt}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setApprovedSet((curr) => {
+                                const next = new Set(curr);
+                                if (next.has(q.orderIndex)) next.delete(q.orderIndex);
+                                else next.add(q.orderIndex);
+                                return next;
+                              })
+                            }
+                            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                              isApproved
+                                ? "border border-emerald-500 bg-emerald-600 text-white"
+                                : "border border-emerald-400 bg-white text-emerald-800 hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-200"
+                            }`}
+                          >
+                            {isApproved ? "Approved ✓" : "Approve"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setApprovedSet((curr) => {
+                                const next = new Set(curr);
+                                next.delete(q.orderIndex);
+                                return next;
+                              });
+                              setDraft((curr) =>
+                                curr
+                                  ? { ...curr, questions: curr.questions.filter((x) => x.orderIndex !== q.orderIndex) }
+                                  : null,
+                              );
+                            }}
+                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-300/30 dark:text-red-300"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                        <div>
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Starter (Exercises/…/q{q.orderIndex}/code.js)
+                          </p>
+                          <pre className="mt-1 max-h-48 overflow-auto rounded-xl bg-slate-900 p-3 text-xs text-teal-200">
+                            <code>{q.starterCode}</code>
+                          </pre>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                            Solution (Solutions/…/q{q.orderIndex}/code.js)
+                          </p>
+                          <pre className="mt-1 max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 text-xs text-emerald-200">
+                            <code>{q.solutionCode}</code>
+                          </pre>
+                        </div>
+                      </div>
+                      <details className="mt-3">
+                        <summary className="cursor-pointer text-xs font-bold text-teal-700 dark:text-teal-300">
+                          View testcases.js
+                        </summary>
+                        <pre className="mt-1 max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 text-xs text-sky-200">
+                          <code>{q.testcasesCode}</code>
+                        </pre>
+                      </details>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })()}
       </div>
     </main>
   );

@@ -13,6 +13,7 @@ import {
   LockOpen,
   Pencil,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   X,
@@ -74,6 +75,60 @@ export default function TutorPracticalsManager({
   const [downloadedKey, setDownloadedKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // Search, filters, grouping & sort
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
+  const [solutionFilter, setSolutionFilter] = useState<"ALL" | "RELEASED" | "LOCKED">("ALL");
+  const [classroomFilter, setClassroomFilter] = useState("ALL");
+  const [groupOrder, setGroupOrder] = useState<"PUBLISHED_FIRST" | "DRAFT_FIRST" | "FLAT">("PUBLISHED_FIRST");
+  const [sortBy, setSortBy] = useState<"NUM_ASC" | "NUM_DESC" | "TITLE_ASC" | "TITLE_DESC">("NUM_ASC");
+
+  const compareItems = (a: TutorPracticalItem, b: TutorPracticalItem) => {
+    if (sortBy === "NUM_DESC") return b.exerciseNumber - a.exerciseNumber;
+    if (sortBy === "TITLE_ASC") {
+      return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" });
+    }
+    if (sortBy === "TITLE_DESC") {
+      return b.title.localeCompare(a.title, undefined, { numeric: true, sensitivity: "base" });
+    }
+    return a.exerciseNumber - b.exerciseNumber;
+  };
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const filteredItems = items
+    .filter((item) => {
+      if (statusFilter === "PUBLISHED" && item.status !== "PUBLISHED") return false;
+      if (statusFilter === "DRAFT" && item.status === "PUBLISHED") return false;
+      if (solutionFilter === "RELEASED" && !item.solutionsReleased) return false;
+      if (solutionFilter === "LOCKED" && item.solutionsReleased) return false;
+      if (classroomFilter === "UNASSIGNED" && item.classrooms.length > 0) return false;
+      if (classroomFilter !== "ALL" && classroomFilter !== "UNASSIGNED") {
+        if (!item.classrooms.some((c) => c.id === classroomFilter)) return false;
+      }
+      if (qLower) {
+        const hay = `practical_${fmtNum(item.exerciseNumber)} ${item.title} ${item.topicFolder} ${item.summary ?? ""}`.toLowerCase();
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    })
+    .sort(compareItems);
+
+  const groupedSections = (() => {
+    const published = filteredItems.filter((i) => i.status === "PUBLISHED");
+    const drafts = filteredItems.filter((i) => i.status !== "PUBLISHED");
+    const order =
+      groupOrder === "DRAFT_FIRST"
+        ? [
+            { key: "DRAFT", label: "Draft", list: drafts, badge: "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200" },
+            { key: "PUBLISHED", label: "Published", list: published, badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200" },
+          ]
+        : [
+            { key: "PUBLISHED", label: "Published", list: published, badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200" },
+            { key: "DRAFT", label: "Draft", list: drafts, badge: "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200" },
+          ];
+    return order.filter((g) => g.list.length > 0);
+  })();
 
   // Upload ZIP modal
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -306,10 +361,76 @@ export default function TutorPracticalsManager({
           </Link>
         </div>
 
+        {/* Search, Filter, Group & Sort Bar */}
+        {items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-white/10 dark:bg-slate-800">
+            <label className="relative flex min-w-[180px] flex-1 items-center">
+              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search practicals…"
+                className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+              aria-label="Filter by status"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="ALL">All statuses</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="DRAFT">Draft</option>
+            </select>
+            <select
+              value={solutionFilter}
+              onChange={(e) => setSolutionFilter(e.target.value as typeof solutionFilter)}
+              aria-label="Filter by solutions"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="ALL">All solutions</option>
+              <option value="RELEASED">Released</option>
+              <option value="LOCKED">Locked</option>
+            </select>
+            <select
+              value={classroomFilter}
+              onChange={(e) => setClassroomFilter(e.target.value)}
+              aria-label="Filter by classroom"
+              className="max-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="ALL">All classrooms</option>
+              <option value="UNASSIGNED">Unassigned only</option>
+              {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <select
+              value={groupOrder}
+              onChange={(e) => setGroupOrder(e.target.value as typeof groupOrder)}
+              aria-label="Group order"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="PUBLISHED_FIRST">Group: Published → Draft</option>
+              <option value="DRAFT_FIRST">Group: Draft → Published</option>
+              <option value="FLAT">Group: None</option>
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              aria-label="Sort practicals"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-white/10 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="NUM_ASC">Sort: # Asc</option>
+              <option value="NUM_DESC">Sort: # Desc</option>
+              <option value="TITLE_ASC">Sort: Title A–Z</option>
+              <option value="TITLE_DESC">Sort: Title Z–A</option>
+            </select>
+          </div>
+        )}
+
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 dark:border-red-300/20 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
         {notice && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">{notice}</div>}
 
-        <section className="space-y-4">
+        <section className="space-y-6">
           {items.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-white/15 dark:bg-slate-800">
               <FileArchive className="mx-auto h-10 w-10 text-teal-600/70 dark:text-teal-300/70" />
@@ -318,8 +439,158 @@ export default function TutorPracticalsManager({
                 Click <strong>Create Practical</strong> to generate exercises with AI or upload a ZIP package.
               </p>
             </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 dark:border-white/15 dark:bg-slate-800 dark:text-slate-400">
+              No coding practicals match your current search or filters.
+            </div>
+          ) : groupOrder !== "FLAT" ? (
+            groupedSections.map((group) => (
+              <div key={group.key} className="space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${group.badge}`}>
+                    {group.label} ({group.list.length})
+                  </span>
+                </div>
+                <div className="space-y-4">
+                  {group.list.map((item) => {
+                    const exNum = fmtNum(item.exerciseNumber);
+                    const isBusy = busyId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-extrabold text-white dark:bg-teal-400 dark:text-slate-950">
+                                Practical_{exNum}
+                              </span>
+                              <h2 className="text-lg font-black text-slate-900 dark:text-white">{item.title}</h2>
+                              <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
+                                {exNum}{item.topicFolder}/ · {item.questionCount} q
+                              </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  item.status === "PUBLISHED"
+                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                                }`}
+                              >
+                                {item.status === "PUBLISHED" ? "Published" : "Draft"}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  item.solutionsReleased
+                                    ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/20 dark:text-indigo-200"
+                                    : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                                }`}
+                              >
+                                {item.solutionsReleased ? <LockOpen className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                                {item.solutionsReleased ? "Solutions Released" : "Solutions Locked"}
+                              </span>
+                            </div>
+                            {item.summary && !item.summary.startsWith("Imported from ") && (
+                              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{item.summary}</p>
+                            )}
+                            <p className="mt-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              Classrooms: {item.classrooms.length > 0 ? item.classrooms.map((c) => c.name).join(", ") : "None assigned"}
+                              {item.hasPdf ? " · Attached README.pdf" : " · Auto-generated README.md"}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void patchPractical(
+                                  item.id,
+                                  { status: item.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" },
+                                  item.status === "PUBLISHED" ? "Set back to Draft." : "Published to assigned classrooms.",
+                                )
+                              }
+                              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                            >
+                              {item.status === "PUBLISHED" ? "Set Draft" : "Publish"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void patchPractical(
+                                  item.id,
+                                  { solutionsReleased: !item.solutionsReleased },
+                                  !item.solutionsReleased ? "Solutions released to students." : "Solutions locked.",
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-50 disabled:opacity-50 dark:border-indigo-300/30 dark:text-indigo-200"
+                            >
+                              {item.solutionsReleased ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
+                              {item.solutionsReleased ? "Lock Solutions" : "Release Solutions"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAssignTarget(item);
+                                setAssignIds(item.classrooms.map((c) => c.id));
+                              }}
+                              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                            >
+                              Classrooms
+                            </button>
+                            <Link
+                              href={`/tutor/practicals/${item.id}/edit`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200"
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Edit
+                            </Link>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleDelete(item)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
+                          {(["exercises", "solutions", "both"] as const).map((mode) => {
+                            const key = `${item.id}:${mode}`;
+                            const loading = downloadKey === key;
+                            const done = downloadedKey === key;
+                            const label =
+                              mode === "both" ? "Full Practical.zip" : mode === "exercises" ? "Exercises.zip" : "Solutions.zip";
+                            return (
+                              <button
+                                key={mode}
+                                type="button"
+                                disabled={loading}
+                                onClick={() => void handleDownload(item.id, mode)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 disabled:opacity-50 dark:border-teal-300/30 dark:bg-teal-400/10 dark:text-teal-200"
+                              >
+                                {loading ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : done ? (
+                                  <Check className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Download className="h-3.5 w-3.5" />
+                                )}
+                                {loading ? "Exporting…" : done ? "Downloaded" : label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
           ) : (
-            items.map((item) => {
+            filteredItems.map((item) => {
               const exNum = fmtNum(item.exerciseNumber);
               const isBusy = busyId === item.id;
               return (

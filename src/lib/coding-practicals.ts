@@ -310,6 +310,11 @@ export function buildCodingPracticalPrompt(params: {
     `}`,
     ``,
     `Important rules for compatibility with run.js:`,
+    `- Keep your reasoning brief and output the complete JSON object immediately.`,
+    `- Educational comments in solutionCode (REQUIRED so students can learn from the solution):`,
+    `  1. Start with a numbered \`// Pseudocode:\` header outlining the approach step by step.`,
+    `  2. Include a JSDoc block describing the algorithm intuition, \`@param\`, and \`@returns\`.`,
+    `  3. Add clear inline comments inside the function explaining WHY each major step, loop, condition, data-structure operation, and edge case is written that way.`,
     `- Every starterCode and solutionCode MUST export the single function via \`module.exports = fnName;\`.`,
     `- Every testcasesCode MUST export \`module.exports = { testcases: [...] };\`.`,
     `- Include 3 public test cases (isPublic: true) and 5-8 hidden test cases (isPublic: false) covering edge cases, boundaries, and typical inputs.`,
@@ -321,6 +326,15 @@ export function buildCodingPracticalPrompt(params: {
     .join("\n");
 }
 
+export function extractJsFunctionName(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const exportMatch = code.match(/module\.exports\s*=\s*([A-Za-z_$][A-Za-z0-9_$]*)/);
+  if (exportMatch) return exportMatch[1];
+  const fnMatch = code.match(/function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/);
+  if (fnMatch) return fnMatch[1];
+  return null;
+}
+
 export function buildSingleCodingQuestionPrompt(params: {
   topic: string;
   questionIndex: number;
@@ -329,16 +343,27 @@ export function buildSingleCodingQuestionPrompt(params: {
   instructions?: string;
   lessonContext?: string;
   existingTitles?: string[];
+  existingFunctionNames?: string[];
+  existingSummaries?: string[];
+  avoidDuplicateNote?: string;
 }): string {
   const existing = (params.existingTitles ?? []).filter(Boolean);
+  const existingFns = Array.from(new Set((params.existingFunctionNames ?? []).filter(Boolean)));
+  const existingSnippets = (params.existingSummaries ?? []).filter(Boolean);
   return [
     `You are an experienced programming educator designing question ${params.questionIndex} of ${params.totalQuestions} for a JavaScript (Node.js) coding practical.`,
     `Topic: ${params.topic}`,
     `Difficulty: ${params.difficulty}`,
     `Progression guide: question 1 is the most approachable warm-up; later questions build gradually toward harder applications.`,
-    existing.length > 0
-      ? `Already generated question titles (do NOT duplicate these concepts or titles):\n${existing.map((t, i) => `- q${i + 1}: ${t}`).join("\n")}`
+    existing.length > 0 || existingFns.length > 0 || existingSnippets.length > 0
+      ? [
+          `STRICT NO-DUPLICATE REQUIREMENT — do NOT repeat, rename, or closely paraphrase any of the existing questions below:`,
+          existing.length > 0 ? `Existing question titles:\n${existing.map((t, i) => `- ${i + 1}. ${t}`).join("\n")}` : "",
+          existingFns.length > 0 ? `Existing function names (must choose a completely different function name): ${existingFns.join(", ")}` : "",
+          existingSnippets.length > 0 ? `Existing problem summaries:\n${existingSnippets.map((s) => `- ${s}`).join("\n")}` : "",
+        ].filter(Boolean).join("\n")
       : "",
+    params.avoidDuplicateNote ? `CRITICAL: ${params.avoidDuplicateNote}` : "",
     params.instructions ? `Additional tutor instructions:\n${params.instructions}` : "",
     params.lessonContext ? `Reference lesson excerpts:\n${params.lessonContext.slice(0, 10000)}` : "",
     ``,
@@ -362,6 +387,11 @@ export function buildSingleCodingQuestionPrompt(params: {
     `}`,
     ``,
     `Important rules for compatibility with run.js:`,
+    `- Keep your reasoning brief and output the complete JSON object immediately.`,
+    `- Educational comments in solutionCode (REQUIRED so students can learn from the solution):`,
+    `  1. Start with a numbered \`// Pseudocode:\` header outlining the approach step by step.`,
+    `  2. Include a JSDoc block describing the algorithm intuition, \`@param\`, and \`@returns\`.`,
+    `  3. Add clear inline comments inside the function explaining WHY each major step, loop, condition, data-structure operation, and edge case is written that way.`,
     `- starterCode and solutionCode MUST export the single function via \`module.exports = fnName;\`.`,
     `- testcasesCode MUST export \`module.exports = { testcases: [...] };\`.`,
     `- Include 3 public test cases (isPublic: true) and 5-8 hidden test cases (isPublic: false) covering edge cases and boundaries.`,

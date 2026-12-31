@@ -13,7 +13,7 @@ export default async function EditTutorPracticalRoute({ params }: { params: { id
   if (role !== "TUTOR" && role !== "ADMIN") redirect("/dashboard");
 
   const isAdmin = role === "ADMIN";
-  const [practical, classrooms] = await Promise.all([
+  const [practical, classrooms, lessons] = await Promise.all([
     prisma.codingPractical.findUnique({
       where: { id: params.id },
       include: {
@@ -28,6 +28,11 @@ export default async function EditTutorPracticalRoute({ params }: { params: { id
       where: isAdmin ? {} : { createdById: session.user.id },
       select: { id: true, name: true, subject: true },
       orderBy: { createdAt: "desc" },
+    }),
+    prisma.lesson.findMany({
+      where: isAdmin ? {} : { createdById: session.user.id },
+      select: { id: true, title: true, isPublished: true },
+      orderBy: { title: "asc" },
     }),
   ]);
 
@@ -49,6 +54,7 @@ export default async function EditTutorPracticalRoute({ params }: { params: { id
         questions: practical.questions,
       }}
       classrooms={classrooms}
+      lessons={lessons}
     />
   );
 }
