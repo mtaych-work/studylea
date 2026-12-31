@@ -11,6 +11,7 @@ import {
   Loader2,
   Lock,
   LockOpen,
+  Pencil,
   Plus,
   Sparkles,
   Trash2,
@@ -405,6 +406,12 @@ export default function TutorPracticalsManager({
                       >
                         Classrooms
                       </button>
+                      <Link
+                        href={`/tutor/practicals/${item.id}/edit`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200"
+                      >
+                        <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Link>
                       <button
                         type="button"
                         disabled={isBusy}
