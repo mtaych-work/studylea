@@ -10,6 +10,7 @@ export const FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES = 15;
 
 type StoredQuestionBank = {
   id: string;
+  status?: string | null;
   questions?: unknown;
   questionItems?: StoredQuestionRow[] | null;
 };
@@ -40,17 +41,19 @@ export function countSelectedFlashCardQuestions(
   return count;
 }
 
-/** Server-side variant that parses raw QuestionBank rows before counting. */
+/** Server-side variant that parses raw Published QuestionBank rows before counting. */
 export function countAvailableFlashCardQuestions(
   banks: StoredQuestionBank[],
   selectedBankIds: string[],
   topics: string[],
 ): number {
   return countSelectedFlashCardQuestions(
-    banks.map((bank) => ({
-      id: bank.id,
-      questions: parseBankQuestions(bank),
-    })),
+    banks
+      .filter((bank) => bank.status !== "DRAFT")
+      .map((bank) => ({
+        id: bank.id,
+        questions: parseBankQuestions(bank),
+      })),
     selectedBankIds,
     topics,
   );

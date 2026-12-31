@@ -75,6 +75,7 @@ export async function POST(request: Request, { params }: Context) {
     const bank = await prisma.questionBank.findFirst({
       where: {
         id: questionBankId,
+        status: "PUBLISHED",
         OR: [
           {
             classrooms: {

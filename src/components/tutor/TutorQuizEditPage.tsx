@@ -16,6 +16,7 @@ type QuestionBankOption = {
   id: string;
   name: string;
   moduleCode: string;
+  status?: "PUBLISHED" | "DRAFT";
   questions: QuizQuestion[];
 };
 
@@ -279,37 +280,54 @@ export default function TutorQuizEditPage({ initialQuiz, banks, classrooms }: Pr
                 Choose the question bank(s) this quiz draws active questions from.
               </p>
             </div>
-            {banks.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-                No question banks available yet.
-              </p>
-            ) : (
-              <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-slate-200 p-3 dark:border-white/10">
-                {banks.map((b) => {
-                  const active = b.questions.filter((q) => q.isActive !== false).length;
-                  const checked = questionBankIds.includes(b.id);
-                  return (
-                    <label key={b.id} className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-white/5">
-                      <span className="flex items-center gap-2.5 text-sm text-slate-800 dark:text-slate-200">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setQuestionBankIds((curr) =>
-                              checked ? curr.filter((id) => id !== b.id) : [...curr, b.id],
-                            )
-                          }
-                          className="rounded accent-teal-700"
-                        />
-                        <span className="rounded bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">{b.moduleCode}</span>
-                        <span className="font-semibold">{b.name}</span>
-                      </span>
-                      <span className="text-xs font-semibold text-slate-500">{active} active</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
+            {(() => {
+              const selectableBanks = banks.filter((b) => {
+                const active = b.questions.filter((q) => q.isActive !== false).length;
+                return b.status !== "DRAFT" && active > 0;
+              });
+              if (selectableBanks.length === 0) {
+                return (
+                  <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">
+                    No published question banks with active questions available.
+                  </p>
+                );
+              }
+              return (
+                <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-slate-200 p-3 dark:border-white/10">
+                  {selectableBanks.map((b) => {
+                    const active = b.questions.filter((q) => q.isActive !== false).length;
+                    const checked = questionBankIds.includes(b.id);
+                    const isUnavailable = b.status === "DRAFT" || active === 0;
+                    return (
+                      <label
+                        key={b.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-white/5 ${isUnavailable ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+                      >
+                        <span className="flex items-center gap-2.5 text-sm text-slate-800 dark:text-slate-200">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={isUnavailable && !checked}
+                            onChange={() =>
+                              setQuestionBankIds((curr) =>
+                                checked ? curr.filter((id) => id !== b.id) : [...curr, b.id],
+                              )
+                            }
+                            className="rounded accent-teal-700"
+                          />
+                          <span className="rounded bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">{b.moduleCode}</span>
+                          <span className="font-semibold">{b.name}</span>
+                          {b.status === "DRAFT" && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">Draft</span>
+                          )}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-500">{active} active</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {Object.keys(topicSummary).length > 0 && (
               <TopicMultiSelectPanel

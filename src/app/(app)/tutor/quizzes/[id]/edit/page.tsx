@@ -40,6 +40,7 @@ export default async function TutorQuizEditRoute({
         id: true,
         name: true,
         moduleCode: true,
+        status: true,
         questions: true,
         questionItems: { orderBy: { sortOrder: "asc" } },
       },
@@ -80,6 +81,7 @@ export default async function TutorQuizEditRoute({
         id: b.id,
         name: b.name,
         moduleCode: b.moduleCode,
+        status: b.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
         questions: parseBankQuestions(b),
       }))}
       classrooms={classrooms}

@@ -21,6 +21,7 @@ export type FlashCardBankInput = {
   id: string;
   name: string;
   moduleCode: string;
+  status?: "PUBLISHED" | "DRAFT";
   questions: QuizQuestion[];
 };
 
@@ -124,7 +125,10 @@ export default function FlashCardsTab({
     setTitle("");
     setDescription("");
     setStatus("DRAFT");
-    const initialBankIds = banks[0] ? [banks[0].id] : [];
+    const firstSelectable = banks.find(
+      (b) => b.status !== "DRAFT" && b.questions.some((q) => q.isActive !== false),
+    );
+    const initialBankIds = firstSelectable ? [firstSelectable.id] : [];
     setQuestionBankIds(initialBankIds);
     setTopics([]);
     setTimeLimitMinutes(String(FLASH_CARD_TIME_LIMIT_DEFAULT_MINUTES));
@@ -447,53 +451,67 @@ export default function FlashCardsTab({
             {/* Question Banks */}
             <div className="space-y-2">
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Question Banks *</p>
-              {banks.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500">
-                  No question banks created yet.
-                </p>
-              ) : (
-                <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-white/10 dark:bg-slate-900">
-                  {banks.map((bank) => {
-                    const checked = questionBankIds.includes(bank.id);
-                    const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
-                    return (
-                      <label
-                        key={bank.id}
-                        className="flex cursor-pointer items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-200"
-                      >
-                        <span className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setQuestionBankIds((curr) => {
-                                const next = checked ? curr.filter((id) => id !== bank.id) : [...curr, bank.id];
-                                const validTopics = new Set<string>();
-                                for (const b of banks) {
-                                  if (!next.includes(b.id)) continue;
-                                  for (const q of b.questions) {
-                                    if (q.isActive === false) continue;
-                                    validTopics.add(q.topic.trim() || "General");
+              {(() => {
+                const selectableBanks = banks.filter((bank) => {
+                  const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
+                  return bank.status !== "DRAFT" && activeCount > 0;
+                });
+                if (selectableBanks.length === 0) {
+                  return (
+                    <p className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500">
+                      No published question banks with active questions available.
+                    </p>
+                  );
+                }
+                return (
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-white/10 dark:bg-slate-900">
+                    {selectableBanks.map((bank) => {
+                      const checked = questionBankIds.includes(bank.id);
+                      const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
+                      const isUnavailable = bank.status === "DRAFT" || activeCount === 0;
+                      return (
+                        <label
+                          key={bank.id}
+                          className={`flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-200 ${isUnavailable ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={isUnavailable && !checked}
+                              onChange={() =>
+                                setQuestionBankIds((curr) => {
+                                  const next = checked ? curr.filter((id) => id !== bank.id) : [...curr, bank.id];
+                                  const validTopics = new Set<string>();
+                                  for (const b of banks) {
+                                    if (!next.includes(b.id)) continue;
+                                    for (const q of b.questions) {
+                                      if (q.isActive === false) continue;
+                                      validTopics.add(q.topic.trim() || "General");
+                                    }
                                   }
-                                }
-                                setTopics((prev) => prev.filter((t) => validTopics.has(t)));
-                                return next;
-                              })
-                            }
-                            className="h-4 w-4 rounded accent-teal-700"
-                          />
-                          <span className="font-semibold">
-                            [{bank.moduleCode}] {bank.name}
+                                  setTopics((prev) => prev.filter((t) => validTopics.has(t)));
+                                  return next;
+                                })
+                              }
+                              className="h-4 w-4 rounded accent-teal-700"
+                            />
+                            <span className="font-semibold">
+                              [{bank.moduleCode}] {bank.name}
+                            </span>
+                            {bank.status === "DRAFT" && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">Draft</span>
+                            )}
                           </span>
-                        </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
-                          {activeCount} active
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {activeCount} active
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             <TopicMultiSelectPanel

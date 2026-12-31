@@ -140,6 +140,7 @@ model QuestionBank {
   name          String
   moduleCode    String
   description   String?
+  status        String     @default("PUBLISHED") // PUBLISHED | DRAFT
   questions     Json       @default("[]") // Legacy JSON column kept for migration fallback
   questionItems Question[]
   createdBy     User       @relation("QuestionBankCreated", fields: [createdById], references: [id], onDelete: Cascade)
@@ -153,6 +154,7 @@ model QuestionBank {
 
   @@index([createdById])
   @@index([moduleCode])
+  @@index([status])
 }
 
 // Assigns a QuestionBank directly to a Classroom so students can access it for custom quizzes.

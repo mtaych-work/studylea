@@ -334,55 +334,64 @@ export default function TutorFlashCardEditPage({ initialDeck, banks, classrooms 
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
             <h2 className="mb-1 text-lg font-black text-navy dark:text-white">Question Banks *</h2>
             <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-              Select one or more question banks to source flash cards from.
+              Select one or more published question banks to source flash cards from.
             </p>
-            {banks.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-                No question banks created yet.
-              </p>
-            ) : (
-              <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-white/10 dark:bg-slate-900">
-                {banks.map((bank) => {
-                  const checked = questionBankIds.includes(bank.id);
-                  const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
-                  return (
-                    <label
-                      key={bank.id}
-                      className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/5"
-                    >
-                      <span className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setQuestionBankIds((curr) => {
-                              const next = checked ? curr.filter((id) => id !== bank.id) : [...curr, bank.id];
-                              const validTopics = new Set<string>();
-                              for (const b of banks) {
-                                if (!next.includes(b.id)) continue;
-                                for (const q of b.questions) {
-                                  if (q.isActive === false) continue;
-                                  validTopics.add(q.topic.trim() || "General");
+            {(() => {
+              const selectableBanks = banks.filter((bank) => {
+                const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
+                return bank.status !== "DRAFT" && activeCount > 0;
+              });
+              if (selectableBanks.length === 0) {
+                return (
+                  <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">
+                    No published question banks with active questions available.
+                  </p>
+                );
+              }
+              return (
+                <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-white/10 dark:bg-slate-900">
+                  {selectableBanks.map((bank) => {
+                    const checked = questionBankIds.includes(bank.id);
+                    const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
+                    return (
+                      <label
+                        key={bank.id}
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/5"
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setQuestionBankIds((curr) => {
+                                const next = checked ? curr.filter((id) => id !== bank.id) : [...curr, bank.id];
+                                const validTopics = new Set<string>();
+                                for (const b of banks) {
+                                  if (!next.includes(b.id) || b.status === "DRAFT") continue;
+                                  for (const q of b.questions) {
+                                    if (q.isActive === false) continue;
+                                    validTopics.add(q.topic.trim() || "General");
+                                  }
                                 }
-                              }
-                              setTopics((prev) => prev.filter((t) => validTopics.has(t)));
-                              return next;
-                            })
-                          }
-                          className="h-4 w-4 rounded accent-teal-700"
-                        />
-                        <span className="font-semibold">
-                          [{bank.moduleCode}] {bank.name}
+                                setTopics((prev) => prev.filter((t) => validTopics.has(t)));
+                                return next;
+                              })
+                            }
+                            className="h-4 w-4 rounded accent-teal-700"
+                          />
+                          <span className="font-semibold">
+                            [{bank.moduleCode}] {bank.name}
+                          </span>
                         </span>
-                      </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {activeCount} active
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          {activeCount} active
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </section>
 
           {/* 3. Topics */}

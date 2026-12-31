@@ -54,6 +54,7 @@ export async function PATCH(request: Request, { params }: Context) {
       name?: string;
       moduleCode?: string;
       description?: string | null;
+      status?: string;
       questions?: QuizQuestion[];
     } = {};
 
@@ -69,6 +70,11 @@ export async function PATCH(request: Request, { params }: Context) {
     }
     if (typeof body.description === "string") {
       data.description = body.description.trim().slice(0, 1000) || null;
+    }
+    if (body.status === "PUBLISHED" || body.status === "DRAFT") {
+      data.status = body.status;
+    } else if (body.status !== undefined) {
+      return NextResponse.json({ error: "Status must be PUBLISHED or DRAFT." }, { status: 400 });
     }
     let nextQuestions: QuizQuestion[] | undefined;
     if (body.questions !== undefined) {

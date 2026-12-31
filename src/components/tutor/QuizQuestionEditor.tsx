@@ -7,6 +7,56 @@ import QuestionDiagramBlock from "@/components/QuestionDiagramBlock";
 import QuestionImageBlock from "@/components/QuestionImageBlock";
 import { compressImageFileToDataUrl, isValidImageUrl } from "@/lib/image-utils";
 
+function AutoWrapOptionInput({
+  value,
+  onChange,
+  placeholder,
+  required,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  required?: boolean;
+  className?: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const resize = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    resize();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      required={required}
+      value={value}
+      onChange={(e) => {
+        const target = e.currentTarget;
+        target.style.height = "auto";
+        target.style.height = `${target.scrollHeight}px`;
+        onChange(e.target.value);
+      }}
+      placeholder={placeholder}
+      className={
+        className ??
+        "w-full min-w-0 resize-none overflow-hidden whitespace-pre-wrap break-words bg-transparent text-sm leading-5 text-slate-900 outline-none dark:text-white"
+      }
+    />
+  );
+}
+
 export function createEmptyQuestion(type: QuestionFormat = "MCQ_SINGLE", topic = "General"): QuizQuestion {
   const id = `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   if (type === "MCQ_MULTI") {
@@ -714,28 +764,27 @@ export default function QuizQuestionEditor({
               const optImg = question.optionImages?.[oIndex] ?? null;
               return (
                 <div key={oIndex} className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-slate-900">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-start gap-2">
                     <input
                       type="radio"
                       name={`correct-${question.id}`}
                       checked={question.correctAnswer === oIndex}
                       onChange={() => onChange({ ...question, correctAnswer: oIndex })}
-                      className="shrink-0 accent-teal-700"
+                      className="mt-1 shrink-0 accent-teal-700"
                     />
-                    <input
+                    <AutoWrapOptionInput
                       required
                       value={option}
-                      onChange={(e) => {
+                      onChange={(val) => {
                         const next = [...question.options!];
-                        next[oIndex] = e.target.value;
+                        next[oIndex] = val;
                         onChange({ ...question, options: next });
                       }}
                       placeholder={`Option ${oIndex + 1}`}
-                      className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none dark:text-white"
                     />
                     <label
                       title={optImg ? "Replace option image" : "Attach image to option"}
-                      className="inline-flex shrink-0 cursor-pointer items-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-teal-300"
+                      className="inline-flex shrink-0 cursor-pointer items-center rounded-lg p-0.5 text-slate-500 hover:bg-slate-100 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-teal-300"
                     >
                       <ImagePlus className="h-4 w-4" />
                       <input
@@ -806,7 +855,7 @@ export default function QuizQuestionEditor({
               const optImg = question.optionImages?.[oIndex] ?? null;
               return (
                 <div key={oIndex} className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-slate-900">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-start gap-2">
                     <input
                       type="checkbox"
                       checked={checked}
@@ -815,22 +864,21 @@ export default function QuizQuestionEditor({
                         const next = checked ? current.filter((i) => i !== oIndex) : [...current, oIndex].sort((a, b) => a - b);
                         onChange({ ...question, correctAnswers: next });
                       }}
-                      className="shrink-0 rounded accent-teal-700"
+                      className="mt-1 shrink-0 rounded accent-teal-700"
                     />
-                    <input
+                    <AutoWrapOptionInput
                       required
                       value={option}
-                      onChange={(e) => {
+                      onChange={(val) => {
                         const next = [...question.options!];
-                        next[oIndex] = e.target.value;
+                        next[oIndex] = val;
                         onChange({ ...question, options: next });
                       }}
                       placeholder={`Option ${oIndex + 1}`}
-                      className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none dark:text-white"
                     />
                     <label
                       title={optImg ? "Replace option image" : "Attach image to option"}
-                      className="inline-flex shrink-0 cursor-pointer items-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-teal-300"
+                      className="inline-flex shrink-0 cursor-pointer items-center rounded-lg p-0.5 text-slate-500 hover:bg-slate-100 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-teal-300"
                     >
                       <ImagePlus className="h-4 w-4" />
                       <input
@@ -994,36 +1042,38 @@ export default function QuizQuestionEditor({
             {(question.pairs ?? []).map((pair, pIdx) => (
               <div
                 key={pIdx}
-                className="grid grid-cols-1 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-white/10 dark:bg-white/[0.02] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 dark:sm:bg-transparent"
+                className="grid grid-cols-1 items-stretch gap-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-2.5 dark:border-white/10 dark:bg-white/[0.02] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 dark:sm:bg-transparent"
               >
-                <input
-                  required
-                  value={pair.left}
-                  onChange={(e) => {
-                    const next = [...(question.pairs ?? [])];
-                    next[pIdx] = { ...next[pIdx], left: e.target.value };
-                    onChange({ ...question, pairs: next });
-                  }}
-                  placeholder={`Left ${pIdx + 1}`}
-                  className="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
-                />
-                <div className="flex min-w-0 items-center gap-2 sm:contents">
-                  <input
+                <div className="flex min-w-0 items-start rounded-xl border border-slate-300 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-slate-900">
+                  <AutoWrapOptionInput
                     required
-                    value={pair.right}
-                    onChange={(e) => {
+                    value={pair.left}
+                    onChange={(val) => {
                       const next = [...(question.pairs ?? [])];
-                      next[pIdx] = { ...next[pIdx], right: e.target.value };
+                      next[pIdx] = { ...next[pIdx], left: val };
                       onChange({ ...question, pairs: next });
                     }}
-                    placeholder={`Right ${pIdx + 1}`}
-                    className="w-full min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+                    placeholder={`Left ${pIdx + 1}`}
                   />
+                </div>
+                <div className="flex min-w-0 items-stretch gap-2 sm:contents">
+                  <div className="flex min-w-0 flex-1 items-start rounded-xl border border-slate-300 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-slate-900">
+                    <AutoWrapOptionInput
+                      required
+                      value={pair.right}
+                      onChange={(val) => {
+                        const next = [...(question.pairs ?? [])];
+                        next[pIdx] = { ...next[pIdx], right: val };
+                        onChange({ ...question, pairs: next });
+                      }}
+                      placeholder={`Right ${pIdx + 1}`}
+                    />
+                  </div>
                   {(question.pairs?.length ?? 0) > 2 && (
                     <button
                       type="button"
                       onClick={() => onChange({ ...question, pairs: (question.pairs ?? []).filter((_, i) => i !== pIdx) })}
-                      className="shrink-0 rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
+                      className="shrink-0 self-center rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300"
                       aria-label="Remove pair"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

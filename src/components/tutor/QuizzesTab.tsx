@@ -5,10 +5,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Database, Download, Eye, Layers, Loader2, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Check, Database, Download, Eye, Layers, Loader2, Pencil, Plus, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import FlashCardsTab, { type FlashCardDeckItem } from "@/components/tutor/FlashCardsTab";
 import ImportQuestionBankModal from "@/components/tutor/ImportQuestionBankModal";
+import BankStatusConfirmModal from "@/components/tutor/BankStatusConfirmModal";
 import TopicMultiSelectPanel from "@/components/tutor/TopicMultiSelectPanel";
 import {
   QUESTION_FORMATS,
@@ -30,6 +31,7 @@ type QuestionBank = {
   name: string;
   moduleCode: string;
   description: string;
+  status: "PUBLISHED" | "DRAFT";
   questions: QuizQuestion[];
   quizCount: number;
 };
@@ -98,6 +100,16 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
   const [classrooms, setClassrooms] = useState<ClassroomOption[]>([]);
   const [lessons, setLessons] = useState<LessonOption[]>([]);
   const [moduleFilter, setModuleFilter] = useState<string>("ALL");
+  const [bankSearch, setBankSearch] = useState("");
+  const [bankStatusFilter, setBankStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
+  const [bankGroupBy, setBankGroupBy] = useState<"STATUS_PUB_FIRST" | "STATUS_DRAFT_FIRST" | "MODULE" | "NONE">("STATUS_PUB_FIRST");
+  const [bankSortBy, setBankSortBy] = useState<"NAME_ASC" | "NAME_DESC" | "COUNT_DESC" | "COUNT_ASC">("NAME_ASC");
+  const [statusBusyBankId, setStatusBusyBankId] = useState<string | null>(null);
+  const [pendingStatusBank, setPendingStatusBank] = useState<{
+    bank: QuestionBank;
+    targetStatus: "PUBLISHED" | "DRAFT";
+    linkedNames: string[];
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [exportingQuizId, setExportingQuizId] = useState<string | null>(null);
@@ -163,9 +175,16 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sectionParam = params.get("section");
+    const noticeParam = params.get("notice");
     if (sectionParam === "banks") setSection("banks");
     if (sectionParam === "quizzes") setSection("quizzes");
     if (sectionParam === "flashcards") setSection("flashcards");
+    if (noticeParam) {
+      setNotice(noticeParam);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("notice");
+      window.history.replaceState({}, "", url.toString());
+    }
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -178,9 +197,56 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
   }, [classrooms, banks]);
 
   const filteredBanks = useMemo(() => {
-    if (moduleFilter === "ALL") return banks;
-    return banks.filter((b) => b.moduleCode.toLowerCase() === moduleFilter.toLowerCase());
-  }, [banks, moduleFilter]);
+    const q = bankSearch.trim().toLowerCase();
+    const list = banks.filter((b) => {
+      if (moduleFilter !== "ALL" && b.moduleCode.toLowerCase() !== moduleFilter.toLowerCase()) return false;
+      const st = b.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
+      if (bankStatusFilter !== "ALL" && st !== bankStatusFilter) return false;
+      if (q) {
+        const topics = Array.from(new Set(b.questions.map((item) => item.topic || "General"))).join(" ");
+        const haystack = `${b.name} ${b.moduleCode} ${b.description} ${topics}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+    const sorted = [...list].sort((a, b) => {
+      if (bankSortBy === "NAME_DESC") return b.name.localeCompare(a.name);
+      if (bankSortBy === "COUNT_DESC") return b.questions.length - a.questions.length || a.name.localeCompare(b.name);
+      if (bankSortBy === "COUNT_ASC") return a.questions.length - b.questions.length || a.name.localeCompare(b.name);
+      return a.name.localeCompare(b.name);
+    });
+    return sorted;
+  }, [banks, moduleFilter, bankSearch, bankStatusFilter, bankSortBy]);
+
+  const groupedBanks = useMemo(() => {
+    if (bankGroupBy === "NONE") {
+      return [{ key: "all", label: "", items: filteredBanks }];
+    }
+    if (bankGroupBy === "MODULE") {
+      const map = new Map<string, QuestionBank[]>();
+      for (const b of filteredBanks) {
+        const key = b.moduleCode.trim() || "Uncategorized";
+        if (!map.has(key)) map.set(key, []);
+        map.get(key)!.push(b);
+      }
+      return Array.from(map.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([mod, items]) => ({ key: mod, label: mod, items }));
+    }
+    const pub = filteredBanks.filter((b) => b.status !== "DRAFT");
+    const draft = filteredBanks.filter((b) => b.status === "DRAFT");
+    const groups =
+      bankGroupBy === "STATUS_DRAFT_FIRST"
+        ? [
+            { key: "DRAFT", label: "Draft", items: draft },
+            { key: "PUBLISHED", label: "Published", items: pub },
+          ]
+        : [
+            { key: "PUBLISHED", label: "Published", items: pub },
+            { key: "DRAFT", label: "Draft", items: draft },
+          ];
+    return groups.filter((g) => g.items.length > 0);
+  }, [filteredBanks, bankGroupBy]);
 
   const selectedBanksTopicSummary = useMemo(() => {
     const counts: Record<string, { active: number; total: number }> = {};
@@ -201,13 +267,16 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
   // Quiz modal handlers
   function openCreateQuiz() {
     setEditingQuiz(null);
+    const firstSelectable = banks.find(
+      (b) => b.status !== "DRAFT" && b.questions.some((q) => q.isActive !== false),
+    );
     setQuizForm({
       title: "",
       description: "",
       durationMinutes: "",
       questionCount: "",
       topicCounts: {},
-      questionBankIds: banks[0] ? [banks[0].id] : [],
+      questionBankIds: firstSelectable ? [firstSelectable.id] : [],
       classroomAssignments: classrooms[0]
         ? { [classrooms[0].id]: { isActive: true, availableFrom: "", availableUntil: "" } }
         : {},
@@ -409,6 +478,51 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
     }
   }
 
+  function toggleBankStatus(bank: QuestionBank) {
+    const nextStatus: "PUBLISHED" | "DRAFT" = bank.status === "DRAFT" ? "PUBLISHED" : "DRAFT";
+    const linkedNames = [
+      ...quizzes
+        .filter((q) => q.questionBanks.some((b) => b.id === bank.id))
+        .map((q) => q.title),
+      ...flashCardDecks
+        .filter((d) => d.questionBanks.some((b) => b.id === bank.id))
+        .map((d) => d.title),
+    ];
+    setPendingStatusBank({ bank, targetStatus: nextStatus, linkedNames });
+  }
+
+  async function confirmToggleBankStatus() {
+    if (!pendingStatusBank) return;
+    const { bank, targetStatus: nextStatus, linkedNames } = pendingStatusBank;
+    setStatusBusyBankId(bank.id);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(`/api/tutor/question-banks/${bank.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setBanks((prev) =>
+        prev.map((item) => (item.id === bank.id ? { ...item, status: nextStatus } : item)),
+      );
+      const summary =
+        linkedNames.length === 0
+          ? ""
+          : linkedNames.length <= 3
+            ? ` · ${nextStatus === "PUBLISHED" ? "Active in" : "Hidden from"}: ${linkedNames.join(", ")}`
+            : ` · ${nextStatus === "PUBLISHED" ? "Active in" : "Hidden from"}: ${linkedNames.slice(0, 2).join(", ")} +${linkedNames.length - 2} more`;
+      setPendingStatusBank(null);
+      setNotice(
+        `"${bank.name}" set to ${nextStatus === "PUBLISHED" ? "Published" : "Draft"}${summary}.`,
+      );
+    } catch (err) {
+      setPendingStatusBank(null);
+      setError(err instanceof Error ? err.message : "Could not update question bank status.");
+    } finally {
+      setStatusBusyBankId(null);
+    }
+  }
+
   async function deleteBank(bank: QuestionBank) {
     if (!window.confirm(`Delete question bank "${bank.name}" (${bank.moduleCode}) and all its questions?`)) return;
     setBusy(true);
@@ -426,7 +540,18 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
 
   // AI Question Bank generation handled on /tutor/question-banks/ai
 
-  if (loading) return <p className="py-12 text-center text-sm text-slate-500">Loading quizzes and question banks…</p>;
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        {notice && (
+          <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-900 dark:border-teal-300/20 dark:bg-teal-300/10 dark:text-teal-100">
+            {notice}
+          </div>
+        )}
+        <p className="py-12 text-center text-sm text-slate-500">Loading quizzes and question banks…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -614,7 +739,7 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
         )
       )}
 
-      {/* QUESTION BANKS VIEW (grouped / filtered by Module Code) */}
+      {/* QUESTION BANKS VIEW (grouped / filtered by Module Code, Status, Search & Sort) */}
       {section === "banks" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -638,72 +763,180 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
             ))}
           </div>
 
+          {/* Search, filter, group, sort bar */}
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm dark:border-white/10 dark:bg-slate-800">
+            <div className="relative min-w-[190px] flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={bankSearch}
+                onChange={(e) => setBankSearch(e.target.value)}
+                placeholder="Search banks or topics…"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 outline-none focus:border-teal-500 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+            <select
+              aria-label="Filter by status"
+              value={bankStatusFilter}
+              onChange={(e) => setBankStatusFilter(e.target.value as "ALL" | "PUBLISHED" | "DRAFT")}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="ALL">All statuses</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="DRAFT">Draft</option>
+            </select>
+            <select
+              aria-label="Group question banks"
+              value={bankGroupBy}
+              onChange={(e) =>
+                setBankGroupBy(e.target.value as "STATUS_PUB_FIRST" | "STATUS_DRAFT_FIRST" | "MODULE" | "NONE")
+              }
+              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="STATUS_PUB_FIRST">Published → Draft</option>
+              <option value="STATUS_DRAFT_FIRST">Draft → Published</option>
+              <option value="MODULE">By Module</option>
+              <option value="NONE">No grouping</option>
+            </select>
+            <select
+              aria-label="Sort question banks"
+              value={bankSortBy}
+              onChange={(e) =>
+                setBankSortBy(e.target.value as "NAME_ASC" | "NAME_DESC" | "COUNT_DESC" | "COUNT_ASC")
+              }
+              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="NAME_ASC">Name A–Z</option>
+              <option value="NAME_DESC">Name Z–A</option>
+              <option value="COUNT_DESC">Most questions</option>
+              <option value="COUNT_ASC">Fewest questions</option>
+            </select>
+          </div>
+
           {filteredBanks.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
-              No question banks found for this module code. Create one manually or generate with AI.
+              No question banks match your current search or filter.
             </p>
           ) : (
-            <div className="grid gap-4">
-              {filteredBanks.map((bank) => {
-                const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
-                const topics = Array.from(new Set(bank.questions.map((q) => q.topic || "General")));
-                return (
-                  <section key={bank.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0 sm:flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">
-                            {bank.moduleCode}
-                          </span>
-                          <h3 className="text-lg font-black text-navy dark:text-white">{bank.name}</h3>
-                          <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-800 dark:bg-teal-300/15 dark:text-teal-200">
-                            {activeCount}/{bank.questions.length} active
-                          </span>
-                        </div>
-                        {bank.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{bank.description}</p>}
-                        <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          Topics: {topics.length > 0 ? topics.join(", ") : "None"} · Used by {bank.quizCount} {bank.quizCount === 1 ? "quiz" : "quizzes"}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Link
-                          href={`/tutor/question-banks/${bank.id}/preview?from=banks`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
-                        >
-                          <Eye className="h-4 w-4" /> Preview
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => void exportQuestionBank(bank)}
-                          disabled={exportingBankId !== null}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
-                            exportedBankId === bank.id
-                              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200"
-                              : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-300/30 dark:bg-teal-400/10 dark:text-teal-200 dark:hover:bg-teal-400/20"
-                          }`}
-                        >
-                          {exportingBankId === bank.id ? (
-                            <><Loader2 className="h-4 w-4 animate-spin" /> Exporting…</>
-                          ) : exportedBankId === bank.id ? (
-                            <><Check className="h-4 w-4" /> Exported!</>
-                          ) : (
-                            <><Download className="h-4 w-4" /> Export</>
-                          )}
-                        </button>
-                        <Link href={`/tutor/question-banks/${bank.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200 dark:hover:bg-teal-300/10">
-                          <Pencil className="h-4 w-4" /> Edit
-                        </Link>
-                        <button type="button" onClick={() => deleteBank(bank)} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300">
-                          <Trash2 className="h-4 w-4" /> Delete
-                        </button>
-                      </div>
+            <div className="space-y-5">
+              {groupedBanks.map((group) => (
+                <div key={group.key} className="space-y-3">
+                  {group.label && (
+                    <div className="flex items-center gap-2 px-1">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
+                          group.key === "DRAFT"
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                            : group.key === "PUBLISHED"
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                              : "bg-sky-100 text-sky-900 dark:bg-sky-300/15 dark:text-sky-200"
+                        }`}
+                      >
+                        {group.label} ({group.items.length})
+                      </span>
                     </div>
-                  </section>
-                );
-              })}
+                  )}
+                  <div className="grid gap-4">
+                    {group.items.map((bank) => {
+                      const activeCount = bank.questions.filter((q) => q.isActive !== false).length;
+                      const topics = Array.from(new Set(bank.questions.map((q) => q.topic || "General")));
+                      const isPublished = bank.status !== "DRAFT";
+                      const statusBusy = statusBusyBankId === bank.id;
+                      return (
+                        <section key={bank.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="min-w-0 sm:flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">
+                                  {bank.moduleCode}
+                                </span>
+                                <h3 className="text-lg font-black text-navy dark:text-white">{bank.name}</h3>
+                                <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-800 dark:bg-teal-300/15 dark:text-teal-200">
+                                  {activeCount}/{bank.questions.length} active
+                                </span>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                                    isPublished
+                                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200"
+                                      : "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                                  }`}
+                                >
+                                  {isPublished ? "Published" : "Draft"}
+                                </span>
+                              </div>
+                              {bank.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{bank.description}</p>}
+                              <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                Topics: {topics.length > 0 ? topics.join(", ") : "None"} · Used by {bank.quizCount} {bank.quizCount === 1 ? "quiz" : "quizzes"}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void toggleBankStatus(bank)}
+                                disabled={statusBusy || busy}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                              >
+                                {statusBusy ? (
+                                  <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</>
+                                ) : isPublished ? (
+                                  "Set Draft"
+                                ) : (
+                                  "Publish"
+                                )}
+                              </button>
+                              <Link
+                                href={`/tutor/question-banks/${bank.id}/preview?from=banks`}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                              >
+                                <Eye className="h-4 w-4" /> Preview
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => void exportQuestionBank(bank)}
+                                disabled={exportingBankId !== null}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
+                                  exportedBankId === bank.id
+                                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+                                    : "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-300/30 dark:bg-teal-400/10 dark:text-teal-200 dark:hover:bg-teal-400/20"
+                                }`}
+                              >
+                                {exportingBankId === bank.id ? (
+                                  <><Loader2 className="h-4 w-4 animate-spin" /> Exporting…</>
+                                ) : exportedBankId === bank.id ? (
+                                  <><Check className="h-4 w-4" /> Exported!</>
+                                ) : (
+                                  <><Download className="h-4 w-4" /> Export</>
+                                )}
+                              </button>
+                              <Link href={`/tutor/question-banks/${bank.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 dark:border-teal-300/30 dark:text-teal-200 dark:hover:bg-teal-300/10">
+                                <Pencil className="h-4 w-4" /> Edit
+                              </Link>
+                              <button type="button" onClick={() => deleteBank(bank)} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-300/30 dark:text-red-300">
+                                <Trash2 className="h-4 w-4" /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
+      )}
+
+      {/* Bank Status Confirm Modal */}
+      {pendingStatusBank && (
+        <BankStatusConfirmModal
+          bankName={pendingStatusBank.bank.name}
+          targetStatus={pendingStatusBank.targetStatus}
+          linkedItemTitles={pendingStatusBank.linkedNames}
+          busy={statusBusyBankId === pendingStatusBank.bank.id}
+          onCancel={() => setPendingStatusBank(null)}
+          onConfirm={() => void confirmToggleBankStatus()}
+        />
       )}
 
       {/* Question Bank Import Modal */}
@@ -751,38 +984,55 @@ export default function QuizzesTab({ canExportQuiz = false }: { canExportQuiz?: 
 
               <div>
                 <p className="mb-2 text-sm font-bold text-slate-700 dark:text-slate-200">Select Question Bank(s) *</p>
-                {banks.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500">
-                    No question banks available yet. Switch to the Question Banks tab to create one.
-                  </p>
-                ) : (
-                  <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-white/10">
-                    {banks.map((b) => {
-                      const active = b.questions.filter((q) => q.isActive !== false).length;
-                      const checked = quizForm.questionBankIds.includes(b.id);
-                      return (
-                        <label key={b.id} className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-white/5">
-                          <span className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => setQuizForm({
-                                ...quizForm,
-                                questionBankIds: checked
-                                  ? quizForm.questionBankIds.filter((id) => id !== b.id)
-                                  : [...quizForm.questionBankIds, b.id],
-                              })}
-                              className="rounded accent-teal-700"
-                            />
-                            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">{b.moduleCode}</span>
-                            <span className="font-semibold">{b.name}</span>
-                          </span>
-                          <span className="text-xs text-slate-500">{active} active</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
+                {(() => {
+                  const selectableBanks = banks.filter((b) => {
+                    const active = b.questions.filter((q) => q.isActive !== false).length;
+                    return b.status !== "DRAFT" && active > 0;
+                  });
+                  if (selectableBanks.length === 0) {
+                    return (
+                      <p className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500">
+                        No published question banks with active questions available. Publish a bank with active questions first.
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-white/10">
+                      {selectableBanks.map((b) => {
+                        const active = b.questions.filter((q) => q.isActive !== false).length;
+                        const checked = quizForm.questionBankIds.includes(b.id);
+                        const isUnavailable = b.status === "DRAFT" || active === 0;
+                        return (
+                          <label
+                            key={b.id}
+                            className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-white/5 ${isUnavailable ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+                          >
+                            <span className="flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={isUnavailable && !checked}
+                                onChange={() => setQuizForm({
+                                  ...quizForm,
+                                  questionBankIds: checked
+                                    ? quizForm.questionBankIds.filter((id) => id !== b.id)
+                                    : [...quizForm.questionBankIds, b.id],
+                                })}
+                                className="rounded accent-teal-700"
+                              />
+                              <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-900 dark:bg-sky-300/15 dark:text-sky-200">{b.moduleCode}</span>
+                              <span className="font-semibold">{b.name}</span>
+                              {b.status === "DRAFT" && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">Draft</span>
+                              )}
+                            </span>
+                            <span className="text-xs text-slate-500">{active} active</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               {Object.keys(selectedBanksTopicSummary).length > 0 && (

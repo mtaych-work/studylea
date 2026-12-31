@@ -36,6 +36,7 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const moduleCode = typeof body.moduleCode === "string" ? body.moduleCode.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
+    const status = body.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
 
     if (!name) return NextResponse.json({ error: "Question bank name is required." }, { status: 400 });
     if (!moduleCode) return NextResponse.json({ error: "Module code is required." }, { status: 400 });
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
         name: name.slice(0, 200),
         moduleCode: moduleCode.slice(0, 100),
         description: description ? description.slice(0, 1000) : null,
+        status,
         questions: [],
         ...(questions && questions.length > 0
           ? {

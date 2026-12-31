@@ -92,6 +92,7 @@ export type SerializableQuestionBank = {
   name: string;
   moduleCode: string;
   description: string | null;
+  status?: string | null;
   questions: unknown;
   questionItems?: StoredQuestionRow[];
   _count?: { quizzes?: number };
@@ -105,6 +106,7 @@ export function serializeQuestionBank(bank: SerializableQuestionBank) {
     name: bank.name,
     moduleCode: bank.moduleCode,
     description: bank.description ?? "",
+    status: bank.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
     questions: parseBankQuestions(bank),
     quizCount: bank._count?.quizzes ?? 0,
     createdAt: bank.createdAt,
@@ -128,6 +130,7 @@ export type SerializableQuizBankLink = {
     name: string;
     moduleCode: string;
     description?: string | null;
+    status?: string | null;
     questions: unknown;
     questionItems?: StoredQuestionRow[];
   };
@@ -151,15 +154,22 @@ export type SerializableQuiz = {
   updatedAt: Date;
 };
 
-/** Combines questions from associated QuestionBanks plus any inline/legacy quiz.questions. */
+/** Combines questions from associated Published QuestionBanks plus any inline/legacy quiz.questions. */
 export function resolveQuizQuestionPool(quiz: {
   questions: unknown;
-  questionBanks?: { questionBank: { questions: unknown; questionItems?: StoredQuestionRow[] } }[];
+  questionBanks?: {
+    questionBank: {
+      status?: string | null;
+      questions: unknown;
+      questionItems?: StoredQuestionRow[];
+    };
+  }[];
 }): QuizQuestion[] {
   const seen = new Set<string>();
   const combined: QuizQuestion[] = [];
 
   for (const link of quiz.questionBanks ?? []) {
+    if (link.questionBank.status === "DRAFT") continue;
     for (const q of parseBankQuestions(link.questionBank)) {
       if (seen.has(q.id)) continue;
       seen.add(q.id);

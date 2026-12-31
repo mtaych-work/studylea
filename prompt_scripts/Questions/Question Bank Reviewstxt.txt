@@ -1,0 +1,14 @@
+verify the questions stored in questionbank
+- questionbank_id = "cmxwuhw98000a5tuv7jhnunaf" with name="DSAL Question Bank Term 2"
+ are relevant and are taught or covered in lessons in 
+Lesson table with 
+- lessonid="cmxy31fbs000v10pamec4fkx8" for "Topic 4 - Introduction to Divide and Conquer & Merge Sort"
+- lessonid="cmy6tf74b007zw0br70lizxg3" for "Topic 5 - Introduction to Greedy Algorithm"
+- lessonid="cmy82rfpi0038vpkz5p4moxvv" for "Topic 6 - Introduction to Hash Tables"
+- lessonid="cmxso34nv000c4dlhk4tivrf2" for "Topic 7 - Introduction to Dynamic Programming"
+
+If there are similar or duplicate questions OR
+If the questions are ambiguous OR 
+the question are not consistent with the lessons materials OR 
+the questions are about topics that are not covered in the lessons materials, 
+please change the question status to draft and flag them out in groups of issues so that I can go and review them manually to delete or edit them. 

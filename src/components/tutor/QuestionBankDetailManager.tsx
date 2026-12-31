@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRightLeft, Check, Copy, Download, Eye, Loader2, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import DuplicateQuestionModal from "@/components/tutor/DuplicateQuestionModal";
+import BankStatusConfirmModal from "@/components/tutor/BankStatusConfirmModal";
 import QuizQuestionEditor, { createEmptyQuestion } from "@/components/tutor/QuizQuestionEditor";
 import { findSimilarQuestion } from "@/lib/question-similarity";
 import { saveQuizPreviewDraft } from "@/lib/quiz-preview";
@@ -24,6 +25,7 @@ type BankData = {
   name: string;
   moduleCode: string;
   description: string;
+  status: "PUBLISHED" | "DRAFT";
   questions: QuizQuestion[];
 };
 
@@ -49,6 +51,7 @@ type TargetBankOption = {
 type Props = {
   initialBank: BankData;
   moduleCodes: string[];
+  linkedItemTitles?: string[];
   otherBanks?: TargetBankOption[];
   allClassrooms?: ClassroomOption[];
   initialClassroomAssignments?: ClassroomAssignmentItem[];
@@ -77,6 +80,7 @@ function buildFilterSnapshot(list: QuizQuestion[]): Record<string, QuestionFilte
 export default function QuestionBankDetailManager({
   initialBank,
   moduleCodes,
+  linkedItemTitles = [],
   otherBanks = [],
   allClassrooms = [],
   initialClassroomAssignments = [],
@@ -85,6 +89,7 @@ export default function QuestionBankDetailManager({
   const [name, setName] = useState(initialBank.name);
   const [moduleCode, setModuleCode] = useState(initialBank.moduleCode);
   const [description, setDescription] = useState(initialBank.description);
+  const [status, setStatus] = useState<"PUBLISHED" | "DRAFT">(initialBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED");
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialBank.questions);
 
   const [assignments, setAssignments] = useState<ClassroomAssignmentItem[]>(initialClassroomAssignments);
@@ -118,10 +123,40 @@ export default function QuestionBankDetailManager({
   const [targetBankId, setTargetBankId] = useState<string>(otherBanks[0]?.id ?? "");
   const [migrateBusy, setMigrateBusy] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pendingSaveQuestions, setPendingSaveQuestions] = useState<QuizQuestion[] | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    JSON.stringify({
+      name: initialBank.name,
+      moduleCode: initialBank.moduleCode,
+      description: initialBank.description ?? "",
+      status: initialBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
+      questions: initialBank.questions ?? [],
+    }),
+  );
+
+  const hasUnsavedChanges = useMemo(
+    () =>
+      JSON.stringify({ name, moduleCode, description, status, questions }) !== savedSnapshot,
+    [name, moduleCode, description, status, questions, savedSnapshot],
+  );
+
+  function handleExitWithConfirm(e?: React.MouseEvent) {
+    if (hasUnsavedChanges) {
+      const ok = window.confirm(
+        "You have unsaved changes. Are you sure you want to exit without saving?",
+      );
+      if (!ok) {
+        e?.preventDefault();
+        return;
+      }
+    }
+    if (!e) router.push("/tutor/quizzes?section=banks");
+  }
 
   async function handleExportBank() {
     if (exporting) return;
@@ -174,6 +209,7 @@ export default function QuestionBankDetailManager({
         setName(data.questionBank.name);
         setModuleCode(data.questionBank.moduleCode);
         setDescription(data.questionBank.description ?? "");
+        setStatus(data.questionBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED");
         setQuestions(loadedQuestions);
         setFilterSnapshot(buildFilterSnapshot(loadedQuestions));
       })
@@ -248,7 +284,15 @@ export default function QuestionBankDetailManager({
     }
   }
 
-  async function saveChanges(nextQuestions = questions) {
+  async function saveChanges(nextQuestions = questions, skipStatusConfirm = false) {
+    const initialStatus: "PUBLISHED" | "DRAFT" =
+      initialBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
+    if (!skipStatusConfirm && status !== initialStatus) {
+      setPendingSaveQuestions(nextQuestions);
+      return;
+    }
+
+    setPendingSaveQuestions(null);
     setBusy(true);
     setError("");
     setNotice("");
@@ -260,6 +304,7 @@ export default function QuestionBankDetailManager({
           name,
           moduleCode,
           description,
+          status,
           questions: nextQuestions,
         }),
       });
@@ -267,13 +312,41 @@ export default function QuestionBankDetailManager({
       if (!response.ok) throw new Error(data.error || "Could not save question bank.");
       if (data.questionBank) {
         const savedQuestions: QuizQuestion[] = data.questionBank.questions ?? [];
+        const savedStatus: "PUBLISHED" | "DRAFT" = data.questionBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
         setName(data.questionBank.name);
         setModuleCode(data.questionBank.moduleCode);
         setDescription(data.questionBank.description ?? "");
+        setStatus(savedStatus);
         setQuestions(savedQuestions);
         setFilterSnapshot(buildFilterSnapshot(savedQuestions));
+        setSavedSnapshot(
+          JSON.stringify({
+            name: data.questionBank.name,
+            moduleCode: data.questionBank.moduleCode,
+            description: data.questionBank.description ?? "",
+            status: savedStatus,
+            questions: savedQuestions,
+          }),
+        );
       }
-      setNotice("Question bank saved.");
+      const savedStatus: "PUBLISHED" | "DRAFT" =
+        data.questionBank?.status === "DRAFT" ? "DRAFT" : status;
+      const initialStatus: "PUBLISHED" | "DRAFT" =
+        initialBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
+      let saveMsg = "Question bank saved.";
+      if (savedStatus !== initialStatus) {
+        const verb = savedStatus === "PUBLISHED" ? "Active in" : "Hidden from";
+        const summary =
+          linkedItemTitles.length === 0
+            ? ""
+            : linkedItemTitles.length <= 3
+              ? ` · ${verb}: ${linkedItemTitles.join(", ")}`
+              : ` · ${verb}: ${linkedItemTitles.slice(0, 2).join(", ")} +${linkedItemTitles.length - 2} more`;
+        saveMsg = `"${name}" set to ${savedStatus === "PUBLISHED" ? "Published" : "Draft"}${summary}.`;
+      }
+      setNotice(saveMsg);
+      router.push(`/tutor/quizzes?section=banks&notice=${encodeURIComponent(saveMsg)}`);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save question bank.");
     } finally {
@@ -491,7 +564,11 @@ export default function QuestionBankDetailManager({
     <main className="min-h-screen bg-[#f5f7f2] dark:bg-[#101a1a]">
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#172625]/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/tutor/quizzes?section=banks" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300">
+          <Link
+            href="/tutor/quizzes?section=banks"
+            onClick={handleExitWithConfirm}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-teal-700 dark:text-slate-300 dark:hover:text-teal-300"
+          >
             <ArrowLeft className="h-4 w-4" /> Question Banks
           </Link>
           <span className="font-bold text-gray-900 dark:text-white">Manage Question Bank</span>
@@ -564,7 +641,7 @@ export default function QuestionBankDetailManager({
         {/* Bank Details Section */}
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-800">
           <h2 className="mb-4 text-lg font-black text-navy dark:text-white">Question Bank Details</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
               Bank name *
               <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white" />
@@ -575,6 +652,25 @@ export default function QuestionBankDetailManager({
               <datalist id="bank-detail-module-codes">
                 {moduleCodes.map((code) => <option key={code} value={code} />)}
               </datalist>
+            </label>
+            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200">
+              Status
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value === "DRAFT" ? "DRAFT" : "PUBLISHED")}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slate-900 dark:border-white/10 dark:bg-slate-900 dark:text-white"
+              >
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
+              </select>
+              {linkedItemTitles.length > 0 && status !== (initialBank.status === "DRAFT" ? "DRAFT" : "PUBLISHED") && (
+                <span className="mt-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {status === "PUBLISHED" ? "Will reactivate in: " : "Will hide from: "}
+                  {linkedItemTitles.length <= 3
+                    ? linkedItemTitles.join(", ")
+                    : `${linkedItemTitles.slice(0, 2).join(", ")} +${linkedItemTitles.length - 2} more`}
+                </span>
+              )}
             </label>
           </div>
           <label className="mt-4 block text-sm font-bold text-slate-700 dark:text-slate-200">
@@ -910,6 +1006,7 @@ export default function QuestionBankDetailManager({
           <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
             <Link
               href="/tutor/quizzes?section=banks"
+              onClick={handleExitWithConfirm}
               className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Cancel
@@ -925,6 +1022,17 @@ export default function QuestionBankDetailManager({
           </div>
         </section>
       </div>
+
+      {pendingSaveQuestions && (
+        <BankStatusConfirmModal
+          bankName={name.trim() || initialBank.name}
+          targetStatus={status}
+          linkedItemTitles={linkedItemTitles}
+          busy={busy}
+          onCancel={() => setPendingSaveQuestions(null)}
+          onConfirm={() => void saveChanges(pendingSaveQuestions, true)}
+        />
+      )}
 
       {duplicateConflict && (
         <DuplicateQuestionModal

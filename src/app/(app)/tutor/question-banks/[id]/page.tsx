@@ -28,8 +28,11 @@ export default async function TutorQuestionBankDetailPage({
         name: true,
         moduleCode: true,
         description: true,
+        status: true,
         questions: true,
         questionItems: { orderBy: { sortOrder: "asc" } },
+        quizzes: { select: { quiz: { select: { title: true } } } },
+        flashCards: { select: { flashCardDeck: { select: { title: true } } } },
         classrooms: {
           orderBy: { assignedAt: "desc" },
           select: {
@@ -72,8 +75,13 @@ export default async function TutorQuestionBankDetailPage({
         name: bank.name,
         moduleCode: bank.moduleCode,
         description: bank.description ?? "",
+        status: bank.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
         questions: parseBankQuestions(bank),
       }}
+      linkedItemTitles={[
+        ...bank.quizzes.map((q) => q.quiz.title),
+        ...bank.flashCards.map((f) => f.flashCardDeck.title),
+      ]}
       moduleCodes={moduleCodes}
       otherBanks={otherBanks}
       allClassrooms={classrooms}
