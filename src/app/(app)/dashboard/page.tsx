@@ -14,7 +14,7 @@ import prisma from "@/lib/prisma";
 import ThemeToggle from "@/components/ThemeToggle";
 import IdealeaBrand from "@/components/IdealeaBrand";
 import { visibleLessonsWhereForSession } from "@/lib/tutor-classrooms";
-import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Heart, HelpCircle, Layers, Palette, Route, School, Share2, Sparkles, Trash2, Trophy, User, Users } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpen, Bookmark, Bot, ClipboardList, Code2, Heart, HelpCircle, Layers, Palette, Route, School, Share2, Sparkles, Trash2, Trophy, User, Users } from "lucide-react";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -66,6 +66,13 @@ export default async function DashboardPage() {
                       { OR: [{ availableUntil: null }, { availableUntil: { gte: new Date() } }] },
                     ],
                     quiz: { status: "PUBLISHED" },
+                  },
+                  select: { id: true },
+                },
+                codingPracticals: {
+                  where: {
+                    isActive: true,
+                    practical: { status: "PUBLISHED" },
                   },
                   select: { id: true },
                 },
@@ -136,6 +143,7 @@ export default async function DashboardPage() {
           { href: "/tutor/classrooms/management", title: "Classroom Management", detail: "Manage your classrooms and student lists.", count: `${classroomCount} ${classroomCount === 1 ? "class" : "classes"}`, icon: School, style: "aqua" },
           { href: "/tutor/lessons/management", title: "Lesson Management", detail: "Manage published and draft lessons, categories, and classroom assignments.", count: `${tutorLessonCount} ${tutorLessonCount === 1 ? "lesson" : "lessons"}`, icon: BookOpen, style: "emerald" },
           { href: "/tutor/quizzes", title: "Question Banks, Quizzes and FlashCards", detail: "Manage question banks by module code, generate questions, and assign quizzes and flash cards.", count: `${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"} · ${questionBankCount} ${questionBankCount === 1 ? "bank" : "banks"}`, icon: ClipboardList, style: "indigo" },
+          { href: "/tutor/practicals", title: "Coding Practicals", detail: "Generate JavaScript coding exercises via AI or upload ZIP packs, control solution release, and export Exercises/Solutions.", count: "Practical sets", icon: Code2, style: "teal" },
           { href: "/tutor/progress", title: "Progress Reports", detail: "View consolidated progress per classroom and drill down into individual student reports.", count: `${classroomCount} ${classroomCount === 1 ? "classroom" : "classrooms"}`, icon: BarChart3, style: "sky" },
           { href: "/tutor/settings", title: "Leaderboard and Coin Rules", detail: "Configure coin rewards for flash cards and DIY quizzes, and view/manage classroom leaderboards and groups.", count: "Coins & Top 5", icon: Trophy, style: "emerald" },
           { href: "/tutor/llm-config", title: "LLM Configuration", detail: "Configure your private AI providers and choose between My Models and shared System Models.", count: "Private & shared LLMs", icon: Bot, style: "violet" },
@@ -179,7 +187,7 @@ export default async function DashboardPage() {
             <section aria-labelledby="my-classrooms-heading">
               <div className="mb-4">
                 <h2 id="my-classrooms-heading" className="text-xl font-bold text-gray-900 dark:text-white">My Classrooms</h2>
-                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Select a classroom to access its lessons, quizzes, and flash cards.</p>
+                <p className="mt-1 text-base text-gray-700 dark:text-slate-400">Select a classroom to access its lessons, quizzes, flash cards, and practicals.</p>
               </div>
               {studentClassrooms.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">
@@ -224,6 +232,11 @@ export default async function DashboardPage() {
                             {cls.flashCards.length > 0 && (
                               <span className="rounded-full bg-sky-200 px-2.5 py-0.5 text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
                                 {cls.flashCards.length} flash {cls.flashCards.length === 1 ? "card" : "cards"}
+                              </span>
+                            )}
+                            {cls.codingPracticals.length > 0 && (
+                              <span className="rounded-full bg-sky-200 px-2.5 py-0.5 text-sky-900 dark:bg-sky-400/20 dark:text-sky-200">
+                                {cls.codingPracticals.length} {cls.codingPracticals.length === 1 ? "practical" : "practicals"}
                               </span>
                             )}
                           </span>

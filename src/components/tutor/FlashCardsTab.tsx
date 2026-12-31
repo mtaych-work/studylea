@@ -6,7 +6,7 @@
 // - 2026-12-23: Removed the cards-per-run field from the create/edit modal; student runs always use all assigned cards randomly.
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Calendar, Eye, Layers, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/quiz-types";
@@ -81,11 +81,13 @@ export default function FlashCardsTab({
   banks,
   classrooms,
   onChanged,
+  createTrigger = 0,
 }: {
   decks: FlashCardDeckItem[];
   banks: FlashCardBankInput[];
   classrooms: FlashCardClassroomInput[];
   onChanged: () => Promise<void>;
+  createTrigger?: number;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<FlashCardDeckItem | null>(null);
@@ -253,6 +255,11 @@ export default function FlashCardsTab({
     }
   }
 
+  useEffect(() => {
+    if (createTrigger > 0) openCreate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createTrigger]);
+
   return (
     <div className="space-y-4">
       {error && !modalOpen && (
@@ -266,18 +273,9 @@ export default function FlashCardsTab({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Configure named flash card decks, linked question banks, allowed topics, student run settings, active date ranges, and classroom assignments.
-        </p>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800"
-        >
-          <Plus className="h-4 w-4" /> New flash card
-        </button>
-      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Configure named flash card decks, linked question banks, allowed topics, student run settings, active date ranges, and classroom assignments.
+      </p>
 
       {decks.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ClipboardList, Coins, Layers, School, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ClipboardList, Code2, Coins, Layers, School, Users } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -37,6 +37,10 @@ export default async function TutorProgressOverviewPage() {
       flashCards: {
         where: { isActive: true, flashCardDeck: { status: "PUBLISHED" } },
         select: { flashCardDeckId: true },
+      },
+      codingPracticals: {
+        where: { isActive: true, practical: { status: "PUBLISHED" } },
+        select: { practicalId: true },
       },
     },
     orderBy: [{ name: "asc" }, { createdAt: "desc" }],
@@ -166,6 +170,18 @@ export default async function TutorProgressOverviewPage() {
       })
       .reduce((sum, c) => sum + c.coins, 0);
 
+    const practicalTx = coinTransactions.filter(
+      (c) => c.classroomId === cls.id && studentIdSet.has(c.userId) && c.source === "PRACTICAL",
+    );
+    const clsPracticalExDownloads = practicalTx.filter((c) => !c.note?.endsWith(":solutions")).length;
+    const clsPracticalSolDownloads = practicalTx.filter((c) => c.note?.endsWith(":solutions")).length;
+    const clsPracticalDownloads = practicalTx.length;
+    const practicalStudents = new Set(practicalTx.map((c) => c.userId)).size;
+    const practicalParticipationPct =
+      studentIds.length > 0 && cls.codingPracticals.length > 0
+        ? (practicalStudents / studentIds.length) * 100
+        : null;
+
     return {
       id: cls.id,
       name: cls.name,
@@ -173,6 +189,11 @@ export default async function TutorProgressOverviewPage() {
       studentCount: studentIds.length,
       lessonCount: lessonIds.length,
       quizCount: cls.quizzes.length,
+      practicalCount: cls.codingPracticals.length,
+      practicalDownloadCount: clsPracticalDownloads,
+      practicalExDownloadCount: clsPracticalExDownloads,
+      practicalSolDownloadCount: clsPracticalSolDownloads,
+      practicalParticipationPct,
       flashCardCount: cls.flashCards.length,
       lessonCompletionPct,
       quizParticipationPct,
@@ -187,6 +208,9 @@ export default async function TutorProgressOverviewPage() {
   const totalStudents = allStudentIds.length;
   const totalAttempts = reports.reduce((sum, r) => sum + r.attemptCount, 0);
   const totalCoinsAll = reports.reduce((sum, r) => sum + r.totalCoins, 0);
+  const totalPracticalDownloads = reports.reduce((sum, r) => sum + r.practicalDownloadCount, 0);
+  const totalPracticalExDownloads = reports.reduce((sum, r) => sum + r.practicalExDownloadCount, 0);
+  const totalPracticalSolDownloads = reports.reduce((sum, r) => sum + r.practicalSolDownloadCount, 0);
   const scoredClassrooms = reports.filter((r) => r.avgQuizScorePct !== null);
   const overallAvgScore =
     scoredClassrooms.length > 0
@@ -221,7 +245,7 @@ export default async function TutorProgressOverviewPage() {
             Consolidated progress across all your classrooms. Select any classroom to drill down into individual student results.
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Classrooms
@@ -240,6 +264,17 @@ export default async function TutorProgressOverviewPage() {
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">
                 {formatPercent(overallAvgScore)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Practical Downloads
+              </p>
+              <p className="mt-1 text-2xl font-black text-cyan-700 dark:text-cyan-300">
+                {totalPracticalDownloads}
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {totalPracticalExDownloads} ex · {totalPracticalSolDownloads} sol
               </p>
             </div>
             <div className="rounded-2xl border border-sky-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
@@ -289,6 +324,9 @@ export default async function TutorProgressOverviewPage() {
                       <span className="inline-flex items-center gap-1">
                         <Layers className="h-3.5 w-3.5" /> {cls.flashCardCount} {cls.flashCardCount === 1 ? "flash card deck" : "flash card decks"} · {cls.flashCardAttemptCount} attempts
                       </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Code2 className="h-3.5 w-3.5" /> {cls.practicalCount} {cls.practicalCount === 1 ? "practical" : "practicals"} · {cls.practicalExDownloadCount} ex · {cls.practicalSolDownloadCount} sol
+                      </span>
                       <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300">
                         <Coins className="h-3.5 w-3.5" /> {cls.totalCoins} coins
                       </span>
@@ -302,7 +340,7 @@ export default async function TutorProgressOverviewPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-4 sm:grid-cols-4">
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                   <div>
                     <div className="mb-1 flex items-center justify-between text-xs font-bold">
                       <span className="text-slate-600 dark:text-slate-300">Lesson Completion</span>
@@ -359,6 +397,19 @@ export default async function TutorProgressOverviewPage() {
                       <div
                         className="h-full rounded-full bg-violet-500 transition-all"
                         style={{ width: `${Math.min(100, Math.round(cls.flashCardParticipationPct ?? 0))}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-xs font-bold">
+                      <span className="text-slate-600 dark:text-slate-300">Practical Participation</span>
+                      <span className="text-navy dark:text-white">{formatPercent(cls.practicalParticipationPct)}</span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                      <div
+                        className="h-full rounded-full bg-cyan-500 transition-all"
+                        style={{ width: `${Math.min(100, Math.round(cls.practicalParticipationPct ?? 0))}%` }}
                       />
                     </div>
                   </div>

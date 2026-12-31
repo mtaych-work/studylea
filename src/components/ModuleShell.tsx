@@ -3,13 +3,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Layers, Route, School, Trophy, Users } from "lucide-react";
+import { Activity, ArrowLeft, Bookmark, BookOpen, ClipboardList, Code2, Layers, Route, School, Trophy, Users } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import CoinBadge from "@/components/CoinBadge";
 import MobileClassroomNav from "@/components/MobileClassroomNav";
 
 /** Identifies which module space is currently open for navigation highlighting. */
-export type ModuleSpaceKey = "overview" | "learn" | "quizzes" | "flashcards" | "leaderboard" | "groups" | "paths" | "saved" | "activity" | "course-request";
+export type ModuleSpaceKey = "overview" | "learn" | "quizzes" | "flashcards" | "practicals" | "leaderboard" | "groups" | "paths" | "saved" | "activity" | "course-request";
 
 /** Minimal classroom fields needed by the module shell. */
 export type ModuleShellClassroom = {
@@ -21,14 +21,15 @@ export type ModuleShellClassroom = {
 
 const MODULE_TABS: Array<{ key: ModuleSpaceKey; label: string; segment: string }> = [
   { key: "overview", label: "Overview", segment: "" },
-  { key: "learn", label: "Explore lessons", segment: "/learn" },
+  { key: "learn", label: "Lessons", segment: "/learn" },
   { key: "quizzes", label: "Quizzes", segment: "/quizzes" },
   { key: "flashcards", label: "Flash Cards", segment: "/flashcards" },
+  { key: "practicals", label: "Practicals", segment: "/practicals" },
   { key: "leaderboard", label: "Leaderboard", segment: "/leaderboard" },
-  { key: "groups", label: "Challenge Groups", segment: "/groups" },
-  { key: "paths", label: "Learning path", segment: "/paths" },
-  { key: "saved", label: "Saved lessons", segment: "/saved" },
-  { key: "activity", label: "My activity", segment: "/activity" },
+  { key: "groups", label: "Groups", segment: "/groups" },
+  { key: "paths", label: "Paths", segment: "/paths" },
+  { key: "saved", label: "Saved", segment: "/saved" },
+  { key: "activity", label: "Activity", segment: "/activity" },
 ];
 
 /** Builds the href for one module space inside a specific module. */
@@ -81,7 +82,7 @@ export function ModuleShell({
         <MobileClassroomNav items={mobileNavItems} />
         <nav
           aria-label="My Spaces"
-          className="mx-auto hidden max-w-6xl gap-2 overflow-x-auto border-t border-gray-100 px-4 py-2 dark:border-white/5 sm:px-6 md:flex"
+          className="mx-auto hidden max-w-6xl flex-wrap items-center gap-1 border-t border-gray-100 px-4 py-2 dark:border-white/5 sm:px-6 md:flex"
         >
           {visibleTabs.map((tab) => {
             const selected = active === tab.key;
@@ -90,7 +91,7 @@ export function ModuleShell({
                 key={tab.key}
                 href={moduleSpaceHref(classroom.id, tab.key)}
                 aria-current={selected ? "page" : undefined}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-bold transition ${
                   selected
                     ? "bg-teal-700 text-white dark:bg-teal-300 dark:text-slate-950"
                     : "text-gray-600 hover:bg-teal-100 hover:text-teal-800 dark:text-slate-300 dark:hover:bg-teal-300/10 dark:hover:text-teal-200"
@@ -303,6 +304,24 @@ export function ModuleSpacesCards({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {mySpaces.map(renderSpaceCard)}
+          <Link
+            href={moduleSpaceHref(classroomId, "practicals")}
+            className="group flex min-h-40 items-start gap-4 rounded-2xl border border-teal-400 bg-teal-200/70 p-5 shadow-sm transition hover:-translate-y-1 hover:border-teal-500 hover:shadow-lg dark:border-white/10 dark:bg-slate-800 dark:hover:border-teal-300/30 sm:p-6"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-300/70 text-teal-900 dark:bg-teal-400/20 dark:text-teal-200">
+              <Code2 className="h-6 w-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-lg font-extrabold text-gray-900 dark:text-white">Coding Practicals</span>
+                <span aria-hidden="true" className="text-gray-700 transition group-hover:translate-x-1 group-hover:text-teal-700 dark:text-slate-500 dark:group-hover:text-teal-300">→</span>
+              </span>
+              <span className="mt-1 block text-base leading-6 text-gray-800 dark:text-slate-300">
+                Download practical coding exercises, run local tests with run.js, and view released solutions.
+              </span>
+              <span className="mt-3 block text-sm font-bold text-gray-700 dark:text-slate-400">Exercises &amp; Solutions</span>
+            </span>
+          </Link>
         </div>
       </section>
     </div>

@@ -142,8 +142,20 @@ export default async function ModuleQuizzesPage({ params }: { params: { id: stri
     poolSize: Array.isArray(row.questions) ? row.questions.length : row.questionCount,
   }));
 
+  const flashCardCount = await prisma.classroomFlashCard.count({
+    where: {
+      classroomId: classroom.id,
+      isActive: true,
+      flashCardDeck: { status: "PUBLISHED" },
+      AND: [
+        { OR: [{ availableFrom: null }, { availableFrom: { lte: now } }] },
+        { OR: [{ availableUntil: null }, { availableUntil: { gte: now } }] },
+      ],
+    },
+  });
+
   return (
-    <ModuleShell classroom={classroom} active="quizzes">
+    <ModuleShell classroom={{ ...classroom, flashCardsEnabled: flashCardCount > 0 }} active="quizzes">
       <section className="mb-6 rounded-3xl border border-teal-400 bg-gradient-to-br from-teal-800 via-emerald-700 to-cyan-800 p-6 text-white shadow-sm sm:p-8">
         <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-teal-100">
           <ClipboardList className="h-4 w-4" /> Module quizzes

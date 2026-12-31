@@ -19,6 +19,8 @@ export async function GET() {
       leaderboardFlashCardBatch: true,
       leaderboardDiyQuizCoins: true,
       leaderboardLessonCoins: true,
+      leaderboardPracticalExercisesCoins: true,
+      leaderboardPracticalSolutionsCoins: true,
       _count: {
         select: {
           members: { where: { status: "ACTIVE", user: { role: "STUDENT" } } },
@@ -35,6 +37,8 @@ export async function GET() {
     leaderboardFlashCardBatch: first?.leaderboardFlashCardBatch ?? 5,
     leaderboardDiyQuizCoins: first?.leaderboardDiyQuizCoins ?? 5,
     leaderboardLessonCoins: first?.leaderboardLessonCoins ?? 5,
+    leaderboardPracticalExercisesCoins: first?.leaderboardPracticalExercisesCoins ?? 5,
+    leaderboardPracticalSolutionsCoins: first?.leaderboardPracticalSolutionsCoins ?? 5,
   };
 
   return NextResponse.json({ settings, classrooms });
@@ -58,6 +62,8 @@ export async function PUT(request: Request) {
     const flashCardBatch = clampInt(body.leaderboardFlashCardBatch, 1, 100, 5);
     const diyQuizCoins = clampInt(body.leaderboardDiyQuizCoins, 0, 1000, 5);
     const lessonCoins = clampInt(body.leaderboardLessonCoins, 0, 1000, 5);
+    const practicalExercisesCoins = clampInt(body.leaderboardPracticalExercisesCoins, 0, 1000, 5);
+    const practicalSolutionsCoins = clampInt(body.leaderboardPracticalSolutionsCoins, 0, 1000, 5);
 
     const result = await prisma.classroom.updateMany({
       where: isAdmin ? {} : { createdById: session.user.id },
@@ -66,6 +72,8 @@ export async function PUT(request: Request) {
         leaderboardFlashCardBatch: flashCardBatch,
         leaderboardDiyQuizCoins: diyQuizCoins,
         leaderboardLessonCoins: lessonCoins,
+        leaderboardPracticalExercisesCoins: practicalExercisesCoins,
+        leaderboardPracticalSolutionsCoins: practicalSolutionsCoins,
       },
     });
 
@@ -76,6 +84,8 @@ export async function PUT(request: Request) {
         leaderboardFlashCardBatch: flashCardBatch,
         leaderboardDiyQuizCoins: diyQuizCoins,
         leaderboardLessonCoins: lessonCoins,
+        leaderboardPracticalExercisesCoins: practicalExercisesCoins,
+        leaderboardPracticalSolutionsCoins: practicalSolutionsCoins,
       },
     });
   } catch (err) {

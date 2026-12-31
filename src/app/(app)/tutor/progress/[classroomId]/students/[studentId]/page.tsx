@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList, Coins, Layers, User } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList, Code2, Coins, Layers, User } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getTutorSession } from "@/lib/tutor-classrooms";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -75,6 +75,20 @@ export default async function TutorStudentProgressPage({
           },
         },
         orderBy: { assignedAt: "asc" },
+      },
+      codingPracticals: {
+        where: { isActive: true, practical: { status: "PUBLISHED" } },
+        include: {
+          practical: {
+            select: {
+              id: true,
+              exerciseNumber: true,
+              title: true,
+              solutionsReleased: true,
+            },
+          },
+        },
+        orderBy: { practical: { exerciseNumber: "asc" } },
       },
     },
   });
@@ -165,6 +179,19 @@ export default async function TutorStudentProgressPage({
     return true;
   });
   const totalCoins = coinRows.reduce((sum, c) => sum + c.coins, 0);
+  const practicalDownloadNotes = new Set(
+    coinRows.filter((c) => c.source === "PRACTICAL" && c.note).map((c) => c.note as string),
+  );
+  const practicalExCount = classroom.codingPracticals.filter(({ practical }) =>
+    practicalDownloadNotes.has(`practical:${practical.id}:exercises`),
+  ).length;
+  const practicalSolCount = classroom.codingPracticals.filter(({ practical }) =>
+    practicalDownloadNotes.has(`practical:${practical.id}:solutions`),
+  ).length;
+  const practicalsDownloadedCount = classroom.codingPracticals.filter(({ practical }) =>
+    practicalDownloadNotes.has(`practical:${practical.id}:exercises`) ||
+    practicalDownloadNotes.has(`practical:${practical.id}:solutions`),
+  ).length;
   const flashCardDecksPracticed = new Set(flashCardAttemptRows.map((a) => a.flashCardDeckId)).size;
   const flashCardCorrectCount = flashCardAttemptRows.filter((a) => a.isCorrect).length;
 
@@ -244,6 +271,17 @@ export default async function TutorStudentProgressPage({
               </p>
               <p className="mt-1 text-2xl font-black text-navy dark:text-white">
                 {flashCardDecksPracticed}/{flashCardDeckIds.length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Practicals
+              </p>
+              <p className="mt-1 text-2xl font-black text-navy dark:text-white">
+                {practicalsDownloadedCount}/{classroom.codingPracticals.length}
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {practicalExCount} ex · {practicalSolCount} sol
               </p>
             </div>
             <div className="col-span-2 rounded-2xl border border-indigo-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60 sm:col-span-1">
@@ -424,6 +462,53 @@ export default async function TutorStudentProgressPage({
           )}
         </section>
 
+        {/* Coding Practicals Progress */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-6">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-black text-navy dark:text-white">
+            <Code2 className="h-5 w-5" /> Coding Practicals Progress ({practicalsDownloadedCount}/{classroom.codingPracticals.length})
+          </h2>
+          {classroom.codingPracticals.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500 dark:border-white/10 dark:text-slate-400">
+              No published coding practicals are assigned to this classroom yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
+              <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-white/10">
+                <thead className="bg-slate-50 text-left text-xs font-bold uppercase tracking-wide text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Practical</th>
+                    <th className="px-4 py-3">Exercises.zip</th>
+                    <th className="px-4 py-3">Solutions.zip</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+                  {classroom.codingPracticals.map(({ practical }) => {
+                    const exDone = practicalDownloadNotes.has(`practical:${practical.id}:exercises`);
+                    const solDone = practicalDownloadNotes.has(`practical:${practical.id}:solutions`);
+                    return (
+                      <tr key={practical.id}>
+                        <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                          Practical_{String(practical.exerciseNumber).padStart(2, "0")}: {practical.title}
+                        </td>
+                        <td className="px-4 py-3 text-xs font-bold">
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 ${exDone ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>
+                            {exDone ? "Downloaded" : "Not downloaded"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs font-bold">
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 ${solDone ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/20 dark:text-indigo-200" : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>
+                            {solDone ? "Downloaded" : practical.solutionsReleased ? "Not downloaded" : "Locked"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
         {/* Coins History */}
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-800 sm:p-6">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-black text-navy dark:text-white">
@@ -449,7 +534,17 @@ export default async function TutorStudentProgressPage({
                     <tr key={row.id}>
                       <td className="px-4 py-3">
                         <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
-                          {row.source === "FLASHCARD" ? "Flash Cards" : row.source === "DIY_QUIZ" ? "DIY Quiz" : row.source === "LESSON" ? "Lesson" : row.source}
+                          {row.source === "FLASHCARD"
+                            ? "Flash Cards"
+                            : row.source === "DIY_QUIZ"
+                              ? "DIY Quiz"
+                              : row.source === "LESSON"
+                                ? "Lesson"
+                                : row.source === "PRACTICAL"
+                                  ? row.note?.endsWith(":solutions")
+                                    ? "Practical Solutions"
+                                    : "Practical Exercises"
+                                  : row.source}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs font-black text-amber-600 dark:text-amber-300">+{row.coins}</td>

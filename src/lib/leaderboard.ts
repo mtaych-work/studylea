@@ -7,6 +7,8 @@ export type LeaderboardSettings = {
   flashCardBatch: number; // per Y unique correct flash cards per day
   diyQuizCoins: number;   // Z coins per completed DIY quiz
   lessonCoins: number;    // coins per completed lesson
+  practicalExercisesCoins: number; // coins per practical Exercises.zip download
+  practicalSolutionsCoins: number; // coins per practical Solutions.zip download
 };
 
 export type IndividualLeaderboardEntry = {
@@ -18,6 +20,7 @@ export type IndividualLeaderboardEntry = {
   flashCardCoins: number;
   diyQuizCoins: number;
   lessonCoins: number;
+  practicalCoins: number;
   quizBestScore: number;
   correctFlashCards: number;
   totalScore: number;
@@ -133,6 +136,8 @@ export async function computeClassroomLeaderboard(
       leaderboardFlashCardBatch: true,
       leaderboardDiyQuizCoins: true,
       leaderboardLessonCoins: true,
+      leaderboardPracticalExercisesCoins: true,
+      leaderboardPracticalSolutionsCoins: true,
       members: {
         where: { status: "ACTIVE" },
         select: {
@@ -230,6 +235,7 @@ export async function computeClassroomLeaderboard(
   const flashCardCoinsMap = new Map<string, number>();
   const diyQuizCoinsMap = new Map<string, number>();
   const lessonCoinsMap = new Map<string, number>();
+  const practicalCoinsMap = new Map<string, number>();
   for (const row of coinRows) {
     if (row.source === "FLASHCARD") {
       flashCardCoinsMap.set(row.userId, (flashCardCoinsMap.get(row.userId) ?? 0) + row.coins);
@@ -238,6 +244,8 @@ export async function computeClassroomLeaderboard(
     } else if (row.source === "LESSON") {
       if (row.note && !publishedLessonNoteKeys.has(row.note)) continue;
       lessonCoinsMap.set(row.userId, (lessonCoinsMap.get(row.userId) ?? 0) + row.coins);
+    } else if (row.source === "PRACTICAL") {
+      practicalCoinsMap.set(row.userId, (practicalCoinsMap.get(row.userId) ?? 0) + row.coins);
     }
   }
 
@@ -276,7 +284,8 @@ export async function computeClassroomLeaderboard(
     const fcCoins = flashCardCoinsMap.get(m.userId) ?? 0;
     const diyCoins = diyQuizCoinsMap.get(m.userId) ?? 0;
     const lessonCoins = lessonCoinsMap.get(m.userId) ?? 0;
-    const coins = fcCoins + diyCoins + lessonCoins;
+    const practicalCoins = practicalCoinsMap.get(m.userId) ?? 0;
+    const coins = fcCoins + diyCoins + lessonCoins + practicalCoins;
     const correctFlashCards = uniqueCorrectByStudent.get(m.userId)?.size ?? 0;
     const quizMap = bestQuizScoreMap.get(m.userId);
     let quizBestScore = 0;
@@ -296,6 +305,7 @@ export async function computeClassroomLeaderboard(
       flashCardCoins: fcCoins,
       diyQuizCoins: diyCoins,
       lessonCoins,
+      practicalCoins,
       quizBestScore,
       correctFlashCards,
       totalScore,
@@ -366,6 +376,8 @@ export async function computeClassroomLeaderboard(
       flashCardBatch: Math.max(1, classroom.leaderboardFlashCardBatch),
       diyQuizCoins: classroom.leaderboardDiyQuizCoins,
       lessonCoins: classroom.leaderboardLessonCoins,
+      practicalExercisesCoins: classroom.leaderboardPracticalExercisesCoins,
+      practicalSolutionsCoins: classroom.leaderboardPracticalSolutionsCoins,
     },
     totalActiveStudents,
     maxGroups: MAX_STUDY_GROUPS_PER_CLASSROOM,

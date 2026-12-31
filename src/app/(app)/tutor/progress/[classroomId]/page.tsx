@@ -62,6 +62,10 @@ export default async function TutorClassroomProgressPage({
         where: { isActive: true, flashCardDeck: { status: "PUBLISHED" } },
         select: { flashCardDeckId: true },
       },
+      codingPracticals: {
+        where: { isActive: true, practical: { status: "PUBLISHED" } },
+        select: { practicalId: true },
+      },
     },
   });
 
@@ -72,6 +76,7 @@ export default async function TutorClassroomProgressPage({
   const publishedLessonNotes = new Set(lessonIds.map((id) => `lesson:${id}`));
   const quizIds = classroom.quizzes.map((q) => q.quizId);
   const flashCardDeckIds = classroom.flashCards.map((f) => f.flashCardDeckId);
+  const practicalIds = classroom.codingPracticals.map((p) => p.practicalId);
 
   const [completedProgress, quizAttempts, flashCardAttempts, coinTransactions] = await Promise.all([
     studentIds.length > 0 && lessonIds.length > 0
@@ -145,6 +150,12 @@ export default async function TutorClassroomProgressPage({
         return true;
       })
       .reduce((sum, c) => sum + c.coins, 0);
+    const studentPracticalTx = coinTransactions.filter(
+      (c) => c.userId === sid && c.source === "PRACTICAL",
+    );
+    const studentPracticalExDownloads = studentPracticalTx.filter((c) => !c.note?.endsWith(":solutions")).length;
+    const studentPracticalSolDownloads = studentPracticalTx.filter((c) => c.note?.endsWith(":solutions")).length;
+    const studentPracticalDownloads = studentPracticalTx.length;
     const uniqueQuizzesAttempted = new Set(studentAttempts.map((a) => a.quizId)).size;
     const validAttempts = studentAttempts.filter((a) => a.totalQuestions > 0);
     const avgScorePct =
@@ -181,6 +192,9 @@ export default async function TutorClassroomProgressPage({
       flashCardDecksAttempted: studentFlashDecks,
       flashCardCorrect: studentFlashCorrect,
       flashCardAttempts: studentFlashAttempts.length,
+      practicalDownloads: studentPracticalDownloads,
+      practicalExDownloads: studentPracticalExDownloads,
+      practicalSolDownloads: studentPracticalSolDownloads,
       coins: studentCoins,
       avgScorePct,
       bestScorePct,
@@ -189,6 +203,9 @@ export default async function TutorClassroomProgressPage({
   });
 
   const totalClassCoins = studentRows.reduce((sum, r) => sum + r.coins, 0);
+  const totalPracticalDownloads = studentRows.reduce((sum, r) => sum + r.practicalDownloads, 0);
+  const totalPracticalExDownloads = studentRows.reduce((sum, r) => sum + r.practicalExDownloads, 0);
+  const totalPracticalSolDownloads = studentRows.reduce((sum, r) => sum + r.practicalSolDownloads, 0);
 
   const totalPossibleLessons = studentIds.length * lessonIds.length;
   const totalCompletedLessons = studentRows.reduce((sum, r) => sum + r.completedLessons, 0);
@@ -264,6 +281,17 @@ export default async function TutorClassroomProgressPage({
                 {flashCardAttempts.length}
               </p>
             </div>
+            <div className="rounded-2xl border border-teal-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Practical Downloads
+              </p>
+              <p className="mt-1 text-2xl font-black text-navy dark:text-white">
+                {totalPracticalDownloads}
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {totalPracticalExDownloads} ex · {totalPracticalSolDownloads} sol
+              </p>
+            </div>
             <div className="col-span-2 rounded-2xl border border-teal-200 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-900/60 sm:col-span-1">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Total Coins
@@ -281,7 +309,7 @@ export default async function TutorClassroomProgressPage({
               <Users className="h-5 w-5" /> Student Breakdown ({studentRows.length})
             </h2>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <BarChart3 className="h-3.5 w-3.5" /> {lessonIds.length} lessons · {quizIds.length} quizzes · {flashCardDeckIds.length} flash card decks
+              <BarChart3 className="h-3.5 w-3.5" /> {lessonIds.length} lessons · {quizIds.length} quizzes · {flashCardDeckIds.length} flash card decks · {practicalIds.length} {practicalIds.length === 1 ? "practical" : "practicals"}
             </span>
           </div>
 
@@ -298,6 +326,7 @@ export default async function TutorClassroomProgressPage({
                     <th className="px-4 py-3">Lessons</th>
                     <th className="px-4 py-3">Quizzes</th>
                     <th className="px-4 py-3">Flash Cards</th>
+                    <th className="px-4 py-3">Practicals</th>
                     <th className="px-4 py-3">Coins</th>
                     <th className="px-4 py-3">Avg Score</th>
                     <th className="px-4 py-3">Best Score</th>
@@ -354,6 +383,9 @@ export default async function TutorClassroomProgressPage({
                             ({row.flashCardCorrect}/{row.flashCardAttempts})
                           </span>
                         )}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-bold text-teal-700 dark:text-teal-300">
+                        {row.practicalExDownloads} ex · {row.practicalSolDownloads} sol
                       </td>
                       <td className="px-4 py-3 text-xs font-bold text-amber-600 dark:text-amber-300">
                         {row.coins}
