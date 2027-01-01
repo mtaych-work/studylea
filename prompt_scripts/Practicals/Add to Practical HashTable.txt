@@ -1,0 +1,16 @@
+verify the practical questions stored in CodingPractical table:
+- codingpractical_id = "cmyaw02zb0009m8kscwdionb2" with name="Topicl 6 - Hash Table"
+ are relevant and are taught or covered in lessons in 
+Lesson table with 
+- lessonid="cmy82rfpi0038vpkz5p4moxvv" for "Topic 6 - Introduction to Hash Tables"
+
+If there are similar or duplicate questions OR
+If the questions are ambiguous OR 
+the question are not consistent with the lessons materials OR 
+the questions are about topics that are not covered in the lessons materials, 
+please change the question status to draft and flag them out in groups of issues so that I can go and review them manually to delete or edit them. 
+
+Otherwise, generate 5 additional questions around coding exercises that requires student to apply the knowledge of hashtable to solve. 
+Generate a set of coding exercises followed by the solutions.
+Provide me details of each of the additional questions to be added and upon my approval, add the question to the existing bundle. 
+Update the Readme.md on the questions. 

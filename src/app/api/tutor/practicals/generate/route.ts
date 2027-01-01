@@ -114,7 +114,7 @@ export async function POST(req: Request) {
       session.user.role,
       "You are an expert computer science instructor who writes clear, well-tested JavaScript coding practicals. Always respond with strict valid JSON only.",
       prompt,
-      8192,
+      16384,
       { role: "text", stage: `coding_practical_q${questionIndex}` },
     );
     const parsed = extractJsonObject(raw);

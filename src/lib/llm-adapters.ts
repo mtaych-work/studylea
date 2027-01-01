@@ -43,33 +43,80 @@ interface OpenAIStyleOptions {
 function openAIStyle(options: OpenAIStyleOptions): ChatAdapter {
   return {
     async complete({ baseUrl, apiKey, model, systemPrompt, userPrompt, maxTokens, timeoutMs }) {
-      const res = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders(apiKey) },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-          ...(options.sendTemperature ? { temperature: 0.7 } : {}),
-          [options.maxTokensField]: maxTokens,
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!res.ok) throw await providerError(res);
+      const sendRequest = async (tokenLimit: number, extraBody?: Record<string, unknown>) => {
+        const res = await fetch(`${baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders(apiKey) },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt },
+            ],
+            ...(options.sendTemperature ? { temperature: 0.7 } : {}),
+            [options.maxTokensField]: tokenLimit,
+            ...(extraBody ?? {}),
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        return res;
+      };
 
-      const data = await res.json();
-      const choice = data.choices?.[0];
-      const content = choice?.message?.content;
-      if (typeof content !== "string" || !content.trim()) {
+      const readChoice = async (res: Response) => {
+        const data = await res.json();
+        const choice = data.choices?.[0];
+        const content = choice?.message?.content;
         const reasoning = choice?.message?.reasoning_content;
-        const reasoningNote = typeof reasoning === "string" ? `, reasoning_content ${reasoning.length} chars` : "";
-        throw new Error(
-          `provider returned an empty response (finish_reason: ${choice?.finish_reason ?? "none"}, completion_tokens: ${data.usage?.completion_tokens ?? "unknown"}${reasoningNote})`,
+        const finishReason = choice?.finish_reason ?? "none";
+        const completionTokens = data.usage?.completion_tokens ?? "unknown";
+        return { content, reasoning, finishReason, completionTokens };
+      };
+
+      const emptyChoiceError = (c: { finishReason: string; completionTokens: unknown; reasoning: unknown }) => {
+        const reasoningNote = typeof c.reasoning === "string" ? `, reasoning_content ${c.reasoning.length} chars` : "";
+        return new Error(
+          `provider returned an empty response (finish_reason: ${c.finishReason}, completion_tokens: ${c.completionTokens}${reasoningNote})`,
         );
+      };
+
+      const firstRes = await sendRequest(maxTokens);
+      if (!firstRes.ok) throw await providerError(firstRes);
+
+      const first = await readChoice(firstRes);
+      if (typeof first.content === "string" && first.content.trim()) {
+        return first.content;
       }
-      return content;
+
+      // Some reasoning models (e.g. NVIDIA NIM Nemotron/Qwen3) spend the entire
+      // token budget in reasoning_content and return empty content with finish_reason: length.
+      // Retry with thinking disabled first (when supported), then with a larger token budget.
+      if (first.finishReason === "length" && typeof first.reasoning === "string") {
+        const retryTokens = Math.min(Math.max(maxTokens * 2, 16384), 32768);
+        if (options.maxTokensField === "max_tokens") {
+          const noThinkRes = await sendRequest(retryTokens, {
+            chat_template_kwargs: { enable_thinking: false },
+          });
+          if (noThinkRes.ok) {
+            const noThink = await readChoice(noThinkRes);
+            if (typeof noThink.content === "string" && noThink.content.trim()) {
+              return noThink.content;
+            }
+          }
+        }
+
+        if (retryTokens > maxTokens) {
+          const biggerRes = await sendRequest(retryTokens);
+          if (biggerRes.ok) {
+            const bigger = await readChoice(biggerRes);
+            if (typeof bigger.content === "string" && bigger.content.trim()) {
+              return bigger.content;
+            }
+            throw emptyChoiceError(bigger);
+          }
+        }
+      }
+
+      throw emptyChoiceError(first);
     },
 
     async listModels({ baseUrl, apiKey, timeoutMs }) {

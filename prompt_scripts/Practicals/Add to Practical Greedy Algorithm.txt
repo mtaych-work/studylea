@@ -1,0 +1,17 @@
+verify the practical questions stored in CodingPractical table:
+- codingpractical_id = "cmyaycw7q0001b7bwnf60i73i" with name="Topic 5 - Greedy Algorithm"
+ are relevant and are taught or covered in lessons in 
+Lesson table with 
+- lessonid="cmy6tf74b007zw0br70lizxg3" for "Topic 5 - Introduction to Greedy Algorithm"
+
+If there are similar or duplicate questions OR
+If the questions are ambiguous OR 
+the question are not consistent with the lessons materials OR 
+the questions are about topics that are not covered in the lessons materials, 
+please change the question status to draft and flag them out in groups of issues so that I can go and review them manually to delete or edit them. 
+
+Otherwise, generate 5 additional questions around coding exercises that requires student to apply Greedy algorithm to solve. 
+Generate a set of coding exercises followed by the solutions.
+Provide me details of each of the additional questions to be added and upon my approval, add the question to the existing bundle. 
+Update the Readme.md on the questions. 
+
