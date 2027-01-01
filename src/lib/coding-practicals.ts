@@ -78,9 +78,6 @@ export function buildPracticalReadmeMarkdown(practical: PracticalExportPayload):
     if (q.examples?.trim()) {
       parts.push("", "**Examples:**", "```js", q.examples.trim(), "```");
     }
-    if (q.explanation?.trim()) {
-      parts.push("", "**Explanation:**", q.explanation.trim());
-    }
   }
   return parts.join("\n");
 }
@@ -301,7 +298,6 @@ export function buildCodingPracticalPrompt(params: {
     `      "functionSignature": "function fnName(arg1, arg2) {\\n    // TODO: Implement this function\\n}",`,
     `      "hints": "Helpful hint without giving away the full answer",`,
     `      "examples": "console.log(fnName(...)); // expected",`,
-    `      "explanation": "Step-by-step walkthrough of why the example returns that output",`,
     `      "starterCode": "/** JSDoc comment */\\nfunction fnName(arg1, arg2) {\\n    // TODO: Implement this function\\n}\\nmodule.exports = fnName;\\n",`,
     `      "solutionCode": "// Pseudocode:\\n// 1. ...\\n/** JSDoc comment */\\nfunction fnName(arg1, arg2) {\\n    ...\\n}\\nmodule.exports = fnName;\\n",`,
     `      "testcasesCode": "module.exports = {\\n    testcases: [\\n        { input: [...], expected: ..., isPublic: true, description: '...' },\\n        { input: [...], expected: ..., isPublic: false, description: '...' }\\n    ]\\n};\\n"`,
@@ -379,7 +375,6 @@ export function buildSingleCodingQuestionPrompt(params: {
     `    "functionSignature": "function fnName(arg1, arg2) {\\n    // TODO: Implement this function\\n}",`,
     `    "hints": "Helpful hint without giving away the full answer",`,
     `    "examples": "console.log(fnName(...)); // expected",`,
-    `    "explanation": "Step-by-step walkthrough of why the example returns that output",`,
     `    "starterCode": "/** JSDoc comment */\\nfunction fnName(arg1, arg2) {\\n    // TODO: Implement this function\\n}\\nmodule.exports = fnName;\\n",`,
     `    "solutionCode": "// Pseudocode:\\n// 1. ...\\n/** JSDoc comment */\\nfunction fnName(arg1, arg2) {\\n    ...\\n}\\nmodule.exports = fnName;\\n",`,
     `    "testcasesCode": "module.exports = {\\n    testcases: [\\n        { input: [...], expected: ..., isPublic: true, description: '...' },\\n        { input: [...], expected: ..., isPublic: false, description: '...' }\\n    ]\\n};\\n"`,

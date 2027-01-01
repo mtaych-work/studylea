@@ -57,10 +57,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     },
   });
 
-  // Bump updatedAt on the parent practical so sync/listings reflect the new question
+  // Bump updatedAt and clear cached readmeMarkdown so README.md regenerates with the new question
   await prisma.codingPractical.update({
     where: { id: practical.id },
-    data: { updatedAt: new Date() },
+    data: { updatedAt: new Date(), readmeMarkdown: null },
   });
 
   return NextResponse.json(
