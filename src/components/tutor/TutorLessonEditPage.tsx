@@ -48,6 +48,7 @@ import TutorLessonPreviewShell from "@/components/tutor/TutorLessonPreviewShell"
 import TutorLLMSelector from "@/components/tutor/TutorLLMSelector";
 import AIGenerationProgress, { useAIGenerationProgress } from "@/components/AIGenerationProgress";
 import { LessonPanelContent } from "@/components/LessonPanelView";
+import LessonSlideDeck from "@/components/LessonSlideDeck";
 import { compressImageFileToDataUrl } from "@/lib/image-utils";
 import {
   COVER_COLORS,
@@ -1142,6 +1143,30 @@ export default function TutorLessonEditPage({ initialLesson, classrooms, categor
               })}
             </div>
           </div>
+
+          {/* Presentation Slides Preview (read-only deck viewer; no individual slide editor) */}
+          {slides.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-teal-200 bg-teal-50/40 p-4 dark:border-teal-500/30 dark:bg-teal-950/20 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-black text-slate-900 dark:text-white">
+                    Presentation Slides ({slides.length})
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Shown above lesson panels in Student View and Print/PDF.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSlides([])}
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Remove Slides
+                </button>
+              </div>
+              <LessonSlideDeck lessonTitle={title || "Presentation Slides"} slides={slides} />
+            </div>
+          )}
 
           {/* Lesson Panels Editor */}
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03] sm:p-5">
